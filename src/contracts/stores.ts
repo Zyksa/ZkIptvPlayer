@@ -72,7 +72,8 @@ export interface LibraryStore {
   favorites: SavedMedia[]
   folders: CustomFolder[]
   isFavorite(key: MediaKey): boolean
-  toggleFavorite(media: SavedMedia): boolean
+  /** `full` : limite de favoris atteinte, rien n'a changé. Sinon `favorite` est le nouvel état. */
+  toggleFavorite(media: SavedMedia): { ok: true; favorite: boolean; undo: () => void } | { ok: false; reason: 'full' }
   createFolder(name: string): { ok: true; id: string } | { ok: false; reason: 'empty' | 'duplicate' }
   renameFolder(id: string, name: string): { ok: true } | { ok: false; reason: 'empty' | 'duplicate' }
   /** Renvoie une fonction d'annulation. */
