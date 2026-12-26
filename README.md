@@ -54,7 +54,7 @@ Gardez les protections de Windows et votre antivirus activés. Aucune étape de 
 
 Le champ accepte le lien seul ou le message entier de votre fournisseur. Si vous avez plutôt une adresse, un identifiant et un mot de passe, ou un lien de playlist M3U, choisissez l'option correspondante sous le bouton.
 
-« Rester connecté sur cet ordinateur » enregistre vos identifiants en clair dans le navigateur. Décochez cette case sur un ordinateur partagé.
+« Rester connecté sur cet ordinateur » enregistre vos identifiants en clair dans le navigateur. Sur un ordinateur partagé, décochez cette case et déconnectez-vous avant de partir : fermer la fenêtre ne suffit pas toujours.
 
 ## Regarder
 

@@ -191,6 +191,14 @@ fn serve(
 ) -> std::io::Result<()> {
     let request = read_request(&mut socket)?;
     counters.requests.lock().unwrap().push(request.clone());
+    // The thread that watches the previous connection may see it leave a little late.
+    // Two connections that really overlap are still counted.
+    for _ in 0..20 {
+        if counters.open.load(Ordering::SeqCst) == 0 {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
     let open = counters.open.fetch_add(1, Ordering::SeqCst) + 1;
     counters.most_open.fetch_max(open, Ordering::SeqCst);
     // Watched apart, so that a departure is seen at once and not at the next write.

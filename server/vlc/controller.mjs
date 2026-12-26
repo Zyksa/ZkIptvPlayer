@@ -156,6 +156,10 @@ export function createVlcController({
     const password = randomBytes(16).toString('hex')
     const args = [
       '--no-one-instance',
+      // The user may have left them on in VLC. For this VLC only: their settings do not change.
+      '--no-repeat',
+      '--no-loop',
+      '--no-random',
       '--extraintf=http',
       '--http-host=127.0.0.1',
       `--http-port=${port}`,

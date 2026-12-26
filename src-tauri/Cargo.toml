@@ -26,6 +26,9 @@ dirs = "6.0"
 tar = "0.4"
 xz2 = "0.1"
 
+[target.'cfg(windows)'.dependencies]
+windows-registry = "0.101"
+
 [features]
 default = ["custom-protocol"]
 custom-protocol = ["tauri/custom-protocol"]

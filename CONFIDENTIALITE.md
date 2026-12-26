@@ -11,13 +11,13 @@ ZkPlayer fonctionne sur votre ordinateur. Il n'y a ni serveur ZkPlayer, ni compt
 - vos réglages ;
 - une copie du catalogue de votre fournisseur, pour ouvrir ZkPlayer plus vite.
 
-**Le mot de passe est enregistré en clair.** Une personne ou un programme qui utilise votre session Windows peut le lire. Sur un ordinateur partagé, décochez « Rester connecté » : pour un nouveau compte, rien n'est gardé après la fermeture de l'onglet, ni le mot de passe, ni les favoris.
+**Le mot de passe est enregistré en clair.** Une personne ou un programme qui utilise votre session Windows peut le lire. Sur un ordinateur partagé, décochez « Rester connecté » et déconnectez-vous avant de partir. Fermer la fenêtre ne suffit pas : un navigateur qui rouvre ses onglets au démarrage peut rouvrir votre compte. Pour un nouveau compte ouvert sans cette case, les favoris et l'historique partent avec l'onglet.
 
 **Dans un dossier temporaire**, le temps d'ouvrir une vidéo : ZkPlayer y écrit la liste à lire pour VLC. Elle contient les adresses des vidéos, donc souvent votre mot de passe. Elle est supprimée au bout de 30 secondes, ou au prochain démarrage si ZkPlayer a été interrompu.
 
 VLC est un programme à part, avec ses propres réglages et son propre historique.
 
-**L'application de bureau** garde les mêmes données dans son dossier, séparé du navigateur. Elle tient aussi un journal technique, d'où les adresses sont retirées : sous Windows, `%LOCALAPPDATA%\com.zkplayer.desktop\logs`.
+**L'application de bureau** garde les mêmes données dans son dossier, séparé du navigateur. Elle y écrit aussi, comme la version navigateur, la liste à lire pour VLC, supprimée au bout de 30 secondes ou au plus tard au prochain démarrage. Elle tient enfin un journal technique, d'où les adresses sont retirées : sous Windows, `%LOCALAPPDATA%\com.zkplayer.desktop\logs`.
 
 ## Ce qui sort de votre ordinateur
 

@@ -23,6 +23,9 @@ const START_TOLERANCE_S = 30
 /** Time left to VLC to apply the corrective seek on a slow server. */
 const SEEK_SETTLE_MS = 10_000
 
+/** @param {{ position: number, duration: number }} entry */
+const isNearEnd = ({ position, duration }) => duration > 0 && duration - position <= END_MARGIN_S
+
 export class Playback {
   /** @type {VlcSession['phase']} */
   phase = 'opening'
@@ -202,7 +205,13 @@ export class Playback {
   }
 
   #isNearEnd() {
-    return this.#hasData && this.duration > 0 && this.duration - this.position <= END_MARGIN_S
+    return this.#hasData && isNearEnd(this)
+  }
+
+  /** The current entry was already played to its end. */
+  #wasFinished() {
+    const known = this.#positions.get(this.#request.queue[this.index].key)
+    return known !== undefined && isNearEnd(known)
   }
 
   /** @param {number} now */
@@ -255,7 +264,7 @@ export class Playback {
   }
 
   /** @param {VlcReading} reading @param {number} now @returns {number | null} */
-  #observeTime({ state, time, length }, now) {
+  #observeTime({ state, time, length, repeats }, now) {
     if (length > 0) this.duration = length
     if (length > 0 || time > 0) this.#hasData = true
 
@@ -281,7 +290,8 @@ export class Playback {
     }
     this.#startTarget = null
     this.position = time
-    this.#remember(now)
+    // Another turn asked for in VLC does not make a finished video unfinished.
+    if (!repeats || !this.#wasFinished()) this.#remember(now)
     return null
   }
 }

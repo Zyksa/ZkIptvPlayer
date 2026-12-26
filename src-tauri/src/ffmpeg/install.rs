@@ -270,8 +270,7 @@ impl FfmpegManager {
         let folder = folder.clone();
         run_blocking(move || {
             let target = folder.join(VERSION);
-            remove_folder(&target)?;
-            fs::rename(&staging, &target)?;
+            replace_folder(&staging, &target)?;
             let ffmpeg = locate::check(&target.join(executable_name("ffmpeg")));
             if ffmpeg.is_some() {
                 remove_leftovers(&folder);
@@ -405,6 +404,19 @@ fn remove_folder(folder: &Path) -> io::Result<()> {
     match fs::remove_dir_all(folder) {
         Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
         _ => Ok(()),
+    }
+}
+
+/// An antivirus often reads a program that was just written, and Windows refuses
+/// to move its folder meanwhile.
+fn replace_folder(source: &Path, target: &Path) -> io::Result<()> {
+    let mut attempts = 1;
+    loop {
+        match remove_folder(target).and_then(|()| fs::rename(source, target)) {
+            Err(_) if attempts < 20 => attempts += 1,
+            result => return result,
+        }
+        std::thread::sleep(Duration::from_millis(400));
     }
 }
 
@@ -559,6 +571,36 @@ mod tests {
         let error = manager.install().await.unwrap_err();
         assert_eq!(error.code, CommandError::http(404));
         assert_eq!(provider.requests_to("/ffmpeg.zip"), 1);
+    }
+
+    /// Only Windows refuses to move a folder that holds an open file.
+    #[cfg(windows)]
+    #[test]
+    fn waits_for_an_antivirus_that_reads_the_new_program() {
+        use std::os::windows::fs::OpenOptionsExt;
+        const FILE_SHARE_READ: u32 = 1;
+        let folder = temp_folder("busy");
+        let (staging, target) = (folder.join("staging"), folder.join(VERSION));
+        for (path, content) in [(&staging, "new"), (&target, "old")] {
+            fs::create_dir(path).unwrap();
+            fs::write(path.join("ffmpeg.exe"), content).unwrap();
+        }
+        let scanned = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(FILE_SHARE_READ)
+            .open(staging.join("ffmpeg.exe"))
+            .unwrap();
+        let scan = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(700));
+            drop(scanned);
+        });
+        replace_folder(&staging, &target).unwrap();
+        scan.join().unwrap();
+        assert_eq!(
+            fs::read_to_string(target.join("ffmpeg.exe")).unwrap(),
+            "new"
+        );
+        assert!(!staging.exists());
     }
 
     #[test]

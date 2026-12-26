@@ -17,10 +17,13 @@ if errorlevel 1 (
   goto :error
 )
 
-rem npm écrit ce fichier en dernier : sans lui, l'installation a été interrompue.
-if not exist "node_modules\.package-lock.json" (
-  echo Installation des dépendances, la première fois uniquement...
+rem Cette copie est écrite en dernier. Absente ou différente : l'installation a été
+rem interrompue, ou ZkPlayer a été mis à jour et demande d'autres dépendances.
+fc /b package-lock.json "node_modules\.zkplayer-lock.json" >nul 2>nul
+if errorlevel 1 (
+  echo Installation des dépendances, la première fois et après certaines mises à jour...
   call npm ci --no-audit --no-fund || goto :error
+  copy /y package-lock.json "node_modules\.zkplayer-lock.json" >nul || goto :error
 )
 
 rem Toujours reconstruire : une ancienne interface ne correspondrait plus au serveur.

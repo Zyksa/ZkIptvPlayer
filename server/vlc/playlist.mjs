@@ -56,6 +56,21 @@ export function createPlaylistStore({ root = tmpdir() } = {}) {
   /** @type {Set<NodeJS.Timeout>} */
   const timers = new Set()
 
+  /** @param {string} file */
+  function removeLater(file) {
+    const timer = setTimeout(() => {
+      timers.delete(timer)
+      try {
+        rmSync(file, { force: true })
+      } catch {
+        // Held by another program, often an antivirus. It must not stay: try again.
+        removeLater(file)
+      }
+    }, FILE_LIFETIME_MS)
+    timer.unref()
+    timers.add(timer)
+  }
+
   return {
     /** @param {VlcPlayRequest} request @returns {Promise<string>} Path of the file. */
     async write(request) {
@@ -63,19 +78,18 @@ export function createPlaylistStore({ root = tmpdir() } = {}) {
       folder ??= await mkdtemp(join(root, `${FOLDER_PREFIX}${process.pid}-`))
       const file = join(folder, `${randomBytes(8).toString('hex')}.m3u`)
       await writeFile(file, formatPlaylist(request), { encoding: 'utf8', mode: 0o600, flag: 'wx' })
-      const timer = setTimeout(() => {
-        timers.delete(timer)
-        rmSync(file, { force: true })
-      }, FILE_LIFETIME_MS)
-      timer.unref()
-      timers.add(timer)
+      removeLater(file)
       return file
     },
 
     dispose() {
       timers.forEach(clearTimeout)
       timers.clear()
-      if (folder) rmSync(folder, { recursive: true, force: true })
+      try {
+        if (folder) rmSync(folder, { recursive: true, force: true })
+      } catch {
+        // Held by another program: the next start removes it.
+      }
       folder = null
     },
   }

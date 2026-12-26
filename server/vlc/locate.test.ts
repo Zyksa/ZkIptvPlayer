@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { locateVlc, parseRegistry } from './locate.mjs'
+import { locateVlc, parseRegistry, queryRegistry } from './locate.mjs'
 
 const REGISTRY = `
 HKEY_LOCAL_MACHINE\\SOFTWARE\\VideoLAN\\VLC
@@ -21,6 +21,15 @@ describe('parseRegistry', () => {
   it('reads the folder and the version printed by reg.exe', () => {
     expect(parseRegistry(REGISTRY)).toEqual({ installDir: 'D:\\Mes logiciels\\VLC', version: '3.0.24' })
     expect(parseRegistry('')).toBeNull()
+  })
+})
+
+describe('queryRegistry', () => {
+  // The names of the Japanese eras, present on every Windows, are in no code page of a western or Russian one.
+  it.runIf(process.platform === 'win32')('reads characters outside the code page of Windows', async () => {
+    const eras = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\Nls\\Calendars\\Japanese\\Eras'
+    expect(await queryRegistry(eras, 64)).toMatch(/REG_SZ\s+明治_明_Meiji_M/)
+    await expect(queryRegistry('HKLM\\SOFTWARE\\ZkPlayer\\Missing', 64)).rejects.toThrow()
   })
 })
 

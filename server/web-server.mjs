@@ -64,6 +64,7 @@ const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Resource-Policy': 'same-origin',
 }
 
 /** @param {string} path */
@@ -116,10 +117,10 @@ function openInBrowser(url) {
   child.unref()
 }
 
-/** @param {number} port Port already in use. */
-async function isZkPlayer(port) {
+/** @param {string} address Address and port already in use. */
+async function isZkPlayer(address) {
   try {
-    const response = await fetch(`http://127.0.0.1:${port}/api/health`, {
+    const response = await fetch(`http://${address}/api/health`, {
       headers: { [API_HEADER]: '1' },
       signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
     })
@@ -134,6 +135,26 @@ async function isZkPlayer(port) {
 function stopServer(server) {
   server.close()
   setTimeout(() => server.closeAllConnections(), QUIT_GRACE_MS).unref()
+}
+
+/**
+ * Makes `ipv6`, on ::1, live and stop with `server`, on 127.0.0.1. Browsers try ::1 first for
+ * `localhost`: left free, a program of another account could answer there in place of ZkPlayer.
+ * @param {Server} server
+ * @param {Server} ipv6
+ */
+function tie(server, ipv6) {
+  const close = server.close.bind(server)
+  const closeAllConnections = server.closeAllConnections.bind(server)
+  // `server` closes last: its `close` event then says that both are over.
+  server.close = (callback) => {
+    ipv6.close(() => close(callback))
+    return server
+  }
+  server.closeAllConnections = () => {
+    ipv6.closeAllConnections()
+    closeAllConnections()
+  }
 }
 
 const DEFAULT_DIST_DIR = resolve(fileURLToPath(new URL('../dist', import.meta.url)))
@@ -163,7 +184,8 @@ export function startServer({
   }
 
   const handleApi = createApiHandler({ vlc, checkUpdates, onQuit: () => stopServer(server) })
-  const server = createServer(async (req, res) => {
+  /** @param {IncomingMessage} req @param {ServerResponse} res */
+  const handle = async (req, res) => {
     try {
       for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value)
       if (!isLocalRequest(req)) {
@@ -177,17 +199,21 @@ export function startServer({
       if (res.headersSent) res.destroy()
       else res.writeHead(500).end()
     }
-  })
+  }
+  const server = createServer(handle)
+  const ipv6 = createServer(handle)
+  tie(server, ipv6)
 
-  server.on('close', () => vlc.dispose())
-  server.on('error', async (/** @type {NodeJS.ErrnoException} */ error) => {
+  /** @param {NodeJS.ErrnoException} error @param {string} host */
+  const fail = async (error, host) => {
+    ipv6.close()
     if (error.code !== 'EADDRINUSE') {
       // Windows reserves port ranges for its virtual machines, and answers EACCES.
       console.error(`Le port ${port} ne peut pas être ouvert (${error.code}).`)
       exit(1)
       return
     }
-    if (await isZkPlayer(port)) {
+    if (await isZkPlayer(`${host}:${port}`)) {
       console.log(`ZkPlayer est déjà ouvert : http://localhost:${port}`)
       if (open) openBrowser(`http://localhost:${port}`)
       exit(0)
@@ -195,16 +221,26 @@ export function startServer({
     }
     console.error(`Le port ${port} est déjà utilisé par un autre programme, ou par une ancienne version de ZkPlayer.\nFermez ce programme, puis relancez ZkPlayer.`)
     exit(1)
-  })
+  }
 
   // Bound to loopback only: nothing on the network can reach the relay.
-  server.listen(port, '127.0.0.1', () => {
+  /** @param {number} port */
+  const listen = (port) => server.listen(port, '127.0.0.1')
+  server.on('close', () => vlc.dispose())
+  server.on('error', (error) => fail(error, '127.0.0.1'))
+  server.on('listening', () => {
     const url = `http://localhost:${/** @type {AddressInfo} */ (server.address()).port}`
     console.log(open
       ? `\n  ZkPlayer est ouvert dans votre navigateur. Réduisez cette fenêtre, ne la fermez pas.\n  Adresse : ${url}\n`
       : `\n  ZkPlayer est prêt : ouvrez ${url} dans votre navigateur. Ne fermez pas cette fenêtre.\n`)
     if (open) openBrowser(url)
   })
+  ipv6.on('error', (/** @type {NodeJS.ErrnoException} */ error) => {
+    // This computer has no IPv6: nobody can listen there.
+    if (error.code === 'EADDRNOTAVAIL' || error.code === 'EAFNOSUPPORT') listen(port)
+    else fail(error, '[::1]')
+  })
+  ipv6.listen(port, '::1', () => listen(/** @type {AddressInfo} */ (ipv6.address()).port))
   return server
 }
 

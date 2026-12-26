@@ -6,7 +6,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { after, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
@@ -229,4 +229,47 @@ test('package-web refuses a Node archive whose checksum differs, even from its c
   await fetchVerified('https://example.invalid/', sha256, file, answer('hello'))
   assert.equal(readFileSync(file, 'utf8'), 'hello')
   await assert.rejects(fetchVerified('https://example.invalid/', sha256, join(work, 'none.zip'), async () => new Response('', { status: 404 })), /404/)
+})
+
+// --- start-web.bat ---
+
+test('start-web.bat installs the dependencies again only when the lock file has changed', { skip: process.platform !== 'win32' }, () => {
+  const dir = join(work, 'Été & amis (1)')
+  const bin = join(work, 'npm factice')
+  for (const folder of [dir, bin]) mkdirSync(folder)
+  writeFileSync(join(dir, 'start-web.bat'), readFileSync(join(ROOT, 'start-web.bat')))
+  // Stands in for npm: `ci` empties node_modules, like the real one, and fails on demand.
+  writeFileSync(join(bin, 'npm.cmd'), [
+    '@echo off', '>>npm.log echo %*', 'if not "%1"=="ci" exit /b 0',
+    'if exist node_modules rmdir /s /q node_modules', 'mkdir node_modules',
+    'if exist offline exit /b 1', '>node_modules\\.package-lock.json echo {}', '',
+  ].join('\r\n'))
+  const system = join(process.env.SystemRoot, 'System32')
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toLowerCase() !== 'path'))
+  env.PATH = [bin, dirname(process.execPath), system].join(';')
+  /** Exit code, and the npm commands it ran. */
+  const start = () => {
+    rmSync(join(dir, 'npm.log'), { force: true })
+    const { status } = spawnSync(join(system, 'cmd.exe'), ['/d', '/s', '/c', `""${join(dir, 'start-web.bat')}""`], {
+      cwd: work, env, windowsHide: true, windowsVerbatimArguments: true, stdio: 'ignore',
+    })
+    return [status, readFileSync(join(dir, 'npm.log'), 'utf8').trim().split(/\r?\n/).map((line) => line.trim())]
+  }
+  const INSTALL = 'ci --no-audit --no-fund'
+  const lock = (text) => writeFileSync(join(dir, 'package-lock.json'), text)
+
+  // As after `git pull` over version 1: node_modules exists, but nothing says what it was made from.
+  lock('version 2')
+  mkdirSync(join(dir, 'node_modules'))
+  writeFileSync(join(dir, 'node_modules', '.package-lock.json'), '{}')
+  assert.deepEqual(start(), [0, [INSTALL, 'run web']])
+  assert.deepEqual(start(), [0, ['run web']])
+
+  lock('version 3')
+  writeFileSync(join(dir, 'offline'), '')
+  assert.deepEqual(start(), [1, [INSTALL]])
+  assert.deepEqual(start(), [1, [INSTALL]])
+  rmSync(join(dir, 'offline'))
+  assert.deepEqual(start(), [0, [INSTALL, 'run web']])
+  assert.deepEqual(start(), [0, ['run web']])
 })

@@ -64,13 +64,17 @@ describe('starting VLC', () => {
     expect(command).toBe(VLC_PATH)
     expect(args).toEqual([
       '--no-one-instance',
+      // Left on in the settings of the user, they would break the queue.
+      '--no-repeat',
+      '--no-loop',
+      '--no-random',
       '--extraintf=http',
       '--http-host=127.0.0.1',
       expect.stringMatching(/^--http-port=\d+$/),
       expect.stringMatching(/^--http-password=[0-9a-f]{32}$/),
       expect.stringMatching(/\.m3u$/),
     ])
-    expect(dirname(dirname(args[5]))).toBe(root)
+    expect(dirname(dirname(args.at(-1)!))).toBe(root)
     // Detached, so that VLC survives the server.
     expect(options).toEqual({ detached: true, stdio: 'ignore', windowsHide: false, cwd: dirname(VLC_PATH) })
   })
@@ -80,8 +84,8 @@ describe('starting VLC', () => {
     await controller.play(request())
     await seconds(5)
     await controller.play(request(1, { options: { hardwareDecoding: false, networkCachingMs: 600 } }))
-    expect(vlc.launches[1].args[5]).toBe('--avcodec-hw=none')
-    expect(vlc.launches[1].args).toHaveLength(7)
+    expect(vlc.launches[1].args.at(-2)).toBe('--avcodec-hw=none')
+    expect(vlc.launches[1].args).toHaveLength(vlc.launches[0].args.length + 1)
     expect(vlc.processes.map((process) => process.exited)).toEqual([true, false])
   })
 
@@ -205,6 +209,38 @@ describe('following playback', () => {
     expect(session).toMatchObject({ phase: 'playing', duration: 1000 })
     expectAbout(session.position, 100)
     expect(positions(session)).toEqual({ 'movie:9': session.position })
+  })
+
+  it('keeps a finished video finished while VLC repeats it', async () => {
+    const vlc = setup()
+    await controller.play(film())
+    await seconds(500)
+    vlc.last.repeat = true
+    await seconds(700)
+    const repeating = await status()
+    expect(repeating.phase).toBe('playing')
+    expectAbout(repeating.position, 198)
+    expect(positions(repeating)['movie:9']).toBeGreaterThanOrEqual(990)
+
+    // An explicit order wins, and so does the position once VLC no longer repeats.
+    await controller.command({ type: 'seek', position: 300 })
+    await seconds(10)
+    expectAbout(positions(await status())['movie:9'], 310)
+  })
+
+  it('keeps every episode finished when VLC starts the queue again', async () => {
+    const vlc = setup()
+    await controller.play(request(2))
+    vlc.last.loop = true
+    await seconds(2100)
+    const session = await status()
+    expect(session).toMatchObject({ phase: 'playing', currentKey: 'episode:1:1' })
+    expect(session.position).toBeLessThan(110)
+    expect(positions(session)).toEqual({ 'episode:1:1': 1000, 'episode:1:2': 1000 })
+
+    vlc.last.loop = false
+    await seconds(10)
+    expect(positions(await status())['episode:1:1']).toBeLessThan(120)
   })
 
   it('drops a reading that describes the previous playback', async () => {
@@ -486,7 +522,7 @@ describe('dispose', () => {
     controller.dispose()
     expect(await controller.status()).toBeNull()
     expect(vlc.last.exited).toBe(false)
-    expect(existsSync(dirname(vlc.launches[0].args[5]))).toBe(false)
+    expect(existsSync(dirname(vlc.launches[0].args.at(-1)!))).toBe(false)
     expect(vi.getTimerCount()).toBe(0)
   })
 })

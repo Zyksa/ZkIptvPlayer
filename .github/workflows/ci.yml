@@ -6,6 +6,7 @@ on:
     branches:
       - "**"
   # release.yml runs the same checks. `scope` limits them to "web" or "desktop".
+  # It never uses a cache: another run could have written it.
   workflow_call:
     inputs:
       scope:
@@ -37,7 +38,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          cache: npm
+          cache: ${{ !inputs.scope && 'npm' || '' }}
+          package-manager-cache: ${{ !inputs.scope }}
 
       - run: npm ci
 
@@ -72,7 +74,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          cache: npm
+          cache: ${{ !inputs.scope && 'npm' || '' }}
+          package-manager-cache: ${{ !inputs.scope }}
 
       - run: npm ci
 
@@ -108,13 +111,15 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          cache: npm
+          cache: ${{ !inputs.scope && 'npm' || '' }}
+          package-manager-cache: ${{ !inputs.scope }}
 
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           components: clippy,rustfmt
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: ${{ !inputs.scope }}
         with:
           workspaces: src-tauri
 

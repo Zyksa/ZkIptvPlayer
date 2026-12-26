@@ -9,7 +9,7 @@ import assert from 'node:assert/strict'
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { once } from 'node:events'
-import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, openSync, closeSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, openSync, closeSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -116,7 +116,7 @@ const readShortcut = async (folder) => JSON.parse((await powershell(`
 
 test('the archive holds the application, the official Node and nothing else', () => {
   const files = listFiles(EXTRACTED)
-  const expectedServer = execFileSync('git', ['ls-files', 'server'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n')
+  const expectedServer = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', 'server'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n')
     .filter((file) => file.endsWith('.mjs') && !file.startsWith('server/testing/'))
   assert.deepEqual(files.filter((file) => !file.startsWith('app/dist/')), [
     'LICENSE', 'LISEZ-MOI.txt', 'ZkPlayer.cmd', 'app/uninstall.ps1', 'app/version.json', 'app/zkplayer.ico',
@@ -282,6 +282,117 @@ test('install.ps1 restores the previous version when a file cannot be replaced',
     assert.deepEqual(place.siblings(), ['ZkPlayer'])
   } finally {
     closeSync(handle)
+  }
+})
+
+test('uninstall.ps1 loses nothing when a file is in use, and can run again', async () => {
+  const place = await createPlace('fichier utilisé')
+  assert.equal((await place.runInstall()).code, 0)
+  const handle = openSync(join(place.install, 'app', 'dist', 'index.html'))
+  try {
+    assert.equal((await place.runUninstall()).code, 1)
+    assert.ok(existsSync(join(place.install, 'app', 'uninstall.ps1')))
+  } finally {
+    closeSync(handle)
+  }
+  const { code, output } = await place.runUninstall()
+  assert.equal(code, 0, output)
+  assert.deepEqual(place.siblings(), [])
+})
+
+/** Closes the window of the installation while it waits for a file held by another program. */
+async function interruptUpdate(place) {
+  const marker = join(place.install, 'app', 'marker.txt')
+  writeFileSync(marker, 'installed first')
+  const handle = openSync(marker)
+  const child = spawn(POWERSHELL, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', `& ${quote(INSTALL)} ${place.parameters({ Archive: ARCHIVE })}`], { env, windowsHide: true, stdio: 'ignore' })
+  children.add(child)
+  const backup = () => place.siblings().find((name) => name.endsWith('.old'))
+  for (const deadline = Date.now() + 60_000; !backup() || !existsSync(join(place.dir, 'Programs', backup(), 'runtime')); await delay(20)) {
+    assert.ok(Date.now() < deadline && child.exitCode === null, 'the update did not reach the locked file')
+  }
+  await delay(300)
+  child.kill()
+  await once(child, 'exit')
+  closeSync(handle)
+}
+
+test('an update stopped halfway leaves a ZkPlayer that can be removed or updated', async () => {
+  const place = await createPlace('mise à jour interrompue')
+  for (const next of ['runInstall', 'runUninstall']) {
+    assert.equal((await place.runInstall()).code, 0)
+    await interruptUpdate(place)
+    assert.ok(place.siblings().length > 1)
+    const files = listFiles(place.install)
+    for (const file of ['ZkPlayer.cmd', 'app/uninstall.ps1', 'app/version.json']) assert.ok(files.includes(file), file)
+    const { code, output } = await place[next]()
+    assert.equal(code, 0, output)
+    assert.deepEqual(place.siblings(), next === 'runInstall' ? ['ZkPlayer'] : [])
+  }
+})
+
+test('both scripts repair an installation stopped between two moves', async () => {
+  const place = await createPlace('installation interrompue')
+  const programs = join(place.dir, 'Programs')
+  // [entries moved away, whether the folder also holds a file of the user]
+  const states = [[['ZkPlayer.cmd'], true], [['app'], true], [['ZkPlayer.cmd', 'LISEZ-MOI.txt', 'LICENSE', 'runtime'], false]]
+  for (const [moved, notes] of states) {
+    for (const uninstall of [false, true]) {
+      assert.equal((await place.runInstall()).code, 0)
+      const backup = join(programs, 'ZkPlayer.0123abcd.old')
+      mkdirSync(backup)
+      mkdirSync(join(programs, 'ZkPlayer.0123abcd.new', 'ZkPlayer'), { recursive: true })
+      for (const name of moved) renameSync(join(place.install, name), join(backup, name))
+      if (notes) writeFileSync(join(place.install, 'notes.txt'), 'mine')
+
+      const { code, output } = await (uninstall ? place.runUninstall(UNINSTALL) : place.runInstall())
+      assert.equal(code, 0, `${moved} ${output}`)
+      const kept = notes ? ['notes.txt'] : []
+      if (uninstall && !notes) assert.deepEqual(place.siblings(), [])
+      else {
+        assert.deepEqual(place.siblings(), ['ZkPlayer'])
+        assert.deepEqual(listFiles(place.install), [...(uninstall ? [] : listFiles(EXTRACTED)), ...kept].sort())
+      }
+      rmSync(place.install, { recursive: true, force: true })
+    }
+  }
+
+  // A first installation has no previous version: only a part of the new one is there.
+  cpSync(join(EXTRACTED, 'runtime'), join(place.install, 'runtime'), { recursive: true })
+  const { code, output } = await place.runInstall()
+  assert.equal(code, 0, output)
+  assert.deepEqual(listFiles(place.install), listFiles(EXTRACTED))
+})
+
+test('what an interrupted installation left never makes a foreign folder ours', async () => {
+  const place = await createPlace('dossier étranger')
+  const backup = join(place.dir, 'Programs', 'ZkPlayer.0123abcd.old')
+  cpSync(EXTRACTED, backup, { recursive: true })
+  for (const foreign of ['app/important.txt', 'runtime/important.txt', 'important.txt', 'LICENSE']) {
+    const file = join(place.install, foreign)
+    mkdirSync(join(file, '..'), { recursive: true })
+    writeFileSync(file, 'mine')
+    for (const run of [() => place.runInstall(), () => place.runUninstall(UNINSTALL)]) {
+      const { code, output } = await run()
+      assert.equal(code, 1, `${foreign} ${output}`)
+      assert.deepEqual(listFiles(place.install), [foreign])
+      assert.deepEqual(listFiles(backup), listFiles(EXTRACTED))
+    }
+    rmSync(place.install, { recursive: true })
+  }
+})
+
+test('the functions the two scripts share are the same', () => {
+  const read = (file, name) => {
+    const lines = readFileSync(file, 'utf8').split(/\r?\n/)
+    const start = lines.findIndex((line) => line.trimStart().startsWith(`function ${name}(`))
+    assert.ok(start >= 0, `${file} ${name}`)
+    const indent = lines[start].search(/\S/)
+    const end = lines.findIndex((line, i) => i > start && line === `${' '.repeat(indent)}}`)
+    return lines.slice(start, end + 1).map((line) => line.slice(indent))
+  }
+  for (const name of ['Test-Entry', 'Test-ZkPlayerFolder', 'Get-Leftovers', 'Restore-ZkPlayerFolder', 'Invoke-WithRetry', 'Move-Entry']) {
+    assert.deepEqual(read(INSTALL, name), read(UNINSTALL, name), name)
   }
 })
 

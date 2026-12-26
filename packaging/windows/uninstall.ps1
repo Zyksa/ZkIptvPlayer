@@ -11,16 +11,38 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# This script is in `app`: last, so that Windows can start it again after a failure.
+$entries = 'runtime', 'ZkPlayer.cmd', 'LISEZ-MOI.txt', 'LICENSE', 'app'
 
 function Write-Message([string]$Text, [string]$Color = 'Gray') {
     Write-Host ('  ' + [Net.WebUtility]::HtmlDecode($Text)) -ForegroundColor $Color
 }
 
-function Test-ZkPlayerFolder([string]$Path) {
-    foreach ($name in 'ZkPlayer.cmd', 'app\version.json', 'app\server\web-server.mjs') {
-        if (-not (Test-Path -LiteralPath (Join-Path $Path $name) -PathType Leaf)) { return $false }
+# These functions are the same in install.ps1.
+
+# An entry of the installation, holding what only ours holds.
+function Test-Entry([string]$Folder, [string]$Name) {
+    $files = switch ($Name) {
+        'runtime' { 'runtime\node.exe' }
+        'app' { 'app\version.json', 'app\server\web-server.mjs' }
+        default { $Name }
+    }
+    foreach ($file in $files) {
+        if (-not (Test-Path -LiteralPath (Join-Path $Folder $file) -PathType Leaf)) { return $false }
     }
     return $true
+}
+
+function Test-ZkPlayerFolder([string]$Path) {
+    return (Test-Entry $Path 'ZkPlayer.cmd') -and (Test-Entry $Path 'app')
+}
+
+# Folders that an interrupted installation or removal left next to this one.
+function Get-Leftovers([string]$Path, [string]$Kind = 'old|new') {
+    $parent = [IO.Path]::GetDirectoryName($Path)
+    if (-not [IO.Directory]::Exists($parent)) { return }
+    $pattern = '^' + [regex]::Escape([IO.Path]::GetFileName($Path)) + "\.[0-9a-f]{8}\.($Kind)$"
+    [IO.Directory]::GetDirectories($parent) | Where-Object { [IO.Path]::GetFileName($_) -match $pattern }
 }
 
 function Stop-ZkPlayer([int]$Port) {
@@ -32,19 +54,43 @@ function Stop-ZkPlayer([int]$Port) {
     [void](Invoke-RestMethod -Uri "$url/quit" -Method Post @request)
 }
 
-# A program that is closing can hold a file for a few seconds.
-function Remove-Entry([string]$Path) {
+# An antivirus, or a program that is closing, can hold a file for a few seconds.
+function Invoke-WithRetry([scriptblock]$Action) {
     for ($attempt = 1; ; $attempt++) {
-        try {
-            # Unlike Remove-Item in PowerShell 5.1, does not enter the folders behind links.
-            if ([IO.Directory]::Exists($Path)) { [IO.Directory]::Delete($Path, $true) } else { [IO.File]::Delete($Path) }
-            return
-        }
+        try { & $Action; return }
         catch {
             if ($attempt -ge 20) { throw }
             Start-Sleep -Milliseconds 400
         }
     }
+}
+
+function Move-Entry([string]$From, [string]$To) {
+    Invoke-WithRetry {
+        if ([IO.Directory]::Exists($From)) { [IO.Directory]::Move($From, $To) } else { [IO.File]::Move($From, $To) }
+    }
+}
+
+# Puts back the entries that an interruption left in a folder next to this one. Returns whether
+# the folder is the one of ZkPlayer: when it is not, nothing has moved.
+function Restore-ZkPlayerFolder([string]$Path) {
+    $present = @($entries | Where-Object { Test-Path -LiteralPath (Join-Path $Path $_) })
+    $missing = @{}
+    foreach ($name in $entries) {
+        if ($present -contains $name) { continue }
+        $from = Get-Leftovers $Path 'old' | Where-Object { Test-Entry $_ $name } | Select-Object -First 1
+        if ($from) { $missing[$name] = $from }
+    }
+    if (-not (Test-ZkPlayerFolder $Path)) {
+        foreach ($name in $present) { if (-not (Test-Entry $Path $name)) { return $false } }
+        if (-not ($present | Where-Object { 'runtime', 'app', 'ZkPlayer.cmd' -contains $_ })) { return $false }
+        # A first installation has nothing to put back. Its folder was empty: nothing else is there.
+        $complete = -not ('app', 'ZkPlayer.cmd' | Where-Object { $present -notcontains $_ -and -not $missing[$_] })
+        $foreign = Get-ChildItem -LiteralPath $Path -Force | Where-Object { $entries -notcontains $_.Name }
+        if ($foreign -and -not $complete) { return $false }
+    }
+    foreach ($name in $missing.Keys) { Move-Entry (Join-Path $missing[$name] $name) (Join-Path $Path $name) }
+    return $true
 }
 
 function Remove-Shortcut([string]$Folder, [string]$InstallDir) {
@@ -63,7 +109,7 @@ $failed = $false
 try {
     $paths = $ExecutionContext.SessionState.Path
     $InstallDir = $paths.GetUnresolvedProviderPathFromPSPath($InstallDir).TrimEnd('\')
-    if (-not (Test-ZkPlayerFolder $InstallDir)) { throw "Ce dossier n'est pas celui de ZkPlayer : $InstallDir" }
+    if (-not (Restore-ZkPlayerFolder $InstallDir)) { throw "Ce dossier n'est pas celui de ZkPlayer : $InstallDir" }
     # Windows does not delete the current folder of a running program.
     [Environment]::CurrentDirectory = [IO.Path]::GetTempPath()
 
@@ -71,14 +117,23 @@ try {
     foreach ($folder in $DesktopDir, $StartMenuDir) {
         if ($folder) { Remove-Shortcut $paths.GetUnresolvedProviderPathFromPSPath($folder) $InstallDir }
     }
-    # The files that identify the folder go last, so that a failed removal can be run again.
-    foreach ($name in 'runtime', 'LISEZ-MOI.txt', 'LICENSE', 'app', 'ZkPlayer.cmd') { Remove-Entry (Join-Path $InstallDir $name) }
+    # Moved away before being deleted: an entry with a file in use stays whole, and this can run again.
+    $trash = "$InstallDir.$([Guid]::NewGuid().ToString('N').Substring(0, 8)).old"
+    [void][IO.Directory]::CreateDirectory($trash)
+    foreach ($name in $entries) {
+        if (Test-Path -LiteralPath (Join-Path $InstallDir $name)) { Move-Entry (Join-Path $InstallDir $name) (Join-Path $trash $name) }
+    }
     if ($UninstallKey) { Unregister-Uninstaller $UninstallKey $InstallDir }
 
     if (Get-ChildItem -LiteralPath $InstallDir -Force | Select-Object -First 1) {
         Write-Message "D'autres fichiers se trouvent dans ce dossier, ils sont conserv&eacute;s : $InstallDir" 'Yellow'
     }
     else { [IO.Directory]::Delete($InstallDir) }
+    foreach ($folder in @(Get-Leftovers $InstallDir)) {
+        # Unlike Remove-Item in PowerShell 5.1, does not enter the folders behind links.
+        try { Invoke-WithRetry { [IO.Directory]::Delete($folder, $true) } }
+        catch { Write-Message "Ce dossier temporaire peut &ecirc;tre supprim&eacute; : $folder" 'Yellow' }
+    }
     Write-Message 'ZkPlayer est d&eacute;sinstall&eacute;. Vos favoris et votre historique restent dans votre navigateur.' 'Green'
 }
 catch {

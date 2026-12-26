@@ -29,7 +29,7 @@ ZkPlayer a été réécrit. Il s'ouvre désormais dans votre navigateur et lit l
 
 - ZkPlayer suit la lecture dans VLC et retient votre position. Un film ou un épisode reprend là où vous l'avez laissé.
 - Une barre en bas de page sert à mettre en pause, avancer, reculer, changer de chaîne ou passer à l'épisode suivant.
-- Une seule fenêtre VLC est utilisée. Un VLC que vous avez ouvert vous-même n'est jamais fermé.
+- Les vidéos s'ouvrent l'une après l'autre dans la même fenêtre VLC, tant que ZkPlayer reste ouvert. Si vous le quittez pendant une lecture, VLC continue ; à la réouverture, la vidéo suivante s'ouvre dans une nouvelle fenêtre. Un VLC que vous avez ouvert vous-même n'est jamais fermé.
 - Une chaîne qui ne répond pas est signalée, avec un bouton pour réessayer.
 
 ### Installation
@@ -57,6 +57,7 @@ ZkPlayer a été réécrit. Il s'ouvre désormais dans votre navigateur et lit l
 - Le lecteur garde la position quand la connexion se coupe et ne redémarre plus sans fin sur une vidéo illisible.
 - Avancer dans un film ne télécharge plus tout ce qui précède.
 - FFmpeg, nécessaire à beaucoup de vidéos, n'est téléchargé qu'après votre accord.
+- L'application trouve VLC même quand il n'est pas installé dans le dossier habituel.
 - L'installeur ne propose plus d'installer VLC, et la version « .msi » n'existe plus. Si vous l'aviez installée, désinstallez-la pour ne pas garder deux ZkPlayer.
 
 ### Vos données de la version 1

@@ -4,15 +4,42 @@ use crate::error::CommandError;
 use crate::ffmpeg::locate::{find_in_path, hidden_command};
 use crate::journal;
 use crate::stream_url::{StreamUrl, VlcUrl};
-use std::path::PathBuf;
+use std::fs::{self, File};
+use std::io::{self, Write};
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
+use std::time::{Duration, UNIX_EPOCH};
+
+/// Time left to VLC to read its playlist, even when an antivirus slows it down.
+const PLAYLIST_LIFETIME: Duration = Duration::from_secs(30);
+
+/// Text of a value for the whole computer, in the 64-bit view, then in the 32-bit one.
+#[cfg(windows)]
+fn registry_texts(key: &'static str, name: &'static str) -> impl Iterator<Item = String> {
+    [64, 32].into_iter().filter_map(move |view| {
+        let mut options = windows_registry::LOCAL_MACHINE.options();
+        options.read();
+        match view {
+            64 => options.wow64_64(),
+            _ => options.wow64_32(),
+        };
+        options.open(key).ok()?.get_string(name).ok()
+    })
+}
 
 fn find_vlc() -> Option<PathBuf> {
     #[cfg(windows)]
-    for variable in ["ProgramFiles", "ProgramFiles(x86)"] {
-        let program = std::env::var_os(variable)
-            .map(|folder| PathBuf::from(folder).join(r"VideoLAN\VLC\vlc.exe"))
-            .filter(|path| path.is_file());
+    {
+        let registered = registry_texts(r"SOFTWARE\VideoLAN\VLC", "InstallDir").map(PathBuf::from);
+        let usual = ["ProgramFiles", "ProgramFiles(x86)"]
+            .into_iter()
+            .filter_map(std::env::var_os)
+            .map(|root| Path::new(&root).join(r"VideoLAN\VLC"));
+        let program = registered
+            .chain(usual)
+            .filter(|folder| folder.is_absolute())
+            .map(|folder| folder.join("vlc.exe"))
+            .find(|path| path.is_file());
         if program.is_some() {
             return program;
         }
@@ -20,14 +47,36 @@ fn find_vlc() -> Option<PathBuf> {
     find_in_path("vlc")
 }
 
-fn vlc_arguments(url: &VlcUrl, start_at: f64) -> Vec<String> {
-    let mut arguments = Vec::with_capacity(2);
-    if start_at.is_finite() && start_at >= 1.0 {
-        arguments.push(format!("--start-time={start_at:.0}"));
+fn playlist_folder() -> Option<PathBuf> {
+    dirs::data_local_dir().map(|root| root.join("com.zkplayer.desktop").join("vlc"))
+}
+
+/// For the start and the end of the app, when a file did not reach the end of its lifetime.
+pub fn remove_playlists() {
+    if let Some(folder) = playlist_folder() {
+        let _ = fs::remove_dir_all(folder);
     }
-    // Cannot be read as an option: it starts with a known scheme.
-    arguments.push(url.as_str().to_owned());
-    arguments
+}
+
+/// The address holds the password of the account, and any program of the session
+/// can read a command line: VLC receives it in a file.
+fn write_playlist(folder: &Path, url: &VlcUrl, start_at: f64) -> io::Result<PathBuf> {
+    let mut text = String::from("#EXTM3U\n");
+    if start_at.is_finite() && start_at >= 1.0 {
+        text.push_str(&format!("#EXTVLCOPT:start-time={}\n", start_at.floor()));
+    }
+    text.push_str(url.as_str());
+    text.push('\n');
+
+    fs::create_dir_all(folder)?;
+    let name = UNIX_EPOCH.elapsed().map_err(io::Error::other)?.as_nanos();
+    let path = folder.join(format!("{name}.m3u"));
+    let mut options = File::options();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    options.open(&path)?.write_all(text.as_bytes())?;
+    Ok(path)
 }
 
 /// Starts a program and forgets it.
@@ -52,12 +101,20 @@ fn launch(mut command: std::process::Command) -> std::io::Result<()> {
 pub async fn open_in_vlc(url: String, start_at: f64) -> Result<(), CommandError> {
     let url = VlcUrl::parse(&url)?;
     let program = find_vlc().ok_or(CommandError::new("vlc_not_found"))?;
-    let mut command = hidden_command(program);
-    command.args(vlc_arguments(&url, start_at));
-    launch(command).map_err(|error| {
+    let folder = playlist_folder().ok_or(CommandError::new("vlc_failed"))?;
+    let failed = |error: io::Error| {
         journal::write("vlc", &format!("cannot start: {error}"));
         CommandError::new("vlc_failed")
-    })
+    };
+    let playlist = write_playlist(&folder, &url, start_at).map_err(failed)?;
+    let mut command = hidden_command(program);
+    command.arg(&playlist);
+    let result = launch(command).map_err(failed);
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(PLAYLIST_LIFETIME).await;
+        let _ = tokio::fs::remove_file(playlist).await;
+    });
+    result
 }
 
 #[tauri::command]
@@ -81,17 +138,37 @@ pub async fn open_external_url(url: String) -> Result<(), CommandError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::temp_folder;
 
     #[test]
     fn vlc_receives_one_address_and_a_start_time() {
-        let url = VlcUrl::parse("http://a.test/a.mp4?x=1&calc.exe&y=2").unwrap();
+        let folder = temp_folder("playlist");
+        let read = |start| {
+            let url = VlcUrl::parse("http://a.test/a.mp4?x=1&calc.exe&y=2").unwrap();
+            let path = write_playlist(&folder.join("vlc"), &url, start).unwrap();
+            assert_eq!(path.extension(), Some("m3u".as_ref()));
+            fs::read_to_string(path).unwrap()
+        };
         assert_eq!(
-            vlc_arguments(&url, 754.6),
-            ["--start-time=755", "http://a.test/a.mp4?x=1&calc.exe&y=2"]
+            read(754.6),
+            "#EXTM3U\n#EXTVLCOPT:start-time=754\nhttp://a.test/a.mp4?x=1&calc.exe&y=2\n"
         );
         for start in [0.0, -5.0, f64::NAN, f64::INFINITY] {
-            assert_eq!(vlc_arguments(&url, start).len(), 1, "{start}");
+            assert_eq!(
+                read(start),
+                "#EXTM3U\nhttp://a.test/a.mp4?x=1&calc.exe&y=2\n"
+            );
         }
+    }
+
+    /// The names of the Japanese eras are in the registry of every Windows.
+    #[cfg(windows)]
+    #[test]
+    fn reads_both_views_of_the_registry_in_any_alphabet() {
+        let eras = r"SYSTEM\CurrentControlSet\Control\Nls\Calendars\Japanese\Eras";
+        let found: Vec<_> = registry_texts(eras, "1868 01 01").collect();
+        assert_eq!(found, ["明治_明_Meiji_M"; 2]);
+        assert_eq!(registry_texts(r"SOFTWARE\ZkPlayer\Missing", "x").count(), 0);
     }
 
     #[tokio::test]

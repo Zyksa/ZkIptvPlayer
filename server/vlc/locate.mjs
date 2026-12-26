@@ -20,15 +20,26 @@ export function parseRegistry(output) {
   return installDir ? { installDir, version: value('Version') } : null
 }
 
+/**
+ * reg.exe writes in the code page of its console, which lacks most characters of a folder name.
+ * chcp.com switches that console, hidden and of its own, to UTF-8.
+ * @param {string} key @param {32 | 64} view
+ */
+export async function queryRegistry(key, view) {
+  const system32 = path.win32.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32')
+  const command = `""${system32}\\chcp.com" 65001 >nul & "${system32}\\reg.exe" query "${key}" /reg:${view}"`
+  const { stdout } = await promisify(execFile)(path.win32.join(system32, 'cmd.exe'), ['/d', '/s', '/c', command], {
+    timeout: REGISTRY_TIMEOUT_MS,
+    windowsHide: true,
+    windowsVerbatimArguments: true,
+  })
+  return stdout
+}
+
 /** @param {32 | 64} view @returns {Promise<RegistryEntry | null>} */
 async function readWindowsRegistry(view) {
-  const reg = path.win32.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'reg.exe')
   try {
-    const { stdout } = await promisify(execFile)(reg, ['query', REGISTRY_KEY, `/reg:${view}`], {
-      timeout: REGISTRY_TIMEOUT_MS,
-      windowsHide: true,
-    })
-    return parseRegistry(stdout)
+    return parseRegistry(await queryRegistry(REGISTRY_KEY, view))
   } catch {
     // reg.exe fails when the key does not exist: VLC may still be in a usual folder.
     return null

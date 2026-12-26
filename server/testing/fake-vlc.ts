@@ -38,6 +38,9 @@ export class FakeVlcProcess extends EventEmitter {
   hung = false
   /** Replaces part of status.json, for the short-lived answers of a real VLC. */
   forced: { state?: string; time?: number; length?: number } = {}
+  /** The user clicks "repeat one" or "repeat all" in the VLC window. */
+  repeat = false
+  loop = false
   entries: Entry[] = []
   server: Server | null = null
 
@@ -137,7 +140,9 @@ export class FakeVlcProcess extends EventEmitter {
         return
       }
       elapsed -= left
-      if (this.index < this.entries.length - 1) this.start(this.index + 1)
+      if (this.repeat) this.start(this.index)
+      else if (this.index < this.entries.length - 1) this.start(this.index + 1)
+      else if (this.loop) this.start(0)
       else this.stop()
     }
   }
@@ -189,6 +194,9 @@ export class FakeVlcProcess extends EventEmitter {
       state: this.state,
       time: silent ? 0 : Math.floor(this.time),
       length: silent ? 0 : this.vlc.options.duration,
+      repeat: this.repeat,
+      loop: this.loop,
+      random: false,
       version: '3.0.24 Vetinari',
       ...this.forced,
     }]

@@ -62,10 +62,20 @@ export function parseRemoteUrl(raw, protocols = STREAM_PROTOCOLS) {
   if (typeof raw !== 'string' || raw.length === 0 || raw.length > MAX_URL_LENGTH) return null
   try {
     const url = new URL(raw)
-    return protocols.has(url.protocol) ? url : null
+    // Without a host, VLC would read `rtsp:C:\x` or `udp:--x` in its own way.
+    return protocols.has(url.protocol) && url.hostname ? url : null
   } catch {
     return null
   }
+}
+
+/**
+ * VLC reads `udp://@group:port` as "listen to this group", and URL drops that lone `@`.
+ * @param {URL} url @param {string} raw
+ */
+function toStreamAddress(url, raw) {
+  const listens = /^\s*(udp|rtp):\/\/@/i.test(raw)
+  return listens ? url.href.replace('://', '://@') : url.href
 }
 
 /** @param {unknown} value @returns {value is Record<string, unknown>} */
@@ -95,7 +105,7 @@ function parsePlayRequest(body) {
     if (!url) throw appError('invalid_url')
     items.push({
       key: item.key,
-      url: url.href,
+      url: toStreamAddress(url, String(item.url)),
       title: item.title.replace(/[\r\n]+/g, ' ').slice(0, MAX_TITLE_LENGTH).trim(),
     })
   }

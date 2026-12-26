@@ -1,8 +1,8 @@
 import { EventEmitter, once } from 'node:events'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { createServer, get, type IncomingMessage, type ServerResponse } from 'node:http'
-import type { AddressInfo } from 'node:net'
-import { tmpdir } from 'node:os'
+import { createServer, get, Server, type IncomingMessage, type ServerResponse } from 'node:http'
+import { connect, createServer as createTcpServer, type AddressInfo } from 'node:net'
+import { networkInterfaces, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { VlcPlayRequest } from '../src/contracts/vlc'
@@ -34,6 +34,8 @@ function fakeRes() {
   return res as typeof res & ServerResponse
 }
 
+const ipv6 = Object.values(networkInterfaces()).flat().some((entry) => entry?.address === '::1')
+
 const TRUSTED = { host: 'localhost:14300', 'x-zkplayer': '1' }
 
 async function call(handler: typeof handleApi, method: string, path: string, body?: unknown) {
@@ -59,6 +61,7 @@ describe('parseRemoteUrl', () => {
   it('accepts network stream URLs', () => {
     expect(parseRemoteUrl('http://host:8080/live/u/p/1.ts')?.href).toBe('http://host:8080/live/u/p/1.ts')
     expect(parseRemoteUrl('rtmp://host/app')).not.toBeNull()
+    expect(parseRemoteUrl('udp://@239.0.0.1:1234')?.hostname).toBe('239.0.0.1')
   })
 
   it('rejects local files, VLC options and junk', () => {
@@ -66,6 +69,7 @@ describe('parseRemoteUrl', () => {
     expect(parseRemoteUrl('--extraintf=lua')).toBeNull()
     expect(parseRemoteUrl('')).toBeNull()
     expect(parseRemoteUrl(42)).toBeNull()
+    for (const url of ['rtsp:C:\\x', 'udp:--x', 'rtmp:///x', 'rtp://@', 'mms:x']) expect(parseRemoteUrl(url), url).toBeNull()
   })
 })
 
@@ -132,6 +136,14 @@ describe('POST /api/vlc', () => {
     expect(status).toBe(200)
     expect(body).toMatchObject({ session: { scope: 'account-1', phase: 'opening', currentKey: 'movie:1', position: 120 }, previous: null })
     expect(vlc.requests).toEqual([playRequest({ queue: [{ ...item, title: 'Info 24' }] })])
+  })
+
+  it('keeps the lone @ that makes VLC listen to a multicast group', async () => {
+    const vlc = createSimulatedVlc()
+    const urls = ['udp://@239.0.0.1:1234', 'rtp://@239.0.0.1:5004', 'udp://239.0.0.1:1234', 'http://@tv.example/1.ts']
+    const queue = urls.map((url, i) => ({ key: `live:${i}`, url, title: '' }))
+    await post(vlc, playRequest({ kind: 'live', queue }))
+    expect(vlc.requests[0].queue.map((item) => item.url)).toEqual([...urls.slice(0, 3), 'http://tv.example/1.ts'])
   })
 
   it('refuses a local file without calling VLC, and reports a missing VLC', async () => {
@@ -228,8 +240,18 @@ describe('startServer', () => {
     }
   })
 
+  /** Free on 127.0.0.1, where Windows picks from a crowded range, and almost surely on ::1. */
+  async function freePort() {
+    const probe = createTcpServer().listen(0, '127.0.0.1')
+    await once(probe, 'listening')
+    const { port } = probe.address() as AddressInfo
+    probe.close()
+    await once(probe, 'close')
+    return port
+  }
+
   async function start(options: Partial<Parameters<typeof startServer>[0]> = {}) {
-    const server = startServer({ port: 0, open: false, vlc: createSimulatedVlc(), distDir, checkUpdates: false, ...options })
+    const server = startServer({ port: await freePort(), open: false, vlc: createSimulatedVlc(), distDir, checkUpdates: false, ...options })
     running.push(server)
     await once(server, 'listening')
     return { server, url: `http://127.0.0.1:${(server.address() as AddressInfo).port}` }
@@ -245,6 +267,8 @@ describe('startServer', () => {
       'x-content-type-options': 'nosniff',
       'referrer-policy': 'no-referrer',
       'cross-origin-opener-policy': 'same-origin',
+      // Otherwise an image of another site can tell that ZkPlayer runs.
+      'cross-origin-resource-policy': 'same-origin',
       'cache-control': 'no-cache',
     })
     const script = await fetch(`${url}/assets/app.js`)
@@ -281,6 +305,67 @@ describe('startServer', () => {
     const code = await new Promise((exit) => { startServer({ port, vlc: createSimulatedVlc(), distDir, openBrowser, exit }) })
     expect(code).toBe(0)
     expect(openBrowser).toHaveBeenCalledWith(`http://localhost:${port}`)
+  })
+
+  // `localhost` is ::1 first for browsers: left free, another account of the computer could answer there.
+  it.runIf(ipv6)('answers on ::1 as well, and stops there too', async () => {
+    const { server, url } = await start()
+    const { port } = new URL(url)
+    const page = await fetch(`http://[::1]:${port}/`)
+    expect(await page.text()).toContain('ZkPlayer')
+    const [foreign] = await once(get(`http://[::1]:${port}/`, { headers: { Host: 'evil.example' } }), 'response') as [IncomingMessage]
+    foreign.resume()
+    expect(foreign.statusCode).toBe(403)
+
+    // Neither an idle connection nor one in the middle of a request may delay the end.
+    const pending = connect(Number(port), '::1')
+    pending.on('error', () => {})
+    await once(pending, 'connect')
+    pending.write('GET / HTTP/1.1\r\n')
+    const closed = once(server, 'close')
+    server.close()
+    server.closeAllConnections()
+    await closed
+    await expect(fetch(`http://[::1]:${port}/`)).rejects.toThrow()
+    await expect(fetch(url)).rejects.toThrow()
+  })
+
+  it.runIf(ipv6)('answers the request to quit received on ::1, then stops', async () => {
+    const { server, url } = await start()
+    const closed = once(server, 'close')
+    const response = await fetch(`http://[::1]:${new URL(url).port}/api/quit`, { method: 'POST', ...api })
+    expect([response.status, await response.json()]).toEqual([202, { ok: true }])
+    await closed
+  })
+
+  it.runIf(ipv6)('does not start when another program holds ::1, and releases 127.0.0.1', async () => {
+    const port = await freePort()
+    const other = createServer((_, res) => res.end('<title>Not ZkPlayer</title>')).listen(port, '::1')
+    await once(other, 'listening')
+    const openBrowser = vi.fn()
+    const code = await new Promise((exit) => { startServer({ port, vlc: createSimulatedVlc(), distDir, openBrowser, exit }) })
+    expect(code).toBe(1)
+    expect(openBrowser).not.toHaveBeenCalled()
+    await expect(fetch(`http://127.0.0.1:${port}/`)).rejects.toThrow()
+    other.close()
+  })
+
+  it('starts on a computer without IPv6', async () => {
+    for (const code of ['EADDRNOTAVAIL', 'EAFNOSUPPORT']) {
+      const listen = Server.prototype.listen
+      const spy = vi.spyOn(Server.prototype, 'listen').mockImplementation(function (this: Server, ...args: unknown[]) {
+        if (args[1] !== '::1') return listen.apply(this, args as Parameters<Server['listen']>)
+        process.nextTick(() => this.emit('error', Object.assign(new Error(code), { code })))
+        return this
+      })
+      const { server, url } = await start()
+      spy.mockRestore()
+      expect((await fetch(url)).status).toBe(200)
+      const closed = once(server, 'close')
+      server.close()
+      server.closeAllConnections()
+      await closed
+    }
   })
 
   it('explains, without opening anything, when another program holds the port', async () => {

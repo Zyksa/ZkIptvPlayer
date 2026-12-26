@@ -65,6 +65,12 @@ impl Reach {
         }
     }
 
+    /// The farthest one: adding a local address to a public name must not open the
+    /// way to that place.
+    fn of_addresses(addresses: impl Iterator<Item = IpAddr>) -> Self {
+        addresses.map(Self::of_ip).min().unwrap_or(Self::Public)
+    }
+
     /// `None` when only a DNS lookup can tell.
     fn of_literal_host(url: &Url) -> Option<Self> {
         let host = url.host_str()?.trim_end_matches('.');
@@ -93,10 +99,7 @@ impl Reach {
         let host = url.as_url().host_str().unwrap_or_default();
         let lookup = tokio::net::lookup_host((host, 0));
         match tokio::time::timeout(LOOKUP_TIMEOUT, lookup).await {
-            Ok(Ok(addresses)) => addresses
-                .map(|address| Self::of_ip(address.ip()))
-                .max()
-                .unwrap_or(Self::Public),
+            Ok(Ok(addresses)) => Self::of_addresses(addresses.map(|address| address.ip())),
             // The request itself will report the failure.
             _ => Self::Public,
         }
@@ -255,6 +258,20 @@ mod tests {
             ("2606:4700::1111", Reach::Public),
         ] {
             assert_eq!(Reach::of_ip(ip.parse().unwrap()), reach, "{ip}");
+        }
+    }
+
+    #[test]
+    fn a_name_with_a_public_address_never_opens_the_home_network() {
+        for (addresses, reach) in [
+            (vec!["93.184.216.34", "127.0.0.1"], Reach::Public),
+            (vec!["192.168.1.10", "2606:4700::1111"], Reach::Public),
+            (vec!["127.0.0.1", "192.168.1.10"], Reach::PrivateNetwork),
+            (vec!["::1", "127.0.0.1"], Reach::ThisMachine),
+            (vec![], Reach::Public),
+        ] {
+            let parsed = addresses.iter().map(|ip| ip.parse().unwrap());
+            assert_eq!(Reach::of_addresses(parsed), reach, "{addresses:?}");
         }
     }
 

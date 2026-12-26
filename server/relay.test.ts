@@ -1,8 +1,9 @@
 import { once } from 'node:events'
-import { createServer, type RequestListener, type Server } from 'node:http'
+import { createServer, type RequestListener, type Server, type ServerResponse } from 'node:http'
 import { createServer as createTcpServer, type AddressInfo, type Server as TcpServer } from 'node:net'
 import { gzipSync } from 'node:zlib'
 import { afterEach, describe, expect, it } from 'vitest'
+import { createWebPlatform } from '../src/platform/web'
 import { RELAY_LIMITS, relayCatalog } from './relay.mjs'
 
 const servers: (Server | TcpServer)[] = []
@@ -113,6 +114,14 @@ describe('relayCatalog', () => {
     await expect(relay(cut).then((response) => response.text())).rejects.toThrow()
   })
 
+  it('gives up when the provider switches to another protocol', async () => {
+    const host = await listen(createTcpServer((socket) => {
+      socket.on('error', () => {})
+      socket.once('data', () => socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: x\r\nConnection: Upgrade\r\n\r\n'))
+    }))
+    expect(await failure(await relay(`http://${host}`))).toEqual({ code: 'unreachable' })
+  })
+
   it('stops the download when the browser goes away', async () => {
     let stopped = () => {}
     const closed = new Promise<void>((resolve) => { stopped = resolve })
@@ -123,5 +132,23 @@ describe('relayCatalog', () => {
     const response = await relay(url)
     await response.body?.cancel()
     await closed
+  })
+})
+
+// What the interface concludes, through the driver it really uses.
+describe('a provider that fails after its headers', () => {
+  it.each<[string, (res: ServerResponse) => void]>([
+    ['hangs up', (res) => { res.writeHead(200).flushHeaders(); setTimeout(() => res.destroy(), 20) }],
+    ['stays silent', (res) => { res.writeHead(200).flushHeaders() }],
+    ['announces a compression it does not use', (res) => { res.writeHead(200, { 'Content-Encoding': 'gzip' }).end('{"user_info":{}}') }],
+  ])('is not taken for a stopped ZkPlayer when it %s', async (_, answer) => {
+    const url = await provider((_, res) => answer(res))
+    const local = createServer((_, res) => void relayCatalog(new URL(url), res, { ...RELAY_LIMITS, idleMs: 100 }))
+    const platform = createWebPlatform({ origin: `http://${await listen(local)}` })
+    await expect(platform.fetchBytes(url)).rejects.toMatchObject({ code: 'unreachable' })
+
+    local.close()
+    local.closeAllConnections()
+    await expect(platform.fetchBytes(url)).rejects.toMatchObject({ code: 'server_stopped' })
   })
 })

@@ -49,6 +49,7 @@ pub fn run() {
         .manage(FfmpegManager::new())
         .setup(|app| {
             journal::start(&app.path().app_log_dir()?);
+            external::remove_playlists();
             let handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
                 handle.state::<FfmpegManager>().replace_outdated().await;
@@ -74,6 +75,7 @@ pub fn run() {
         .expect("error while building tauri application");
     app.run(|app, event| {
         if matches!(event, RunEvent::Exit) {
+            external::remove_playlists();
             // Otherwise FFmpeg would outlive the window for a few seconds.
             let player = app.state::<Player>();
             tauri::async_runtime::block_on(async {

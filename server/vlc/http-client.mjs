@@ -9,6 +9,7 @@ const REQUEST_TIMEOUT_MS = 2_000
  * @property {number} time Seconds. 0 while opening, and once stopped whatever the reason.
  * @property {number} length Seconds. 0 when unknown.
  * @property {string | null} uri Address of the current entry.
+ * @property {boolean} repeats The user turned "repeat one" or "repeat all" on in VLC.
  */
 
 /** @param {unknown} value */
@@ -61,7 +62,13 @@ export function createVlcHttpClient({ fetch, port, password }) {
         const status = await get('status.json')
         const uri = findCurrentUri(await get('playlist.json'))
         if (before !== uri) return 'changing'
-        return { state: String(status?.state), time: toSeconds(status?.time), length: toSeconds(status?.length), uri }
+        return {
+          state: String(status?.state),
+          time: toSeconds(status?.time),
+          length: toSeconds(status?.length),
+          uri,
+          repeats: status?.repeat === true || status?.loop === true,
+        }
       } catch {
         return null
       }

@@ -24,6 +24,10 @@ param(
     # In Windows PowerShell, the progress bar makes downloads many times slower.
     $ProgressPreference = 'SilentlyContinue'
 
+    # The folder may hold other files, which are not ours. The program comes first: it is the most
+    # likely to be in use, and nothing has moved yet when it is.
+    $entries = 'runtime', 'app', 'ZkPlayer.cmd', 'LISEZ-MOI.txt', 'LICENSE'
+
     function Write-Message([string]$Text, [string]$Color = 'Gray') {
         Write-Host ('  ' + [Net.WebUtility]::HtmlDecode($Text)) -ForegroundColor $Color
     }
@@ -32,11 +36,29 @@ param(
         throw [Net.WebUtility]::HtmlDecode($Text)
     }
 
-    function Test-ZkPlayerFolder([string]$Path) {
-        foreach ($name in 'ZkPlayer.cmd', 'app\version.json', 'app\server\web-server.mjs') {
-            if (-not (Test-Path -LiteralPath (Join-Path $Path $name) -PathType Leaf)) { return $false }
+    # An entry of the installation, holding what only ours holds.
+    function Test-Entry([string]$Folder, [string]$Name) {
+        $files = switch ($Name) {
+            'runtime' { 'runtime\node.exe' }
+            'app' { 'app\version.json', 'app\server\web-server.mjs' }
+            default { $Name }
+        }
+        foreach ($file in $files) {
+            if (-not (Test-Path -LiteralPath (Join-Path $Folder $file) -PathType Leaf)) { return $false }
         }
         return $true
+    }
+
+    function Test-ZkPlayerFolder([string]$Path) {
+        return (Test-Entry $Path 'ZkPlayer.cmd') -and (Test-Entry $Path 'app')
+    }
+
+    # Folders that an interrupted installation or removal left next to this one.
+    function Get-Leftovers([string]$Path, [string]$Kind = 'old|new') {
+        $parent = [IO.Path]::GetDirectoryName($Path)
+        if (-not [IO.Directory]::Exists($parent)) { return }
+        $pattern = '^' + [regex]::Escape([IO.Path]::GetFileName($Path)) + "\.[0-9a-f]{8}\.($Kind)$"
+        [IO.Directory]::GetDirectories($parent) | Where-Object { [IO.Path]::GetFileName($_) -match $pattern }
     }
 
     function Get-Sha256([string]$Path) {
@@ -80,18 +102,39 @@ param(
         }
     }
 
-    # Replaces the entries of the archive one by one: other files of the folder are not ours.
+    # Puts back the entries that an interruption left in a folder next to this one. Returns whether
+    # the folder is the one of ZkPlayer: when it is not, nothing has moved.
+    function Restore-ZkPlayerFolder([string]$Path) {
+        $present = @($entries | Where-Object { Test-Path -LiteralPath (Join-Path $Path $_) })
+        $missing = @{}
+        foreach ($name in $entries) {
+            if ($present -contains $name) { continue }
+            $from = Get-Leftovers $Path 'old' | Where-Object { Test-Entry $_ $name } | Select-Object -First 1
+            if ($from) { $missing[$name] = $from }
+        }
+        if (-not (Test-ZkPlayerFolder $Path)) {
+            foreach ($name in $present) { if (-not (Test-Entry $Path $name)) { return $false } }
+            if (-not ($present | Where-Object { 'runtime', 'app', 'ZkPlayer.cmd' -contains $_ })) { return $false }
+            # A first installation has nothing to put back. Its folder was empty: nothing else is there.
+            $complete = -not ('app', 'ZkPlayer.cmd' | Where-Object { $present -notcontains $_ -and -not $missing[$_] })
+            $foreign = Get-ChildItem -LiteralPath $Path -Force | Where-Object { $entries -notcontains $_.Name }
+            if ($foreign -and -not $complete) { return $false }
+        }
+        foreach ($name in $missing.Keys) { Move-Entry (Join-Path $missing[$name] $name) (Join-Path $Path $name) }
+        return $true
+    }
+
+    # Replaces the entries one by one: stopped at any moment, it leaves at most one missing.
     function Switch-Version([string]$Source, [string]$Target, [string]$Backup) {
-        $entries = 'ZkPlayer.cmd', 'LISEZ-MOI.txt', 'LICENSE', 'runtime', 'app'
+        $updating = [bool]($entries | Where-Object { Test-Path -LiteralPath (Join-Path $Target $_) })
         $saved = New-Object Collections.Generic.List[string]
         $placed = New-Object Collections.Generic.List[string]
         try {
             foreach ($name in $entries) {
-                if (-not (Test-Path -LiteralPath (Join-Path $Target $name))) { continue }
-                Move-Entry (Join-Path $Target $name) (Join-Path $Backup $name)
-                $saved.Add($name)
-            }
-            foreach ($name in $entries) {
+                if (Test-Path -LiteralPath (Join-Path $Target $name)) {
+                    Move-Entry (Join-Path $Target $name) (Join-Path $Backup $name)
+                    $saved.Add($name)
+                }
                 Move-Entry (Join-Path $Source $name) (Join-Path $Target $name)
                 $placed.Add($name)
             }
@@ -100,7 +143,7 @@ param(
             $reason = $_.Exception.Message
             foreach ($name in $placed) { Move-Entry (Join-Path $Target $name) (Join-Path $Source $name) }
             foreach ($name in $saved) { Move-Entry (Join-Path $Backup $name) (Join-Path $Target $name) }
-            if ($saved.Count -eq 0) { Stop-Install "Les fichiers n'ont pas pu &ecirc;tre copi&eacute;s.`n  $reason" }
+            if (-not $updating) { Stop-Install "Les fichiers n'ont pas pu &ecirc;tre copi&eacute;s.`n  $reason" }
             Stop-Install "Un fichier de ZkPlayer est utilis&eacute; par un autre programme. La version pr&eacute;c&eacute;dente est toujours en place. Fermez ZkPlayer, puis relancez l'installation.`n  $reason"
         }
     }
@@ -196,7 +239,7 @@ param(
         # PowerShell and .NET do not share their current folder.
         $paths = $ExecutionContext.SessionState.Path
         $InstallDir = $paths.GetUnresolvedProviderPathFromPSPath($InstallDir).TrimEnd('\')
-        $known = Test-ZkPlayerFolder $InstallDir
+        $known = Restore-ZkPlayerFolder $InstallDir
         if (-not $known -and (Test-Path -LiteralPath $InstallDir) -and (Get-ChildItem -LiteralPath $InstallDir -Force | Select-Object -First 1)) {
             Stop-Install "Ce dossier contient autre chose que ZkPlayer, rien n'a &eacute;t&eacute; modifi&eacute; : $InstallDir"
         }
@@ -253,7 +296,8 @@ param(
             catch { Write-Message "L'ancienne version se trouve dans : $backup" 'Yellow' }
             throw
         }
-        $temporary += $backup
+        # With what interrupted installations left.
+        $temporary += @(Get-Leftovers $InstallDir)
 
         foreach ($folder in $DesktopDir, $StartMenuDir) {
             if ($folder) { New-Shortcut $paths.GetUnresolvedProviderPathFromPSPath($folder) $InstallDir }

@@ -1,3 +1,5 @@
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
@@ -92,6 +94,41 @@ describe('createPlaylistStore', () => {
     expect(existsSync(await store.write(request()))).toBe(true)
     store.dispose()
   })
+})
+
+describe('a playlist held by another program, such as an antivirus', () => {
+  // Opened without the right to delete it: only Windows has such a lock.
+  it.runIf(process.platform === 'win32')('is removed later, and never stops the server', async () => {
+    const store = createPlaylistStore({ root })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const file = await store.write(request())
+    const release = await lock(file)
+    expect(() => vi.advanceTimersByTime(30_000)).not.toThrow()
+    expect(existsSync(file)).toBe(true)
+    expect(() => store.dispose()).not.toThrow()
+
+    const second = await store.write(request())
+    const releaseSecond = await lock(second)
+    vi.advanceTimersByTime(30_000)
+    expect(existsSync(second)).toBe(true)
+    await releaseSecond()
+    vi.advanceTimersByTime(30_000)
+    expect(existsSync(second)).toBe(false)
+    await release()
+    store.dispose()
+  }, 30_000)
+
+  async function lock(file: string) {
+    const script = `$f = [IO.File]::Open('${file.replaceAll("'", "''")}', 'Open', 'Read', 'Read'); 'held'; [void][Console]::In.ReadLine(); $f.Close()`
+    const powershell = join(process.env.SystemRoot!, 'System32/WindowsPowerShell/v1.0/powershell.exe')
+    // Encoded: the folder name holds characters outside the code page of the console.
+    const holder = spawn(powershell, ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] })
+    await once(holder.stdout, 'data')
+    return async () => {
+      holder.stdin.end('\n')
+      await once(holder, 'exit')
+    }
+  }
 })
 
 describe('removeStalePlaylists', () => {

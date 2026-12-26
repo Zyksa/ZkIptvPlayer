@@ -5208,6 +5208,7 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
  "tokio",
+ "windows-registry",
  "xz2",
  "zip",
 ]
