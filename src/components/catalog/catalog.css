@@ -1,0 +1,184 @@
+/* Screens "TV en direct", "Films", "Séries" and "Recherche". */
+
+/* One bar, always there. The list slides under it. */
+.catalog-bar {
+  position: sticky;
+  z-index: var(--z-bar);
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: var(--toolbar-height);
+  padding-inline: 1rem;
+  background-color: rgb(var(--c-ground));
+}
+
+.catalog-title {
+  flex: none;
+  font-size: var(--text-title);
+  font-weight: 700;
+}
+
+.catalog-shown {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  min-width: 0;
+  color: rgb(var(--c-muted));
+}
+
+.catalog-folder-name {
+  overflow: hidden;
+  color: rgb(var(--c-ink));
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.catalog-count {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.catalog-folder-menu {
+  flex: 0 1 auto;
+}
+
+.catalog-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin-left: auto;
+}
+
+.catalog-sort {
+  padding-inline: 0.75rem;
+}
+
+.catalog-list {
+  min-width: 0;
+  padding: 0.5rem 1rem 1rem;
+}
+
+.catalog-folders {
+  padding-left: 1rem;
+}
+
+.catalog-folders-loading {
+  display: grid;
+  gap: 0.125rem;
+  padding-block: 0.5rem;
+}
+
+.catalog-body[data-folders] {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+}
+
+/* The menu already names the folder. */
+@media (max-width: 1099.98px) {
+  .catalog-folder-name {
+    display: none;
+  }
+}
+
+/* The tab bar already names the screen, and the room is for the folder. */
+@media (max-width: 639.98px) {
+  .catalog-title,
+  .catalog-sort-label {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .catalog-shown {
+    flex: none;
+    order: 1;
+  }
+}
+
+/* ---- Search ---- */
+
+.search-start {
+  padding: 1rem;
+}
+
+.search-tabs {
+  flex: 1;
+}
+
+.search-scope {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--radius-control);
+  background-color: rgb(var(--c-raised));
+  color: rgb(var(--c-mark));
+  font-weight: 600;
+}
+
+.search-scope bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-scope svg {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+@media (hover: hover) {
+  .search-scope:hover {
+    background-color: rgb(var(--c-lift));
+  }
+}
+
+.search-body {
+  padding: 0.25rem 1rem 1rem;
+}
+
+.search-note {
+  min-height: 1.5em;
+  margin-bottom: 0.75rem;
+  color: rgb(var(--c-muted));
+  overflow-wrap: anywhere;
+}
+
+.search-groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.search-only {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+/* Reached with the arrow keys, a card must not end up under the bar, nor without its heading. */
+.search-groups :is(a, button) {
+  scroll-margin-block: calc(var(--toolbar-height) + 3rem) 1rem;
+}
+
+.folder-link {
+  min-height: 3rem;
+  background-color: rgb(var(--c-panel));
+  color: rgb(var(--c-ink));
+}
+
+.folder-link svg {
+  color: rgb(var(--c-muted));
+}
+
+.folder-link .ui-item-count {
+  color: rgb(var(--c-muted));
+}

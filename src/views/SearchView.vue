@@ -1,26 +1,187 @@
 <template>
-  <div class="screen">
-    <h1 class="screen-title">Recherche</h1>
-    <p v-if="!text" class="mt-2 text-muted">Tapez un titre, une chaîne ou un dossier.</p>
-    <!-- The arrow and Enter keys of the search field lead to the first link or button in here. -->
-    <div v-else data-search-results class="mt-2">
-      <p class="text-muted">Recherche de « {{ text }} »</p>
+  <div>
+    <h1 v-if="text" class="sr-only">Recherche</h1>
+    <div v-if="scope || text" class="catalog-bar">
+      <button v-if="scope" type="button" class="search-scope" title="Chercher dans tout le catalogue" @click="widen">
+        <bdi>Dans {{ scopeName ?? 'ce dossier' }}</bdi>
+        <span class="sr-only">(chercher dans tout le catalogue)</span>
+        <X aria-hidden="true" />
+      </button>
+      <UiTabs v-else v-model="tab" class="search-tabs" label="Résultats par type" :tabs="tabs" />
+      <div v-if="listed && inTab > 0" class="catalog-tools"><LayoutButton /></div>
+    </div>
+
+    <div v-if="!text" class="search-start">
+      <h1 class="screen-title">Recherche</h1>
+      <p class="mt-2 text-muted">Tapez un titre, une chaîne ou un dossier. Un mot du titre suffit, avec ou sans accents.</p>
+    </div>
+
+    <!-- The arrow and Enter keys of the search field lead to the first result in here. -->
+    <div v-else data-search-results class="search-body" :role="scope ? undefined : 'tabpanel'" :aria-label="scope ? undefined : 'Résultats'" :aria-busy="isSlow || undefined">
+      <!-- Always there, so that a slow search changes the words without moving the results. -->
+      <p class="search-note" :class="{ 'sr-only': isEmpty && !isSlow }" role="status">{{ note }}</p>
+      <template v-if="shown">
+        <UiState
+          v-if="failedKinds.length > 0"
+          kind="error"
+          compact
+          :title="`Le chargement ${failedKinds.join(' et ')} a échoué. Ces résultats sont incomplets.`"
+          :retrying="isAsked"
+          @retry="update"
+        />
+        <UiState v-if="isEmpty && isCatalogLoading" kind="loading" title="Votre catalogue se charge" message="Les résultats s'afficheront dès qu'il sera prêt." />
+        <UiState v-else-if="isEmpty" kind="empty" :title="empty.title" :message="empty.message">
+          <template #actions>
+            <UiButton v-if="empty.others > 0" variant="primary" @click="widen">{{ empty.action }}</UiButton>
+            <UiButton v-if="scope && scopeName" :to="sectionRoute(scope.kind, { folder: scope.categoryId })">Parcourir {{ scopeName }}</UiButton>
+            <template v-else-if="empty.others === 0">
+              <UiButton v-for="kind in KINDS" :key="kind" :to="sectionRoute(kind)">Parcourir {{ KIND_TEXT[kind].browse }}</UiButton>
+            </template>
+          </template>
+        </UiState>
+        <VirtualCollection
+          v-else-if="tab === 'folders'"
+          v-slot="{ item }"
+          class="scroll-mt-toolbar"
+          :items="shown.result.categories"
+          :item-key="({ kind, category }) => `${kind}:${category.id}`"
+          :sizing="isNarrow ? FOLDER_LIST : FOLDER_GRID"
+          label="Dossiers"
+        >
+          <FolderLink v-bind="item" />
+        </VirtualCollection>
+        <MediaItems
+          v-else-if="listed"
+          :kind="listed"
+          :items="shown.result.items[listed]"
+          :has-more="shown.result.items[listed].length < shown.result.counts[listed]"
+          @more="loadMore"
+        />
+        <SearchGroups v-else :shown="shown" @more="loadMore" />
+      </template>
+      <UiState v-else-if="error" kind="error" title="La recherche n'a pas abouti" :message="errorMessage(error)" @retry="retry" />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-// Placeholder. The field is in the top bar: it writes `text`, already delayed while typing.
+// The field is in the top bar and only writes the address: this screen reads it, and changes nothing elsewhere.
+import '@/components/catalog/catalog.css'
+import { computed, nextTick } from 'vue'
+import { useRouter } from 'vue-router'
+import { X } from 'lucide-vue-next'
+import type { SectionKind } from '@/contracts'
+import FolderLink from '@/components/catalog/FolderLink.vue'
+import LayoutButton from '@/components/catalog/LayoutButton.vue'
+import MediaItems from '@/components/catalog/MediaItems.vue'
+import SearchGroups from '@/components/catalog/SearchGroups.vue'
+import { KIND_TEXT, countOf, quoted } from '@/components/catalog/texts'
+import { useCatalogSearch, type SearchScope } from '@/components/catalog/use-catalog-search'
+import { VirtualCollection, type CollectionSizing } from '@/components/media'
+import { useCatalogUpdate } from '@/components/shell/catalog-update'
+import { useMediaQuery } from '@/composables/useMediaQuery'
+import { useScrollContainer } from '@/composables/useScrollContainer'
 import { useScrollMemory } from '@/composables/useScrollMemory'
-import type { SearchType } from '@/router/links'
+import { errorMessage } from '@/domain/messages'
+import { searchRoute, sectionRoute, type SearchType } from '@/router/links'
+import { useCatalogStore } from '@/stores/catalog'
+import { UiButton, UiState, UiTabs, type TabItem } from '@/ui'
 
 const props = defineProps<{
+  /** Already delayed while typing. */
   text: string
   /** Tab, from `?type=`. Undefined: "Tout". */
   type?: SearchType
   /** Folder the search is limited to, from `?dans=`, within the section given by `type`. */
   folder?: string
 }>()
+
+const KINDS: readonly SectionKind[] = ['live', 'movie', 'series']
+const FOLDER_GRID: CollectionSizing = { minWidth: 15, maxWidth: 20, gap: 0.875, rowGap: 0.5, height: () => 3, skeleton: 'block' }
+/** Two columns on a phone would leave no room for the names. */
+const FOLDER_LIST: CollectionSizing = { ...FOLDER_GRID, minWidth: undefined }
+const RESULTS = { one: 'résultat', many: 'résultats' }
+const FOLDERS = { one: 'dossier', many: 'dossiers' }
+
+const router = useRouter()
+const catalog = useCatalogStore()
+const container = useScrollContainer()
+const isNarrow = useMediaQuery('(max-width: 639px)')
+const { isAsked, update } = useCatalogUpdate()
+
+// ---------------------------------------------------------------- what is asked
+
+const section = computed(() => (props.type === 'folders' ? undefined : props.type))
+const scopeName = computed(() => section.value && catalog.sections[section.value].data?.categories.find(({ id }) => id === props.folder)?.name)
+/** A folder that the provider removed no longer limits anything. */
+const scope = computed<SearchScope | null>(() => {
+  const kind = section.value
+  if (!kind || props.folder === undefined || (catalog.sections[kind].data && !scopeName.value)) return null
+  return { kind, categoryId: props.folder }
+})
+
+const { shown, error, isSlow, loadMore, retry } = useCatalogSearch(() => props.text, () => scope.value)
+
+const tab = computed({
+  get: () => props.type ?? 'all',
+  set: (id) => { void router.replace(searchRoute(props.text, { type: id === 'all' ? undefined : id as SearchType })) },
+})
+
+async function widen() {
+  await router.replace(searchRoute(props.text))
+  await nextTick()
+  // The button that was pressed is gone.
+  if (document.activeElement === document.body) container.element.value?.focus({ preventScroll: true })
+}
+
+// ---------------------------------------------------------------- what is found
+
+const result = computed(() => shown.value?.result)
+/** Kind listed alone. */
+const listed = computed(() => section.value)
+const titles = computed(() => (result.value ? KINDS.reduce((sum, kind) => sum + result.value!.counts[kind], 0) : 0))
+const folders = computed(() => result.value?.categories.length ?? 0)
+const everything = computed(() => titles.value + folders.value)
+const inTab = computed(() => {
+  if (tab.value === 'all') return everything.value
+  return section.value ? result.value?.counts[section.value] ?? 0 : folders.value
+})
+const isEmpty = computed(() => !!result.value && inTab.value === 0)
+
+const tabs = computed<TabItem[]>(() => [
+  { id: 'all', label: 'Tout' },
+  // No zero for a section that is not there: nothing was searched in it.
+  ...KINDS.map((kind) => ({ id: kind, label: KIND_TEXT[kind].group, count: catalog.sections[kind].data ? result.value?.counts[kind] : undefined })),
+  { id: 'folders', label: 'Dossiers', count: result.value && folders.value },
+])
+
+const note = computed(() => {
+  if (isSlow.value) return `Recherche de ${quoted(props.text)} en cours…`
+  if (!result.value) return ''
+  if (isEmpty.value) return isCatalogLoading.value ? '' : empty.value.title
+  const asked = quoted(result.value.text)
+  // A folder with that very name is an answer: the titles listed with it are a bonus.
+  if (result.value.approximate && (listed.value || (tab.value === 'all' && folders.value === 0))) return `Aucun titre exact pour ${asked}. Voici les plus proches.`
+  return `${countOf(inTab.value, listed.value ? KIND_TEXT[listed.value] : tab.value === 'folders' ? FOLDERS : RESULTS)} pour ${asked}`
+})
+
+const empty = computed(() => {
+  const asked = quoted(result.value?.text ?? '')
+  const hint = "Vérifiez l'orthographe, ou essayez un seul mot du titre. Les noms d'acteurs ne sont pas reconnus."
+  if (shown.value?.scope) {
+    const others = shown.value.elsewhere
+    const title = `Aucun résultat pour ${asked} dans ${scopeName.value ?? 'ce dossier'}`
+    return { title, message: others > 0 ? undefined : hint, others, action: `Voir ${countOf(others, RESULTS)} ailleurs` }
+  }
+  const others = everything.value
+  const what = listed.value ? KIND_TEXT[listed.value].none : tab.value === 'folders' ? 'Aucun dossier' : 'Aucun résultat'
+  return { title: `${what} pour ${asked}`, message: others > 0 ? undefined : hint, others, action: `Voir ${countOf(others, RESULTS)} ailleurs` }
+})
+
+// ---------------------------------------------------------------- what is missing
+
+const isCatalogLoading = computed(() => KINDS.some((kind) => !catalog.sections[kind].data && catalog.sections[kind].status !== 'error'))
+const failedKinds = computed(() => KINDS.filter((kind) => !catalog.sections[kind].data && catalog.sections[kind].status === 'error').map((kind) => KIND_TEXT[kind].of))
 
 useScrollMemory(() => `recherche?q=${props.text}&type=${props.type ?? ''}&dans=${props.folder ?? ''}`)
 </script>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CatalogItem, SearchQuery, SectionKind } from '@/contracts'
-import { buildSearchIndex, searchCatalog, type SearchIndex, type SearchOptions } from './search'
+import { buildSearchIndex, groupsByRelevance, searchCatalog, type SearchIndex, type SearchOptions } from './search'
 import { buildSection } from './section'
 
 function indexOf(kind: SectionKind, titles: string[], categories = [{ id: '1', name: 'Divers' }]): SearchIndex {
@@ -76,6 +76,67 @@ describe('ranking', () => {
     const result = searchCatalog(movies('Heat 1', 'Heat 2', 'Heat 3'), { text: 'heat', limitPerKind: 2 })
     expect([result.counts.movie, result.items.movie.length]).toEqual([3, 2])
     expect(titlesFor(movies('Heat'), 'heat', { limitPerKind: 0 })).toEqual([])
+  })
+})
+
+describe('titles as providers write them', () => {
+  const channels = indexOf('live', [
+    'AR| beIN SPORTS 10 HD', 'FR| beIN SPORTS 1 FHD', 'FR| beIN SPORTS 11', 'FR| TF1 SERIES FILMS', 'FR| TF1 HD', 'CANAL+ SPORT 360', 'FR| CANAL+ SPORT FHD',
+  ])
+  const films = indexOf('movie', [
+    'Animatrix', '4K-FR - Matrix (1999)', 'FR - Matrix Reloaded (2003)', 'EN - The Matrix Resurrections (2021)', 'HEAT - 1995', 'S.W.A.T. (2003)',
+    'Blade Runner (1982)', 'Blade Runner 2049 (2017)', 'Fast and Furious : Hobbs & Shaw', 'FR - Fast & Furious (2009)', 'Le Roi Lion 2', 'Le Roi Lion (1994)',
+    'Un lion pour un roi', 'La science d’Interstellar', 'Interstellar (2014) [MULTI]', "Harry Potter et le Prisonnier d'Azkaban", 'Évadés',
+  ])
+  const first = (text: string) => {
+    const { items } = searchCatalog({ live: channels, movie: films }, { text, limitPerKind: 5 })
+    return (items.live[0] ?? items.movie[0])?.title
+  }
+
+  it.each([
+    ['matrix', '4K-FR - Matrix (1999)'], ['the matrix', '4K-FR - Matrix (1999)'], ['fr matrix', '4K-FR - Matrix (1999)'], ['FR | Matrix', '4K-FR - Matrix (1999)'],
+    ['matrix 1999', '4K-FR - Matrix (1999)'], ['matrix 1998', '4K-FR - Matrix (1999)'], ['matrx', '4K-FR - Matrix (1999)'], ['heat', 'HEAT - 1995'],
+    ['blade runner', 'Blade Runner (1982)'], ['blade runner 2049', 'Blade Runner 2049 (2017)'], ['swat', 'S.W.A.T. (2003)'], ['les evades', 'Évadés'],
+    ['fast and furious', 'FR - Fast & Furious (2009)'], ['lion roi', 'Le Roi Lion (1994)'], ['roi lion', 'Le Roi Lion (1994)'],
+    ['interstelar', 'Interstellar (2014) [MULTI]'], ['film interstellar', 'Interstellar (2014) [MULTI]'], ['harry potter 3', "Harry Potter et le Prisonnier d'Azkaban"],
+    ['bein sport 1', 'FR| beIN SPORTS 1 FHD'], ['beinsports1', 'FR| beIN SPORTS 1 FHD'], ['tf1', 'FR| TF1 HD'], ['tf 1', 'FR| TF1 HD'],
+    ['canal plus sport', 'FR| CANAL+ SPORT FHD'], ['canal+ sport', 'FR| CANAL+ SPORT FHD'], ['canal sport', 'FR| CANAL+ SPORT FHD'],
+  ])('"%s" gives "%s" first', (text, title) => expect(first(text)).toBe(title))
+
+  it('uses the year of the provider when the title has none', () => {
+    const items: CatalogItem[] = [['Dune', 1984], ['Dune : Première partie', 2021]].map(([title, year], i) => ({ id: String(i), kind: 'movie', title: String(title), year: Number(year), categoryId: '1' }))
+    const catalog = { movie: buildSearchIndex(buildSection({ kind: 'movie', items, categories: [], fetchedAt: 1 })) }
+    expect(titlesFor(catalog, 'dune 2021')).toEqual(['Dune : Première partie'])
+    expect(titlesFor(catalog, 'dune')).toEqual(['Dune', 'Dune : Première partie'])
+  })
+
+  it('reads the same number in Roman and in Arabic numerals', () => {
+    const catalog = movies('Rocky', 'FR | Rocky II 4K', 'Rocky III', 'FR | Rocky IV (1985) 4K', 'Rocky V', 'Fast X', 'Henry 5')
+    expect(titlesFor(catalog, 'rocky 4')[0]).toBe('FR | Rocky IV (1985) 4K')
+    expect(titlesFor(catalog, 'rocky iv')).toEqual(['FR | Rocky IV (1985) 4K'])
+    expect(titlesFor(catalog, 'rocky 5')[0]).toBe('Rocky V')
+    expect(titlesFor(catalog, 'fast 10')).toEqual(['Fast X'])
+    expect(titlesFor(catalog, 'henry v')).toEqual(['Henry 5'])
+  })
+
+  it('says that the results are approximate as soon as something typed was left out', () => {
+    const approximate = (text: string) => searchCatalog({ movie: films }, { text, limitPerKind: 5 }).approximate
+    expect(['matrix 1999', 'the matrix', 'matrix 1998', 'harry potter 3'].map(approximate)).toEqual([false, false, true, true])
+  })
+})
+
+describe('groupsByRelevance', () => {
+  const folders = [{ id: '1', name: 'FR| Horreur' }]
+  const indexes = {
+    live: indexOf('live', ['Dune TV', 'Sport Horreur']), movie: indexOf('movie', ['FR - Dune (2021)', "L'horreur est humaine"], folders), series: indexOf('series', ['Prophétie de Dune']),
+  }
+  const groups = (text: string) => groupsByRelevance(searchCatalog(indexes, { text, limitPerKind: 5 }))
+
+  it('starts with the closest first result, and leaves out empty groups', () => {
+    expect(groups('dune')).toEqual(['movie', 'live', 'series'])
+    expect(groups('horreur')).toEqual(['folders', 'movie', 'live'])
+    expect(groups('horeur')).toEqual(['folders', 'movie', 'live'])
+    expect(groups('')).toEqual([])
   })
 })
 

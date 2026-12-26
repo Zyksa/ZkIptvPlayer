@@ -63,7 +63,9 @@ function onKeydown(event: KeyboardEvent) {
   document.getElementById(tabId(enabled.value[target].id))?.focus()
 }
 
-watch(model, async () => {
+// Counts often arrive later, and push the selected tab out of view.
+const widths = () => props.tabs.map((tab) => `${tab.label} ${tab.count}`).join()
+watch([model, widths], async () => {
   await nextTick()
   // Not scrollIntoView(), which would also scroll the page to the tabs when it opens.
   const box = list.value

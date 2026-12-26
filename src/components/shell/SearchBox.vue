@@ -83,8 +83,12 @@ function submit() {
   if (isSearchPage.value && !isPending) focusResults()
 }
 
+/** The first card, rather than the "Tout voir" link above it. Without any card, the first thing to press. */
 function focusResults() {
-  document.querySelector<HTMLElement>('[data-search-results] :is(a[href], button):not([tabindex="-1"], :disabled)')?.focus()
+  const control = ':is(a[href], button):not([tabindex="-1"], :disabled)'
+  const first = document.querySelector<HTMLElement>(`[data-search-results] [data-index] ${control}`)
+    ?? document.querySelector<HTMLElement>(`[data-search-results] ${control}`)
+  first?.focus()
 }
 
 function onDown(event: KeyboardEvent) {

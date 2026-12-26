@@ -30,7 +30,6 @@ interface Stores {
   playback: { play(media: unknown): Promise<void> }
   library: { toggleFavorite(media: unknown): unknown; createFolder(name: string): { id: string }; toggleInFolder(id: string, media: unknown): unknown }
   history: { recordProgress(media: unknown, position: number, duration: number): void }
-  epg: { nowNext(id: string): unknown }
   catalog: { sections: Record<string, { data: { items: { id: string; epgId?: string; poster?: string }[] } | null }> }
 }
 interface VueContainer extends Element {
@@ -131,16 +130,21 @@ test.describe('display', () => {
   })
 
   test('without the guide, nothing is asked about the programmes', async ({ page, app }) => {
+    let asked = 0
+    page.on('request', (request) => { if (request.postData()?.includes('get_short_epg')) asked += 1 })
+    const setGuide = async (shown: boolean) => {
+      await page.goto('/#/reglages')
+      await page.getByRole('switch', { name: 'Programme TV' }).setChecked(shown)
+      await mainNavigation(page).getByRole('link', { name: 'TV en direct' }).click()
+      await expect(page.getByRole('main').getByRole('listitem').first()).toBeVisible()
+    }
     await openSettings(page, app.provider.url, 'demo-guide')
-    const ask = () => withStores(page, ({ epg, catalog }) => {
-      const channel = catalog.sections.live.data!.items.find(({ epgId }) => epgId)!
-      const answer = epg.nowNext(channel.id)
-      return typeof answer === 'string' ? answer : 'known'
-    }, null)
-    await page.getByRole('switch', { name: 'Programme TV' }).uncheck()
-    expect(await ask()).toBe('unavailable')
-    await page.getByRole('switch', { name: 'Programme TV' }).check()
-    expect(await ask()).not.toBe('unavailable')
+    await setGuide(false)
+    // Longer than the pause left before asking, so that a list being scrolled asks for nothing.
+    await page.waitForTimeout(1_000)
+    expect(asked).toBe(0)
+    await setGuide(true)
+    await expect.poll(() => asked).toBeGreaterThan(0)
   })
 })
 
