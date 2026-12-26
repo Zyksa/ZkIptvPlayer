@@ -1,0 +1,101 @@
+/* Stands for the shell: same sizes as the real one. */
+.media-demo {
+  display: grid;
+  grid-template: 'top' var(--topbar-height) 'main' minmax(0, 1fr) 'side' var(--tabbar-height) / minmax(0, 1fr);
+  height: 100dvh;
+}
+
+.media-demo-side {
+  display: flex;
+  grid-area: side;
+  background-color: rgb(var(--c-well));
+}
+
+.media-demo-side .ui-item {
+  justify-content: center;
+  font-size: var(--text-caption);
+}
+
+.media-demo-top {
+  display: flex;
+  grid-area: top;
+  align-items: center;
+  gap: 1rem;
+  overflow: hidden;
+  padding-inline: 1rem;
+}
+
+.media-demo-main {
+  grid-area: main;
+  overflow-y: auto;
+}
+
+.media-demo-toolbar {
+  position: sticky;
+  z-index: var(--z-bar);
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: var(--toolbar-height);
+  padding-inline: 1rem;
+  background-color: rgb(var(--c-ground));
+}
+
+.media-demo-toolbar h1 {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.media-demo-folders {
+  display: none;
+}
+
+.media-demo-list {
+  min-width: 0;
+  padding: 0.5rem 1rem 1rem;
+}
+
+@media (min-width: 640px) {
+  .media-demo {
+    grid-template: 'side top' var(--topbar-height) 'side main' minmax(0, 1fr) / var(--rail-width) minmax(0, 1fr);
+  }
+
+  .media-demo-side {
+    flex-direction: column;
+    padding: 0.5rem;
+  }
+
+  .media-demo-side .ui-item {
+    padding-inline: 0;
+  }
+}
+
+@media (min-width: 1100px) {
+  .media-demo {
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  }
+
+  .media-demo-side .ui-item {
+    justify-content: flex-start;
+    padding-inline: 0.75rem;
+    font-size: var(--text-body);
+  }
+
+  .media-demo-catalog {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+  }
+
+  .media-demo-folders {
+    display: block;
+    padding-left: 1rem;
+  }
+
+  .media-demo-folder-menu {
+    display: none;
+  }
+}
