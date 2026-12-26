@@ -1,6 +1,7 @@
 // @ts-check
 // Shared by dev-test.mjs, serve-test.mjs and the Playwright tests.
 
+import { randomInt } from 'node:crypto'
 import { once } from 'node:events'
 import { existsSync } from 'node:fs'
 import { createServer } from 'node:net'
@@ -21,16 +22,6 @@ export function fail(message) {
   process.exit(1)
 }
 
-/** @returns {Promise<number>} */
-async function findFreePort() {
-  const probe = createServer().listen(0, '127.0.0.1')
-  await once(probe, 'listening')
-  const { port } = /** @type {import('node:net').AddressInfo} */ (probe.address())
-  probe.close()
-  await once(probe, 'close')
-  return port
-}
-
 /** @param {number} port */
 async function isFree(port) {
   const probe = createServer().listen(port, '127.0.0.1')
@@ -42,6 +33,24 @@ async function isFree(port) {
   probe.close()
   await once(probe, 'close')
   return true
+}
+
+/** @type {Set<number>} */
+const given = new Set()
+
+/**
+ * Below the ports that the system lends to outgoing connections: with one of those, a browser that runs in parallel
+ * could take it before the server listens, or while a test has stopped it.
+ * @returns {Promise<number>}
+ */
+async function findFreePort() {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const port = randomInt(20_000, 32_000)
+    if (given.has(port) || !(await isFree(port))) continue
+    given.add(port)
+    return port
+  }
+  throw new Error('Aucun port libre.')
 }
 
 /** @param {number} [wanted] Without it, a free port. @returns {Promise<number>} */
@@ -88,17 +97,35 @@ export async function startTestApp({ dist = 'dist', port, providerPort, vlcMode 
   }
   const appPort = await choosePort(port)
   const { provider, vlc } = await startFixtures({ providerPort, vlcMode })
-  const server = startServer({ port: appPort, open: false, vlc, distDir, checkUpdates: false })
-  await once(server, 'listening')
+  const listen = async () => {
+    const started = startServer({ port: appPort, open: false, vlc, distDir, checkUpdates: false })
+    await once(started, 'listening')
+    return started
+  }
+  /** @type {Awaited<ReturnType<typeof listen>> | null} */
+  let server = await listen()
+
+  /** The user closes the window of ZkPlayer. As in real life, what VLC was playing is no longer known afterwards. */
+  async function stopServer() {
+    if (!server) return
+    const stopping = server
+    server = null
+    const closed = once(stopping, 'close')
+    stopping.close()
+    stopping.closeAllConnections()
+    await closed
+  }
   return {
     url: `http://localhost:${appPort}`,
     provider,
     vlc,
+    stopServer,
+    /** Starts it again at the same address. Does nothing when it is running. */
+    async restartServer() {
+      server ??= await listen()
+    },
     async close() {
-      const closed = once(server, 'close')
-      server.close()
-      server.closeAllConnections()
-      await Promise.all([closed, provider.close()])
+      await Promise.all([stopServer(), provider.close()])
     },
   }
 }
