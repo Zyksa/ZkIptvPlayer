@@ -56,3 +56,9 @@ src-tauri/target/release/bundle/
 src-tauri/resources/ffmpeg.exe
 src-tauri/resources/
 *.zip
+
+# Local agents and test output
+.claude/
+dist-*/
+test-results/
+playwright-report/

@@ -134,6 +134,63 @@ export async function launchVlc(streamUrl, title) {
   return false
 }
 
+function vlcError(code) {
+  return Object.assign(new Error(code), { code })
+}
+
+/**
+ * @typedef {Pick<import('../src/contracts/platform').VlcRemote, 'check' | 'play' | 'status' | 'command'> & { dispose(): void }} VlcController
+ */
+
+/**
+ * The real VLC behind the interface injected into createApiHandler().
+ * It only starts VLC: it does not follow playback yet, hence `tracked: false`.
+ * @returns {VlcController}
+ */
+export function createSystemVlc() {
+  return {
+    async check() {
+      return { installed: vlcCandidates().some((command) => existsSync(command)), version: null }
+    },
+    async play(request) {
+      const [first] = request.queue
+      if (!(await launchVlc(first.url, first.title))) throw vlcError('vlc_not_found')
+      const session = {
+        id: randomBytes(8).toString('hex'),
+        scope: request.scope,
+        kind: request.kind,
+        phase: 'playing',
+        tracked: false,
+        currentKey: first.key,
+        position: 0,
+        duration: 0,
+        hasNext: false,
+        positions: [],
+        updatedAt: Date.now(),
+      }
+      return { session, previous: null }
+    },
+    async status() {
+      return null
+    },
+    async command() {
+      return null
+    },
+    dispose() {},
+  }
+}
+
+/** Turns the current `{ url, title }` body into the VlcPlayRequest that `vlc.play()` expects. */
+function toPlayRequest(url, title) {
+  return {
+    scope: 'legacy',
+    kind: 'vod',
+    queue: [{ key: 'legacy', url, title }],
+    startAt: 0,
+    options: { hardwareDecoding: true, networkCachingMs: 1500 },
+  }
+}
+
 function readJsonBody(req, limit = 16 * 1024) {
   return new Promise((resolvePromise, reject) => {
     let size = 0
@@ -185,7 +242,7 @@ async function handleFetch(req, res, requestUrl) {
   }
 }
 
-async function handleVlc(req, res) {
+async function handleVlc(req, res, vlc) {
   let body
   try {
     body = await readJsonBody(req)
@@ -196,32 +253,43 @@ async function handleVlc(req, res) {
   if (!stream) return sendJson(res, 400, { error: 'URL de flux invalide' })
   const title = typeof body.title === 'string' ? body.title.replace(/[\r\n]+/g, ' ').slice(0, MAX_TITLE_LENGTH).trim() : ''
 
-  if (await launchVlc(stream.href, title)) return sendJson(res, 200, { ok: true })
-  return sendJson(res, 500, { error: 'VLC est introuvable. Installez-le depuis https://www.videolan.org/vlc/' })
+  try {
+    await vlc.play(toPlayRequest(stream.href, title))
+  } catch (e) {
+    const message = e?.code === 'vlc_not_found'
+      ? 'VLC est introuvable. Installez-le depuis https://www.videolan.org/vlc/'
+      : 'VLC n\'a pas pu ouvrir la vidéo. Réessayez.'
+    return sendJson(res, 500, { error: message })
+  }
+  return sendJson(res, 200, { ok: true })
 }
 
 /**
- * API handler shared by the standalone server and the Vite dev server.
- * Returns true when the request was an /api call (handled), false otherwise.
+ * Builds the API handler shared by the standalone server and the Vite dev server.
+ * `vlc` has no default, so that a test can never start the real VLC by accident.
+ * The handler returns true when the request was an /api call (handled), false otherwise.
+ * @param {{ vlc: VlcController }} options
  */
-export async function handleApi(req, res) {
-  const requestUrl = new URL(req.url || '/', 'http://localhost')
-  if (!requestUrl.pathname.startsWith('/api/')) return false
+export function createApiHandler({ vlc }) {
+  return async function handleApi(req, res) {
+    const requestUrl = new URL(req.url || '/', 'http://localhost')
+    if (!requestUrl.pathname.startsWith('/api/')) return false
 
-  if (!isTrustedApiRequest(req)) {
-    sendJson(res, 403, { error: 'Forbidden' })
+    if (!isTrustedApiRequest(req)) {
+      sendJson(res, 403, { error: 'Forbidden' })
+      return true
+    }
+    if (requestUrl.pathname === '/api/health' && req.method === 'GET') {
+      sendJson(res, 200, { ok: true })
+    } else if (requestUrl.pathname === '/api/fetch' && req.method === 'GET') {
+      await handleFetch(req, res, requestUrl)
+    } else if (requestUrl.pathname === '/api/vlc' && req.method === 'POST') {
+      await handleVlc(req, res, vlc)
+    } else {
+      sendJson(res, 404, { error: 'Not found' })
+    }
     return true
   }
-  if (requestUrl.pathname === '/api/health' && req.method === 'GET') {
-    sendJson(res, 200, { ok: true })
-  } else if (requestUrl.pathname === '/api/fetch' && req.method === 'GET') {
-    await handleFetch(req, res, requestUrl)
-  } else if (requestUrl.pathname === '/api/vlc' && req.method === 'POST') {
-    await handleVlc(req, res)
-  } else {
-    sendJson(res, 404, { error: 'Not found' })
-  }
-  return true
 }
 
 function serveStatic(req, res, distDir) {
@@ -257,14 +325,16 @@ function openBrowser(url) {
   trySpawn(command, args)
 }
 
-export function startServer({ port = DEFAULT_PORT, open = true } = {}) {
-  const root = resolve(fileURLToPath(new URL('..', import.meta.url)))
-  const distDir = join(root, 'dist')
+const DEFAULT_DIST_DIR = resolve(fileURLToPath(new URL('../dist', import.meta.url)))
+
+/** @param {{ port?: number, open?: boolean, vlc?: VlcController, distDir?: string }} [options] */
+export function startServer({ port = DEFAULT_PORT, open = true, vlc = createSystemVlc(), distDir = DEFAULT_DIST_DIR } = {}) {
   if (!existsSync(join(distDir, 'index.html'))) {
     console.error('dist/ est introuvable. Lancez d\'abord « npm run build:web ».')
     process.exit(1)
   }
 
+  const handleApi = createApiHandler({ vlc })
   const server = createServer(async (req, res) => {
     try {
       if (await handleApi(req, res)) return
@@ -276,6 +346,7 @@ export function startServer({ port = DEFAULT_PORT, open = true } = {}) {
     }
   })
 
+  server.on('close', () => vlc.dispose())
   server.on('error', (e) => {
     if (e.code === 'EADDRINUSE') {
       console.log(`ZkPlayer tourne déjà sur http://localhost:${port} — ouverture du navigateur.`)
