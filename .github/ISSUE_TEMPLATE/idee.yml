@@ -1,0 +1,15 @@
+name: Proposer une idée
+description: Une amélioration ou quelque chose qui vous manque.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: besoin
+    attributes:
+      label: Que voulez-vous faire ?
+      description: Décrivez la situation, plutôt que la solution. ZkPlayer ne fournit ni chaînes ni playlists, et ne peut pas en indiquer.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Comment l'imaginez-vous ?

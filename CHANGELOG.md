@@ -1,16 +1,69 @@
 # Changelog
 
-Toutes les évolutions importantes de ZkPlayer Desktop sont répertoriées ici.
+Toutes les évolutions importantes de ZkPlayer sont répertoriées ici.
 
-## [Non publié]
+## [2.0.0] - 2026-12-26
 
-### Nouveautés
+ZkPlayer a été réécrit. Il s'ouvre désormais dans votre navigateur et lit les vidéos dans VLC. L'application de bureau existe toujours, à titre expérimental.
 
-- Mode web sans exécutable ni signature : `start-web.bat` (ou `npm run web`) ouvre la même interface dans le navigateur, et un clic sur une chaîne, un film ou un épisode lance la lecture dans VLC. Un petit serveur Node local (sans dépendance) relaie le catalogue IPTV et pilote VLC.
+### Séries
 
-### Corrections
+- Une série s'ouvre sur la saison et l'épisode où vous en étiez, depuis l'accueil, la recherche, vos favoris, vos dossiers ou l'historique.
+- Le bouton principal dit ce qu'il va faire : « Reprendre S2 É3 à 14 min », ou « Lire S2 É4 » quand l'épisode précédent est terminé.
+- Les épisodes s'enchaînent dans VLC, y compris d'une saison à l'autre.
 
-- Une série se rouvre sur la saison du dernier épisode lancé, positionnée sur cet épisode, au lieu de toujours revenir à la saison 1 (application et mode web).
+### Connexion
+
+- Collez le lien ou le message entier de votre fournisseur : ZkPlayer y retrouve l'adresse, l'identifiant et le mot de passe.
+- Quand la connexion échoue, le message dit pourquoi : mot de passe refusé, abonnement expiré, serveur qui ne répond pas. Votre saisie est conservée.
+- Vous pouvez enregistrer plusieurs comptes. Chacun a ses favoris, ses dossiers et son historique.
+- Vous pouvez changer l'adresse du serveur ou le mot de passe sans perdre vos favoris.
+- Votre catalogue reste affiché quand le fournisseur est en panne.
+
+### Recherche
+
+- Les accents, l'ordre des mots et une faute de frappe ne bloquent plus la recherche. Le titre le plus probable arrive en premier.
+- Revenir en arrière vous ramène aux mêmes résultats, au même endroit de la page.
+
+### Lecture dans VLC
+
+- ZkPlayer suit la lecture dans VLC et retient votre position. Un film ou un épisode reprend là où vous l'avez laissé.
+- Une barre en bas de page sert à mettre en pause, avancer, reculer, changer de chaîne ou passer à l'épisode suivant.
+- Une seule fenêtre VLC est utilisée. Un VLC que vous avez ouvert vous-même n'est jamais fermé.
+- Une chaîne qui ne répond pas est signalée, avec un bouton pour réessayer.
+
+### Installation
+
+- Une seule commande installe ZkPlayer sous Windows, sans droits d'administrateur. La même commande le met à jour.
+- Il n'y a plus besoin d'installer Node.js. Il reste à installer VLC.
+- ZkPlayer figure dans les applications installées de Windows, d'où vous pouvez le désinstaller.
+
+### Autres nouveautés
+
+- L'accueil montre d'abord ce que vous pouvez reprendre, puis vos chaînes favorites et les derniers ajouts.
+- L'émission en cours et la suivante s'affichent sur chaque chaîne, quand votre fournisseur les envoie.
+- Les très gros catalogues ne figent plus l'interface.
+- Vous pouvez masquer des dossiers, agrandir l'affichage, exporter vos favoris et annuler une suppression.
+- Tout s'utilise au clavier.
+
+### Confidentialité et sécurité
+
+- Le mot de passe n'est plus enregistré dans vos favoris ni dans votre historique.
+- Se déconnecter le retire de l'ordinateur. Une case permet d'effacer aussi les favoris et l'historique.
+- La police de caractères est fournie avec ZkPlayer : l'interface ne contacte plus de service extérieur pour l'afficher.
+
+### Application de bureau (expérimentale)
+
+- Le lecteur garde la position quand la connexion se coupe et ne redémarre plus sans fin sur une vidéo illisible.
+- Avancer dans un film ne télécharge plus tout ce qui précède.
+- FFmpeg, nécessaire à beaucoup de vidéos, n'est téléchargé qu'après votre accord.
+- L'installeur ne propose plus d'installer VLC, et la version « .msi » n'existe plus. Si vous l'aviez installée, désinstallez-la pour ne pas garder deux ZkPlayer.
+
+### Vos données de la version 1
+
+À la première ouverture, ZkPlayer reprend votre compte, vos favoris, vos dossiers, votre historique et vos réglages. Les anciennes données ne sont supprimées qu'après vérification de la copie. Le catalogue est téléchargé à nouveau. Les favoris d'un autre abonnement attendent que vous vous y connectiez. Un retour à la version 1 ne retrouverait pas vos données.
+
+L'application de bureau et le navigateur ont chacun leurs données. Pour passer de l'une à l'autre, mettez d'abord l'application de bureau à jour, puis utilisez « Exporter mes données » dans ses réglages et « Importer mes données » dans le navigateur.
 
 ## [1.1.4] - 2026-08-11
 

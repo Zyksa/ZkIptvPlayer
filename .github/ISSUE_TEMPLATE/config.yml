@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Faille de sécurité
+    url: https://github.com/Zyksa/ZkIptvPlayer/security/advisories/new
+    about: Ne la décrivez pas dans une demande publique. Ce lien ouvre un signalement privé.
+  - name: Guide et problèmes courants
+    url: https://github.com/Zyksa/ZkIptvPlayer#en-cas-de-problème
+    about: Installation, blocage par Windows, VLC introuvable, chaîne qui ne répond pas.

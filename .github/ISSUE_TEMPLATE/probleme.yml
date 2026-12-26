@@ -1,0 +1,44 @@
+name: Signaler un problème
+description: Quelque chose ne marche pas dans ZkPlayer.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Cette page est publique.** N'écrivez ni le lien de votre fournisseur, ni votre identifiant, ni votre mot de passe. Vérifiez aussi vos captures d'écran.
+
+        ZkPlayer ne fournit aucune chaîne. Pour un abonnement expiré ou une chaîne en panne, contactez votre fournisseur.
+  - type: textarea
+    id: probleme
+    attributes:
+      label: Que se passe-t-il ?
+      description: Ce que vous faisiez, ce que vous attendiez et ce que vous avez vu. Recopiez le message affiché, s'il y en a un.
+    validations:
+      required: true
+  - type: textarea
+    id: etapes
+    attributes:
+      label: Comment le reproduire ?
+      placeholder: |
+        1. J'ouvre une série
+        2. Je clique sur le bouton « Reprendre »
+        3. …
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Comment utilisez-vous ZkPlayer ?
+      options:
+        - Dans le navigateur, installé avec la commande
+        - Dans le navigateur, avec l'archive ZIP
+        - Dans le navigateur, depuis le code source
+        - Application de bureau (expérimentale)
+        - Je n'arrive pas à l'installer
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostic
+    attributes:
+      label: Diagnostic
+      description: Dans ZkPlayer, ouvrez « Réglages », « Diagnostic », puis « Copier le diagnostic », et collez-le ici. Il ne contient ni identifiant, ni mot de passe, ni adresse de serveur. Si ZkPlayer ne s'ouvre pas, indiquez votre version de Windows.
+    validations:
+      required: true

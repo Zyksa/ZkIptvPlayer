@@ -6,6 +6,7 @@
 //
 // The username picks the behaviour, the password is always "zk-secret":
 //   demo, huge, empty                         which catalog is served (see SIZES)
+//   salon                                     a small catalog with drawn posters, for screenshots
 //   badpassword, expired, disabled            what the account check answers
 //   html, error500, slow, silent, cut, offline  how every request goes wrong (see FAILURES)
 // A failure can be limited to one request:  "error500.get_vod_streams", "cut.playlist", "slow.account".
@@ -19,6 +20,7 @@
 import { createServer } from 'node:http'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
+import { SHOWCASE_SIZE, SHOWCASE_USERNAME, dressShowcase, showcaseImage } from './showcase.mjs'
 
 export const PASSWORD = 'zk-secret'
 
@@ -27,6 +29,7 @@ export const SIZES = {
   demo: { live: 3_200, movies: 6_500, series: 1_800 },
   huge: { live: 20_000, movies: 150_000, series: 30_000 },
   empty: { live: 0, movies: 0, series: 0 },
+  [SHOWCASE_USERNAME]: SHOWCASE_SIZE,
 }
 
 /**
@@ -69,7 +72,7 @@ export function readAccount(username) {
   const [, name, action] = match
   /** @type {Account} */
   const account = { username, size: SIZES.demo, state: 'active', failure: null, failingAction: null }
-  if (name === 'demo' || name === 'huge' || name === 'empty') return { ...account, size: SIZES[name] }
+  if (name === 'demo' || name === 'huge' || name === 'empty' || name === SHOWCASE_USERNAME) return { ...account, size: SIZES[name] }
   if (name === 'badpassword' || name === 'expired' || name === 'disabled') return { ...account, state: name }
   const failure = FAILURES.find((candidate) => candidate === name)
   return failure ? { ...account, failure, failingAction: action ?? null } : null
@@ -398,6 +401,12 @@ const inCategory = (items, categoryId) => (categoryId ? items.filter((item) => i
 
 /** @param {string} action @param {URLSearchParams} params @param {Account} account @param {string} origin */
 function catalogAnswer(action, params, { size }, origin) {
+  const answer = plainAnswer(action, params, size, origin)
+  return size === SHOWCASE_SIZE ? dressShowcase(action, answer, origin, FIRST_VOD_ID) : answer
+}
+
+/** @param {string} action @param {URLSearchParams} params @param {Account['size']} size @param {string} origin */
+function plainAnswer(action, params, size, origin) {
   /** @template T @param {number} count @param {(index: number, origin: string) => T} build */
   const list = (count, build) => Array.from({ length: count }, (_, index) => build(index, origin))
   const categoryId = params.get('category_id')
@@ -462,7 +471,7 @@ export async function startFakeProvider({ port = 0, slowMs = 4_000 } = {}) {
     const isApi = url.pathname === '/player_api.php'
 
     if (!isApi && !plainPlaylist && url.pathname !== '/get.php') {
-      const svg = image(url.pathname)
+      const svg = image(url.pathname) ?? showcaseImage(url.pathname)
       if (svg) res.writeHead(200, { 'Content-Type': 'image/svg+xml' }).end(svg)
       else res.writeHead(404).end()
       return
