@@ -185,6 +185,23 @@ describe('play', () => {
     expect(page.useHistoryStore().lastEpisode('7')?.key).toBe('episode:7:3')
   })
 
+  it('knows the next episode of the player window even when the list comes late', async () => {
+    platform.vlc = null
+    const playback = page.usePlaybackStore()
+    let answer = (_: ReturnType<typeof seriesDetail>) => {}
+    sources.seriesDetail.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
+    const slow = playback.play(episode(2))
+    await vi.advanceTimersByTimeAsync(6_000)
+    await slow
+    const { current } = playback
+    expect(current?.next).toBeNull()
+    answer(seriesDetail(12))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(playback.current?.next?.key).toBe('episode:7:3')
+    // The same object: another one would start the video again.
+    expect(playback.current).toBe(current)
+  })
+
   it('shortens the queue at an episode without an address', async () => {
     resolveStreamUrl.mockImplementation((_: unknown, { id }: SavedMedia) => {
       if (id === '3') throw new Error('gone')

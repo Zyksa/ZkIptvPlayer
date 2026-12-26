@@ -1,0 +1,109 @@
+.desktop-progress {
+  margin-top: 1rem;
+}
+
+.desktop-progress-text {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.5rem;
+  color: rgb(var(--c-muted));
+  font-variant-numeric: tabular-nums;
+}
+
+.desktop-steps {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+  color: rgb(var(--c-faint));
+}
+
+.desktop-steps li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.desktop-steps svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.desktop-steps [data-done] {
+  color: rgb(var(--c-muted));
+}
+
+.desktop-steps [aria-current] {
+  color: rgb(var(--c-mark));
+  font-weight: 600;
+}
+
+.desktop-error {
+  margin-top: 0.75rem;
+  color: rgb(var(--c-danger));
+  font-weight: 600;
+}
+
+.desktop-warning {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.desktop-warning svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.125rem;
+  color: rgb(var(--c-warn));
+}
+
+.desktop-note {
+  margin-top: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.desktop-note[data-kind='heading'] {
+  margin-top: 1rem;
+  font-weight: 700;
+}
+
+.desktop-note[data-kind='bullet'] {
+  position: relative;
+  padding-left: 1.25rem;
+}
+
+.desktop-note[data-kind='bullet']::before {
+  position: absolute;
+  top: 0.6em;
+  left: 0.25rem;
+  width: 0.3125rem;
+  height: 0.3125rem;
+  background-color: rgb(var(--c-faint));
+  content: '';
+}
+
+/* In the title bar, which otherwise moves the window when it is pressed. */
+.desktop-status {
+  max-width: calc(100vw - 13.5rem);
+  overflow: hidden;
+  padding: 0.125rem 0.625rem;
+  border-radius: var(--radius-control);
+  /* Over the title of what is playing, when it is long. */
+  background-color: rgb(var(--c-well));
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+.desktop-status:hover {
+  background-color: rgb(var(--c-lift));
+  color: rgb(var(--c-ink));
+}
+
+.desktop-status:focus-visible {
+  outline-offset: -3px;
+}

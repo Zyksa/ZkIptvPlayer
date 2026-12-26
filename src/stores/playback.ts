@@ -253,7 +253,9 @@ export const usePlaybackStore = defineStore('playback', () => {
     if (episodes) return episodes
     // Too late for VLC, not for knowing which episode follows once this one is finished.
     void listed.then((found) => {
-      if (!outdated()) rememberQueue(account.id, found.map((playable) => playable.media))
+      if (outdated()) return
+      rememberQueue(account.id, found.map((playable) => playable.media))
+      if (current.value?.media.key === media.key) current.value.next ??= found[1]?.media ?? null
     })
     return [{ media }]
   }

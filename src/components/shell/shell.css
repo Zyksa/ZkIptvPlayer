@@ -32,7 +32,13 @@
   font-weight: 600;
 }
 
+.titlebar-name img {
+  /* Without it, the column is measured as if the logo had no width. */
+  max-width: none;
+}
+
 .titlebar-playing {
+  padding-inline: 0.75rem;
   overflow: hidden;
   color: rgb(var(--c-muted));
   text-overflow: ellipsis;

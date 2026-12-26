@@ -6,16 +6,18 @@
     </dl>
     <div class="settings-buttons">
       <UiButton @click="copy"><template #icon><Copy aria-hidden="true" /></template>Copier le diagnostic</UiButton>
-      <UiButton :loading="isChecking" @click="checkPlayer">{{ isChecking ? 'Vérification…' : `Vérifier ${isWeb ? 'VLC' : 'FFmpeg'}` }}</UiButton>
+      <UiButton v-if="isPlayerMissing" @click="openPlayerSetup">{{ isPreparing ? 'Suivre la préparation' : 'Préparer le lecteur' }}</UiButton>
+      <UiButton v-else :loading="isChecking" @click="checkPlayer">{{ isChecking ? 'Vérification…' : `Vérifier ${isWeb ? 'VLC' : 'FFmpeg'}` }}</UiButton>
       <a v-if="isWeb && vlcCheck?.installed === false" class="ui-button" data-variant="secondary" data-size="md" :href="VLC_DOWNLOAD_URL" target="_blank" rel="noopener noreferrer">Télécharger VLC</a>
     </div>
   </SettingsSection>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { Copy } from 'lucide-vue-next'
-import type { Account, FfmpegStatus } from '@/contracts'
+import type { Account } from '@/contracts'
+import { checkPlayerSetup, isPreparing, openPlayerSetup, playerSetup } from '@/components/desktop/player-setup'
 import { useCatalogUpdate } from '@/components/shell/catalog-update'
 import { VLC_DOWNLOAD_URL, checkVlc, vlcCheck } from '@/components/shell/vlc-check'
 import { getPlatform } from '@/platform'
@@ -36,14 +38,13 @@ const preferences = usePreferencesStore()
 const toast = useToast()
 const { updatedAt } = useCatalogUpdate()
 
-const { desktop } = getPlatform()
-const isWeb = desktop === null
-const ffmpeg = shallowRef<FfmpegStatus | null>(null)
+const isWeb = getPlatform().desktop === null
+const isPlayerMissing = computed(() => !isWeb && playerSetup.value?.available === false)
 const isChecking = ref(false)
 
 const rows = computed(() => describeDiagnostic({
   version: __APP_VERSION__,
-  ...(isWeb ? { vlc: vlcCheck.value } : { ffmpeg: ffmpeg.value }),
+  ...(isWeb ? { vlc: vlcCheck.value } : { ffmpeg: playerSetup.value }),
   account: props.account,
   status: session.status,
   sections: { live: catalog.sections.live.data, movie: catalog.sections.movie.data, series: catalog.sections.series.data },
@@ -55,8 +56,7 @@ const rows = computed(() => describeDiagnostic({
 
 async function checkPlayer() {
   isChecking.value = true
-  if (isWeb) await checkVlc()
-  else ffmpeg.value = await desktop.ffmpegStatus().catch(() => ffmpeg.value)
+  await (isWeb ? checkVlc() : checkPlayerSetup())
   isChecking.value = false
 }
 onMounted(checkPlayer)
