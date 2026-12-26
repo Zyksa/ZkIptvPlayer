@@ -78,8 +78,8 @@ describe('server address without a scheme', () => {
 })
 
 describe('choice between API and playlist', () => {
-  const open = async (draft: AccountDraft, accounts: Account[] = []) => {
-    const { draft: verified, playlist } = await connect(app.platform.fetchBytes, draft, { accounts, signal: new AbortController().signal })
+  const open = async (draft: AccountDraft, accounts: Account[] = [], findAccount: (draft: AccountDraft) => Account | null = () => null) => {
+    const { draft: verified, playlist } = await connect(app.platform.fetchBytes, draft, { accounts, findAccount, signal: new AbortController().signal })
     playlist?.worker.dispose()
     return verified
   }
@@ -110,10 +110,13 @@ describe('choice between API and playlist', () => {
     expect(typed).toEqual({ kind: 'm3u', url: app.link('demo-known').url })
     const signedOut: Account = { ...base, kind: 'm3u', origin: app.provider.url }
     const withoutScheme = { ...app.xtream('demo-known'), server: app.provider.url.replace('http://', '') }
-    expect(await open(withoutScheme, [signedOut])).toMatchObject({ kind: 'm3u' })
+    const findSignedOut = (draft: AccountDraft) => (draft.kind === 'm3u' && draft.url.includes('username=demo-known&') ? signedOut : null)
+    expect(await open(withoutScheme, [signedOut], findSignedOut)).toMatchObject({ kind: 'm3u' })
     expect(app.actions('demo-known')).toEqual(['playlist', 'playlist', 'playlist'])
 
     expect(await open(app.link('demo-other'), [playlistAccount('demo-known')])).toMatchObject({ kind: 'xtream' })
+    // Another subscription of the same provider.
+    expect(await open(app.link('demo-third'), [signedOut], findSignedOut)).toMatchObject({ kind: 'xtream' })
   })
 })
 

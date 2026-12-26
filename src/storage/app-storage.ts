@@ -58,6 +58,7 @@ export function createAppStorage({ local, session, catalogs, now, createId }: Ap
   }
 
   const findStored = (id: string) => listStored().find((account) => account.id === id)
+  const findSame = (account: StoredAccount) => listStored().find((known) => sameSource(known, account))
 
   function activeId(): string | null {
     return readAccounts(session).activeId ?? readAccounts(local).activeId
@@ -239,11 +240,15 @@ export function createAppStorage({ local, session, catalogs, now, createId }: Ap
     },
     saveAccount(draft: AccountDraft, { remember }): Account {
       const fresh = createAccount(draft, { id: createId(), createdAt: now(), remember })
-      const known = listStored().find((account) => sameSource(account, fresh))
+      const known = findSame(fresh)
       const account = known ? { ...patchAccount(known, draft), remember } : fresh
       storeAccount(account)
       claimLegacy(account)
       return toPublicAccount(account)
+    },
+    findAccount(draft) {
+      const known = findSame(createAccount(draft, { id: '', createdAt: 0, remember: false }))
+      return known ? toPublicAccount(known) : null
     },
     updateAccount(id, patch) {
       const known = requireAccount(id)

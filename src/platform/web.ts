@@ -38,14 +38,15 @@ export function createWebPlatform({ origin = '' } = {}): Platform {
   }
 
   const get = async <T>(path: string) => readJson<T>(await call(path))
-  const post = (path: string, body: unknown) => call(path, {
+  const post = (path: string, body: unknown, signal?: AbortSignal) => call(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+    signal,
   })
 
   async function fetchBytes(url: string, { signal, onProgress }: FetchOptions = {}): Promise<ArrayBuffer> {
-    const response = await call(`/api/fetch?url=${encodeURIComponent(url)}`, { signal })
+    const response = await post('/api/fetch', { url }, signal)
     if (!response.ok) throw signal?.aborted ? new AppError('cancelled') : await failureOf(response)
 
     const chunks: Uint8Array[] = []

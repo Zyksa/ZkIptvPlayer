@@ -104,10 +104,10 @@ describe('handleApi', () => {
   })
 
   it('refuses to relay non-http URLs', async () => {
-    const res = fakeRes()
-    await handleApi(fakeReq('/api/fetch?url=file%3A%2F%2F%2Fetc%2Fpasswd', { host: 'localhost', 'x-zkplayer': '1' }), res)
-    expect(res.status).toBe(400)
-    expect(JSON.parse(res.body).error.code).toBe('invalid_url')
+    for (const url of ['file:///etc/passwd', 'rtmp://host/app', '', undefined]) {
+      expect(await call(handleApi, 'POST', '/api/fetch', { url })).toMatchObject({ status: 400, body: { error: { code: 'invalid_url' } } })
+    }
+    expect((await call(handleApi, 'POST', '/api/fetch', 'not json')).status).toBe(400)
   })
 
   it('answers 404 to an unknown route', async () => {

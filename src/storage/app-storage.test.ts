@@ -47,6 +47,8 @@ describe('accounts', () => {
     expect(storage.listAccounts()).toEqual([{ id: account.id, kind: 'm3u', label: 'Ma playlist', origin: 'http://tv.example', remember: true, createdAt: account.createdAt }])
 
     expect(storage.saveAccount({ kind: 'm3u', url: 'http://tv.example/get.php?username=paul&password=x' }, remembered).id).not.toBe(account.id)
+    expect(storage.findAccount({ kind: 'm3u', url: 'https://tv.example/get.php?username=marie&password=autre' })?.id).toBe(account.id)
+    expect(storage.findAccount({ kind: 'm3u', url: 'http://tv.example/get.php?username=luc&password=x' })).toBeNull()
     const again = storage.saveAccount({ kind: 'm3u', url: 'http://tv.example/get.php?username=marie&password=neuf' }, remembered)
     expect(again.id).toBe(account.id)
     expect(favoriteKeys(storage.loadData(again.id))).toEqual(['movie:1'])

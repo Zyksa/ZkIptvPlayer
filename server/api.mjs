@@ -171,12 +171,15 @@ export function createApiHandler({ vlc, checkUpdates = false, onQuit }) {
   const version = readVersion()
   const appInfo = createAppInfo({ checkUpdates, version })
 
-  /** @type {Record<string, (req: IncomingMessage, res: ServerResponse, url: URL) => Promise<void>>} */
+  /** @type {Record<string, (req: IncomingMessage, res: ServerResponse) => Promise<void>>} */
   const routes = {
     'GET /api/health': async (_, res) => sendJson(res, 200, { ok: true, app: APP_NAME, version }),
     'GET /api/info': async (_, res) => sendJson(res, 200, await appInfo()),
-    'GET /api/fetch': async (_, res, url) => {
-      const target = parseRemoteUrl(url.searchParams.get('url'), CATALOG_PROTOCOLS)
+    // POST: the address holds a password, and browsers write the address of a failed request in their console.
+    'POST /api/fetch': async (req, res) => {
+      const body = await readBody(req, res, (value) => (isObject(value) ? value : null))
+      if (!body) return
+      const target = parseRemoteUrl(body.url, CATALOG_PROTOCOLS)
       if (!target) throw appError('invalid_url')
       await relayCatalog(target, res)
     },
@@ -216,7 +219,7 @@ export function createApiHandler({ vlc, checkUpdates = false, onQuit }) {
       return true
     }
     try {
-      await routes[route](req, res, url)
+      await routes[route](req, res)
     } catch (error) {
       const { code, status, name } = /** @type {{ code?: string, status?: number, name?: string }} */ (error)
       const known = code !== undefined && Object.hasOwn(KNOWN_ERRORS, code) ? KNOWN_ERRORS[code] : null

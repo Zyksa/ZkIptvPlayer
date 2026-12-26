@@ -174,7 +174,7 @@ export const useSessionStore = defineStore('session', () => {
     phase.value = 'connecting'
     return attemptWith(
       signal,
-      () => connect(getPlatform().fetchBytes, draft, { accounts: storage.listAccounts(), signal }),
+      () => connect(getPlatform().fetchBytes, draft, { accounts: storage.listAccounts(), findAccount: storage.findAccount, signal }),
       (verified) => storage.saveAccount(verified, options),
     )
   }

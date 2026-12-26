@@ -1,6 +1,7 @@
 import { once } from 'node:events'
 import { createServer, type RequestListener } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { json } from 'node:stream/consumers'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { AppError } from '@/contracts'
 import { createWebPlatform } from './web'
@@ -20,16 +21,18 @@ const URL_WITH_PASSWORD = 'http://tv.example/player_api.php?username=u&password=
 
 describe('downloads', () => {
   it('asks the local server and gives the bytes back', async () => {
-    let asked: string | null = null
-    const { platform } = await serve((req, res) => {
-      asked = req.headers['x-zkplayer'] === '1' ? new URL(req.url!, 'http://a').searchParams.get('url') : null
+    let asked: unknown = null
+    const { platform } = await serve(async (req, res) => {
+      const body = await json(req)
+      // Never in the address: the browser console shows it when the request fails.
+      asked = req.headers['x-zkplayer'] === '1' && req.url === '/api/fetch' ? body : null
       res.write('abc')
       setTimeout(() => res.end('def'), 20)
     })
     const progress: number[] = []
     const bytes = await platform.fetchBytes(URL_WITH_PASSWORD, { onProgress: (received) => progress.push(received) })
     expect(new TextDecoder().decode(bytes)).toBe('abcdef')
-    expect(asked).toBe(URL_WITH_PASSWORD)
+    expect(asked).toEqual({ url: URL_WITH_PASSWORD })
     expect(progress.at(-1)).toBe(6)
   })
 

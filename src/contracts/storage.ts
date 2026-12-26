@@ -7,6 +7,8 @@ export interface AppStorage {
   getActiveAccount(): Account | null
   /** Retrouve un compte existant (même serveur et même utilisateur, ou même playlist) ou en crée un. */
   saveAccount(draft: AccountDraft, options: { remember: boolean }): Account
+  /** Le compte que `saveAccount` retrouverait, même déconnecté. Lève AppError('invalid_url'). */
+  findAccount(draft: AccountDraft): Account | null
   updateAccount(id: string, patch: Partial<AccountDraft>): Account
   setActiveAccount(id: string | null): void
   /** Retire mot de passe et URL de playlist, garde les données. */

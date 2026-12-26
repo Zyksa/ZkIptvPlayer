@@ -38,17 +38,23 @@ export async function loadPlaylist(fetchBytes: FetchBytes, url: string, signal: 
   }
 }
 
-/** Opens what the user typed or pasted. `accounts` are the remembered ones. */
+export interface KnownAccounts {
+  accounts: readonly Account[]
+  /** The one these details belong to, even signed out. */
+  findAccount(draft: AccountDraft): Account | null
+}
+
+/** Opens what the user typed or pasted. */
 export async function connect(
   fetchBytes: FetchBytes,
   draft: AccountDraft,
-  { accounts, signal }: { accounts: readonly Account[]; signal: AbortSignal },
+  { signal, ...remembered }: KnownAccounts & { signal: AbortSignal },
 ): Promise<Connection> {
   const asPlaylist = (known?: PlaylistAccount) => (draft.kind === 'm3u' ? draft : toPlaylist(draft, known))
   const xtream = draft.kind === 'xtream' ? draft : parseXtreamLink(draft.url)
   if (!xtream) return openPlaylist(fetchBytes, asPlaylist(), signal)
 
-  const known = findKnownPlaylist(xtream, accounts)
+  const known = findKnownPlaylist(xtream, remembered)
   if (known) return openPlaylist(fetchBytes, asPlaylist(known), signal)
 
   try {
@@ -109,11 +115,9 @@ export function explainRefusal(error: unknown): unknown {
   return error
 }
 
-/**
- * A remembered playlist of the same subscription: its favorites are tied to the ids of the playlist.
- * Once signed out, a playlist account no longer says whose it was: its server has to be enough.
- */
-function findKnownPlaylist({ server, username }: XtreamDraft, accounts: readonly Account[]): PlaylistAccount | null {
+/** A remembered playlist of the same subscription: its favorites are tied to the ids of the playlist. */
+function findKnownPlaylist(draft: XtreamDraft, { accounts, findAccount }: KnownAccounts): PlaylistAccount | null {
+  const { server, username } = draft
   const address = parseServerAddress(server)
   if (!address) return null
   const host = hostOf(new URL(withScheme(address)))
@@ -123,8 +127,9 @@ function findKnownPlaylist({ server, username }: XtreamDraft, accounts: readonly
   }
   if (accounts.some((account) => account.kind === 'xtream' && isSame(account))) return null
 
-  const playlists = accounts.filter((account) => account.kind === 'm3u')
-  return playlists.find(isSame) ?? playlists.find(({ url, origin }) => !url && hostOf(new URL(origin)) === host) ?? null
+  // Once signed out, a playlist account no longer says whose it was: only the storage can tell.
+  const known = accounts.find(isSame) ?? findAccount(toPlaylist(draft))
+  return known?.kind === 'm3u' ? known : null
 }
 
 /** The playlist address that every Xtream server offers, or the one of `known` with the new credentials. */
