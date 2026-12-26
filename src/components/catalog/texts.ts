@@ -11,7 +11,7 @@ interface KindText {
   /** After "L'actualisation" or "Le chargement". */
   of: string
   all: string
-  /** After "Parcourir" or "Impossible de charger". */
+  /** After "Voir" or "Impossible de charger". */
   browse: string
 }
 

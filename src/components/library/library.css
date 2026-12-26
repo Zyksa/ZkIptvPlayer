@@ -31,6 +31,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Without its number, the word is a link like the others. */
+.home-count:not(:has(strong)) span::first-letter {
+  text-transform: uppercase;
+}
+
 .home-count strong {
   color: rgb(var(--c-ink));
 }
@@ -42,7 +47,6 @@
   }
 }
 
-/* No arrows: the last card is cut off, which says enough to a thumb, and the titles stay on one line. */
 @media (max-width: 639px) {
   /* Under the title from the start: the numbers come later, and would push it there. */
   .home-counts {
@@ -52,10 +56,6 @@
   .home .media-rail-title {
     font-size: var(--text-lead);
   }
-
-  .home .media-rail-arrows {
-    display: none;
-  }
 }
 
 /* As high as the row of cards that takes its place. */
@@ -64,6 +64,7 @@
   gap: 0.875rem;
   overflow: hidden;
   height: 15.59375rem;
+  margin-right: calc(var(--page-margin) * -1);
 }
 
 .home-skeletons > * {
@@ -91,10 +92,21 @@
 
 /* ---- Ma liste ---- */
 
+.my-list-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 1rem;
+}
+
+/* Set in a box: the kinds of favourites, just below, are tabs too. */
 .my-list-nav {
   display: flex;
   gap: 0.25rem;
-  margin-bottom: 1rem;
+  padding: 0.25rem;
+  border-radius: var(--radius-control);
+  background-color: rgb(var(--c-well));
 }
 
 .my-list-nav .ui-item {
@@ -103,7 +115,18 @@
 }
 
 @media (max-width: 639px) {
+  /* The tab bar already names the screen. */
+  .my-list-bar .screen-title {
+    display: none;
+  }
+
+  .my-list-nav {
+    flex: 1;
+  }
+
   .my-list-nav .ui-item {
+    flex: 1;
+    justify-content: center;
     padding-inline: 0.625rem;
   }
 }
@@ -127,6 +150,9 @@
 }
 
 .my-list-title h1 {
+  font-size: var(--text-title);
+  font-weight: 700;
+  line-height: 1.3;
   overflow-wrap: anywhere;
   text-align: left;
   unicode-bidi: plaintext;
@@ -136,6 +162,12 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+/* On a very wide window, the buttons of a row stay close to its title. */
+.my-list-head,
+.my-list-rows {
+  max-width: 68rem;
 }
 
 .my-list-count {

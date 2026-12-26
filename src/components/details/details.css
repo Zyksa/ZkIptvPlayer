@@ -100,14 +100,10 @@
   gap: 0.5rem;
 }
 
-/* Wide enough for "Reprendre S5 É5 à 12 min" on one line. */
+/* Alone on its line, except beside the poster of a film. */
 .detail-actions .detail-actions-main {
-  flex: 1 1 17rem;
+  flex: 1 1 100%;
   padding-inline: 0.75rem;
-}
-
-.series .detail-actions .detail-actions-main {
-  flex-basis: 100%;
 }
 
 .detail-watch-text {
@@ -195,8 +191,10 @@
 
 /* ---- Seasons ---- */
 
+/* On a very wide window, the buttons of an episode stay close to its title. */
 .series-main {
   min-width: 0;
+  max-width: 68rem;
 }
 
 .series-bar {
@@ -242,6 +240,11 @@
   .movie {
     grid-template: 'poster heading' 'poster watch' 'poster summary' 1fr / 17.5rem minmax(0, 1fr);
     column-gap: 2rem;
+  }
+
+  /* Wide enough for "Reprendre à 1 h 12 min" on one line. */
+  .movie .detail-actions .detail-actions-main {
+    flex: 0 1 17rem;
   }
 
   .detail-side {

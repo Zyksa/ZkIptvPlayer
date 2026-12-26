@@ -506,11 +506,11 @@ test.describe('preparing the player', () => {
     await expect(page.getByText(/Préparer le lecteur/)).toBeHidden()
 
     await signIn(page, app.provider.url, 'demo-setup')
-    await expect(page.getByText(/Préparer le lecteur, 120 Mo à télécharger/)).toBeVisible()
+    await expect(page.getByText(/Le lecteur reste à préparer \(120 Mo à télécharger\)/)).toBeVisible()
     expect(desktop.commands.some(({ name }) => name === 'ensure_ffmpeg')).toBe(false)
     await expectAccessible(page)
     await button(page, 'Préparer').click()
-    await expect(page.getByText(/Préparer le lecteur, 120 Mo/)).toBeHidden()
+    await expect(page.getByText(/Le lecteur reste à préparer/)).toBeHidden()
     Object.assign(desktop.ffmpeg, { phase: 'downloading', downloadedBytes: 59.5 * MB, totalBytes: 119 * MB })
     await button(page, 'Préparation du lecteur, 44 %').click()
     const dialog = page.getByRole('dialog', { name: 'Préparation du lecteur' })
@@ -578,7 +578,7 @@ test.describe('updates', () => {
   test('are announced, explained, downloaded, then installed', async ({ page, app, desktop }) => {
     desktop.update = { version: '9.0.0', body: NOTES }
     await signIn(page, app.provider.url, 'demo-update')
-    await expect(page.getByText('Nouvelle version disponible : ZkPlayer 9.0.0')).toBeVisible()
+    await expect(page.getByText('ZkPlayer 9.0.0 est disponible.')).toBeVisible()
     await button(page, 'Voir les nouveautés').click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByRole('heading', { name: 'ZkPlayer 9.0.0 est disponible' })).toBeVisible()

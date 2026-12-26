@@ -12,7 +12,7 @@
       :model-value="preferences.values.bufferLevel"
       class="setting-select"
       label="Réserve de lecture"
-      help="Plus longue si votre connexion est instable. Le démarrage prend plus de temps. S'applique à la prochaine vidéo."
+      help="Ce que ZkPlayer reçoit d'avance. Une réserve plus longue évite les coupures, mais la vidéo démarre moins vite. S'applique à la prochaine vidéo."
       :options="BUFFERS"
       @update:model-value="preferences.update({ bufferLevel: $event })"
     />
@@ -26,8 +26,8 @@
     />
     <UiSwitch
       :model-value="preferences.values.hardwareDecoding"
-      label="Décodage matériel"
-      :help="`La carte graphique soulage le processeur, surtout en 4K. Désactivez si l'image se fige ou se déforme. S'applique à la prochaine ${isWeb ? 'ouverture de VLC' : 'vidéo'}.`"
+      label="Utiliser la carte graphique"
+      :help="`Elle soulage le processeur, surtout en 4K. Désactivez ce réglage si l'image se fige ou se déforme. S'applique à la prochaine ${isWeb ? 'ouverture de VLC' : 'vidéo'}.`"
       @update:model-value="preferences.update({ hardwareDecoding: $event })"
     />
   </SettingsSection>

@@ -8,7 +8,7 @@
           ZkPlayer
           <UiButton v-if="canReturn" class="ml-auto" variant="quiet" :disabled="isBusy" @click="goBack(router)">
             <template #icon><ArrowLeft aria-hidden="true" /></template>
-            Revenir
+            Retour
           </UiButton>
         </p>
         <h1 class="screen-title mt-5">{{ heading }}</h1>

@@ -62,7 +62,7 @@ export function describeDiagnostic(input: DiagnosticInput): { label: string; val
     { label: 'Connexion chiffrée', value: isEncrypted(account) ? 'Oui' : 'Non' },
     { label: 'Catalogue', value: input.updatedAt === null ? catalog : `${catalog}, le ${formatMoment(input.updatedAt)}` },
     { label: 'Réserve de lecture', value: BUFFER_LABELS[preferences.bufferLevel] },
-    { label: 'Décodage matériel', value: preferences.hardwareDecoding ? 'Activé' : 'Désactivé' },
+    { label: 'Carte graphique', value: preferences.hardwareDecoding ? 'Utilisée' : 'Non utilisée' },
     { label: 'Erreurs en cours', value: errors.map(({ code, status: http }) => (http ? `${code} ${http}` : code)).join(', ') || 'Aucune' },
     { label: 'Navigateur', value: input.userAgent },
   ]

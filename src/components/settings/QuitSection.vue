@@ -1,6 +1,6 @@
 <template>
   <SettingsSection id="quitter" title="Quitter">
-    <SettingRow label="Quitter ZkPlayer" help="Arrête le programme qui fait marcher cette page. Pour revenir, relancez-le depuis son icône.">
+    <SettingRow label="Arrêter le programme" help="Cette page ne marchera plus. Pour revenir, relancez ZkPlayer depuis son icône.">
       <UiButton @click="isPlaying ? isAsking = true : quit()"><template #icon><Power aria-hidden="true" /></template>Quitter ZkPlayer</UiButton>
     </SettingRow>
     <UiDialog

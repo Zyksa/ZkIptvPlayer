@@ -103,7 +103,7 @@ test('coming back from a film gives the same place, in both layouts', async ({ p
 
   await page.locator(`.catalog-list [data-index="${Number(first) + 7}"]`).getByRole('link').click()
   await expect(page).toHaveURL(/#\/films\/\d+$/)
-  await page.getByRole('button', { name: 'Précédent' }).click()
+  await page.getByRole('button', { name: 'Retour', exact: true }).click()
   await expect(page).toHaveURL(/#\/films$/)
   await expect.poll(() => scrollTop(page)).toBe(place)
 

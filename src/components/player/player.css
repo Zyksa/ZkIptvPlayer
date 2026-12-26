@@ -274,6 +274,11 @@
   }
 }
 
+/* Four buttons in two rows of two, not three and one left alone. */
+.player-failure .ui-state-actions {
+  max-width: 28rem;
+}
+
 .player-failure {
   max-height: 100%;
   overflow-y: auto;

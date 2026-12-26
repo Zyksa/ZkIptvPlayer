@@ -5,19 +5,32 @@
   z-index: var(--z-dialog);
   inset: var(--inset-top) 0 0;
   display: flex;
+  flex-direction: column;
+  align-items: center;
   overflow-y: auto;
   padding: 1rem;
   background-color: rgb(12 12 12 / 0.76);
   overscroll-behavior: contain;
 }
 
+/* The dialog stays in the middle, but a tall one leaves room above its title for a notification. */
+.ui-dialog-layer::before,
+.ui-dialog-layer::after {
+  flex: 1 1 0;
+  content: '';
+}
+
+.ui-dialog-layer::before {
+  min-height: 3.25rem;
+}
+
 .ui-dialog {
   display: flex;
+  flex: 0 1 auto;
   flex-direction: column;
   width: 100%;
   max-width: 34rem;
-  max-height: 100%;
-  margin: auto;
+  min-height: 0;
   border: 1px solid rgb(var(--c-line));
   border-radius: var(--radius-panel);
   background-color: rgb(var(--c-panel));
@@ -62,6 +75,7 @@
 
 .ui-dialog-description {
   color: rgb(var(--c-muted));
+  text-wrap: pretty;
 }
 
 .ui-dialog-footer {
@@ -82,7 +96,7 @@
 /* At 200 % zoom the body would be a slit between header and footer: scroll the whole dialog. */
 @media (max-height: 30rem) {
   .ui-dialog {
-    max-height: none;
+    flex-shrink: 0;
   }
 }
 
@@ -245,6 +259,19 @@ body:has(> .ui-dialog-layer) .ui-toasts {
   font-size: var(--text-lead);
   line-height: 1.35;
   pointer-events: auto;
+}
+
+/* A message takes up to three lines here: that is the room kept above a tall dialog. */
+@media (max-width: 479px) {
+  .ui-dialog-layer::before {
+    min-height: 5.25rem;
+  }
+
+  .ui-toast {
+    padding-left: 0.875rem;
+    font-size: var(--text-body);
+    line-height: 1.3;
+  }
 }
 
 .ui-toast[data-tone='error'] {

@@ -307,10 +307,10 @@ test.describe('messages', () => {
       json: { version: '2.0.3', latestVersion: '2.1.0', releaseUrl: 'https://example.com/release' },
     }))
     await signIn(page, app.provider.url, 'demo-version')
-    await expect(page.getByText('Nouvelle version disponible : ZkPlayer 2.1.0')).toBeVisible()
+    await expect(page.getByText('ZkPlayer 2.1.0 est disponible.')).toBeVisible()
     await expect(page.getByRole('link', { name: 'Voir la nouvelle version' })).toHaveAttribute('href', 'https://example.com/release')
     await page.getByRole('button', { name: 'Masquer ce message' }).click()
-    await expect(page.getByText('Nouvelle version disponible')).toBeHidden()
+    await expect(page.getByText(/est disponible/)).toBeHidden()
   })
 })
 
@@ -352,7 +352,7 @@ test.describe('accounts', () => {
     await pasteField(page).fill(link(app.provider.url, 'expired'))
     await page.keyboard.press('Enter')
     await expect(page.getByText('Votre abonnement a expiré.')).toBeVisible()
-    await page.getByRole('button', { name: 'Revenir' }).click()
+    await page.getByRole('button', { name: 'Retour' }).click()
     await expect(accountMenu(page, 'demo-one')).toBeVisible()
     await expect(page.getByText('Votre abonnement a expiré.')).toBeHidden()
 
@@ -378,9 +378,9 @@ test.describe('accounts', () => {
 })
 
 test.describe('navigation', () => {
-  test('Précédent, Échap and the browser come back to the previous page', async ({ page, app }) => {
+  test('Retour, Échap and the browser come back to the previous page', async ({ page, app }) => {
     await signIn(page, app.provider.url, 'demo-back')
-    const back = page.getByRole('button', { name: 'Précédent' })
+    const back = page.getByRole('button', { name: 'Retour', exact: true })
     await expect(back).toBeDisabled()
     await navigation(page).getByRole('link', { name: 'Films' }).click()
     await follow(page, '/films?dossier=1')
@@ -400,7 +400,7 @@ test.describe('navigation', () => {
     await signIn(page, app.provider.url, 'demo-direct')
     await page.goto('about:blank')
     await page.goto('/#/series/12?saison=2')
-    await page.getByRole('button', { name: 'Précédent' }).click()
+    await page.getByRole('button', { name: 'Retour', exact: true }).click()
     await expect(page).toHaveURL(/#\/series$/)
   })
 

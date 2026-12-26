@@ -14,7 +14,7 @@
       <UiButton aria-label="Effacer l'historique" :disabled="!hasHistory" @click="clearHistory">Effacer</UiButton>
     </SettingRow>
     <SettingRow label="Se déconnecter et effacer mes données" help="Retire ce compte de cet ordinateur, avec ses favoris, ses dossiers et son historique.">
-      <UiButton aria-label="Se déconnecter et effacer mes données" @click="askSignOut({ eraseData: true })">Effacer</UiButton>
+      <UiButton aria-label="Se déconnecter et effacer mes données" @click="askSignOut({ eraseData: true })">Se déconnecter et effacer</UiButton>
     </SettingRow>
   </SettingsSection>
 </template>

@@ -1,8 +1,8 @@
 <template>
   <div>
-    <div class="my-list-head">
-      <div class="my-list-title"><h1 class="screen-title">Dossiers</h1></div>
-      <UiButton v-if="library.folders.length > 0" @click="dialogs?.create()">
+    <h1 class="sr-only">Dossiers</h1>
+    <div v-if="library.folders.length > 0" class="my-list-head">
+      <UiButton @click="dialogs?.create()">
         <template #icon><FolderPlus aria-hidden="true" /></template>
         Nouveau dossier
       </UiButton>

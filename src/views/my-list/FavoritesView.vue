@@ -1,11 +1,11 @@
 <template>
   <div>
-    <div class="my-list-head"><div class="my-list-title"><h1 class="screen-title">Favoris</h1></div></div>
+    <h1 class="sr-only">Favoris</h1>
     <UiState
       v-if="library.favorites.length === 0"
       kind="empty"
       title="Aucun favori pour l'instant"
-      message="Touchez le cœur d'une chaîne, d'un film ou d'une série pour le retrouver ici."
+      message="Le bouton en forme de cœur d'une chaîne, d'un film ou d'une série l'ajoute ici."
     >
       <template #icon><Heart class="ui-state-icon" aria-hidden="true" /></template>
       <template #actions>
@@ -17,7 +17,7 @@
       <VirtualCollection
         :key="current"
         v-slot="{ item }"
-        class="mt-2"
+        class="my-list-rows mt-2"
         :items="shown"
         :item-key="(media) => media.key"
         label="Favoris"

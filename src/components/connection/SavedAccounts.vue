@@ -7,7 +7,7 @@
           <span class="account-initials" aria-hidden="true">{{ accountInitials(accountName(account)) }}</span>
           <span class="min-w-0 flex-1">
             <span class="block truncate font-semibold">{{ accountName(account) }}</span>
-            <span class="block truncate text-caption text-muted">{{ describeAccount(account) }}</span>
+            <span class="block break-words text-caption text-muted">{{ describeAccount(account) }}</span>
           </span>
         </button>
         <UiIconButton :label="`Oublier le compte ${accountName(account)}`" :disabled="disabled" @click="ask(account)">

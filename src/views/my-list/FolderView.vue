@@ -6,7 +6,7 @@
   <div v-else>
     <div class="my-list-head">
       <div class="my-list-title">
-        <h1 class="screen-title">{{ folder.name }}</h1>
+        <h1>{{ folder.name }}</h1>
         <p class="my-list-count">{{ countOf(folder.items.length) }}</p>
       </div>
       <div class="my-list-actions">
@@ -25,7 +25,7 @@
         <UiButton :to="sectionRoute('series')">Voir les séries</UiButton>
       </template>
     </UiState>
-    <VirtualCollection v-else v-slot="{ item }" :items="folder.items" :item-key="(media) => media.key" :label="`Contenu de ${folder.name}`" :sizing="MEDIA_LIST">
+    <VirtualCollection v-else v-slot="{ item }" class="my-list-rows" :items="folder.items" :item-key="(media) => media.key" :label="`Contenu de ${folder.name}`" :sizing="MEDIA_LIST">
       <SavedRow :media="item" :siblings="channels">
         <template #actions="{ tabindex }">
           <UiIconButton label="Retirer du dossier" :tabindex="tabindex" @click="remove(item)"><X aria-hidden="true" /></UiIconButton>

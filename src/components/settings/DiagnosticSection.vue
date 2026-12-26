@@ -1,6 +1,6 @@
 <template>
   <SettingsSection id="diagnostic" title="Diagnostic">
-    <p class="setting-help">À copier quand vous demandez de l'aide. Ni identifiant, ni mot de passe, ni adresse de serveur.</p>
+    <p class="setting-help">À copier quand vous demandez de l'aide. Il ne contient ni identifiant, ni mot de passe, ni adresse de serveur.</p>
     <dl class="settings-facts">
       <template v-for="{ label, value } in rows" :key="label"><dt>{{ label }}</dt><dd>{{ value }}</dd></template>
     </dl>

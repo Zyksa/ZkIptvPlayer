@@ -2,7 +2,7 @@
   <!-- The title bar is not there while a video is in fullscreen. -->
   <Teleport v-if="hasTitleBar" to="#titlebar-status">
     <button v-if="isPreparing" type="button" class="desktop-status" title="Voir la préparation du lecteur" @click="openPlayerSetup">
-      Préparation du lecteur, {{ setupPercent }} %
+      <span class="desktop-status-text">Préparation du lecteur,</span> {{ setupPercent }} %
     </button>
     <button v-else-if="updatePercent !== undefined" type="button" class="desktop-status" title="Voir la mise à jour" @click="openUpdate">
       Mise à jour{{ updatePercent === null ? '…' : `, ${updatePercent} %` }}
@@ -61,7 +61,7 @@ useBanner(BANNER_PRIORITY.playerMissing, (): Banner | null => {
   if (isPutOff.value) return null
   return {
     tone: 'info',
-    message: `Préparer le lecteur, ${PLAYER_SIZE_MB} Mo à télécharger. Sans cela, beaucoup de vidéos ne s'ouvrent pas dans ZkPlayer.`,
+    message: `Le lecteur reste à préparer (${PLAYER_SIZE_MB} Mo à télécharger). Sans lui, beaucoup de vidéos ne s'ouvrent pas dans ZkPlayer.`,
     actions: [{ label: 'Préparer', run: () => { void preparePlayer() } }, later],
     onlyInside: true,
   }
@@ -86,7 +86,7 @@ useBanner(BANNER_PRIORITY.update, (): Banner | null => {
   const shown = (message: string, label: string, tone: Banner['tone'] = 'info'): Banner =>
     ({ tone, message, actions: [{ label, run: openUpdate }], onDismiss: dismissUpdate })
   switch (state.phase) {
-    case 'available': return shown(`Nouvelle version disponible : ZkPlayer ${state.update.version}`, 'Voir les nouveautés')
+    case 'available': return shown(`ZkPlayer ${state.update.version} est disponible.`, 'Voir les nouveautés')
     case 'downloaded': return shown(`ZkPlayer ${state.update.version} est prêt à être installé.`, 'Installer')
     case 'installed': return shown(`ZkPlayer ${state.update.version} est installé. Il reste à redémarrer.`, 'Redémarrer')
     // The settings already say that a check failed.

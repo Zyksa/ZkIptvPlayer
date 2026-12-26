@@ -50,7 +50,7 @@ test('opening a series then coming back keeps the search and the place', async (
   })?.getAttribute('data-index'))
   await results(page).locator(`[data-index="${seen}"]`).getByRole('link').click()
   await expect(page).toHaveURL(/#\/series\/\d+/)
-  await page.getByRole('button', { name: 'Précédent' }).click()
+  await page.getByRole('button', { name: 'Retour', exact: true }).click()
   await expect(page).toHaveURL(address)
   await expect(searchField(page)).toHaveValue('chroniques')
   await expect.poll(() => scrollTop(page)).toBe(place)
@@ -128,7 +128,7 @@ test('tabs count each kind, and one without results leads to the others', async 
   await search(page, 'xyzzy')
   await expect(page.getByText("Vérifiez l'orthographe", { exact: false })).toBeVisible()
   await expectAccessible(page)
-  await page.getByRole('link', { name: 'Parcourir les films' }).click()
+  await page.getByRole('link', { name: 'Voir les films' }).click()
   await expect(page).toHaveURL(/#\/films$/)
 })
 

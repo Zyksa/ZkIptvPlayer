@@ -61,7 +61,7 @@ function useProviderBanner() {
     return {
       tone: 'warning',
       onlyInside: true,
-      message: updatedAt.value === null ? reason : `${reason} Catalogue du ${formatMoment(updatedAt.value)}`,
+      message: updatedAt.value === null ? reason : `${reason} Catalogue du ${formatMoment(updatedAt.value)}.`,
       actions: [{ label: isAsked.value ? 'Nouvel essai…' : 'Réessayer', run: () => { void update() }, loading: isAsked.value }],
     }
   })
@@ -113,7 +113,7 @@ function useUpdateBanner() {
   }, { immediate: true })
   useBanner(BANNER_PRIORITY.update, () => release.value && {
     tone: 'info',
-    message: `Nouvelle version disponible : ZkPlayer ${release.value.version}`,
+    message: `ZkPlayer ${release.value.version} est disponible.`,
     actions: [{ label: 'Voir la nouvelle version', href: release.value.url }],
     onDismiss: () => { release.value = null },
   })

@@ -109,7 +109,7 @@ test.describe('playback', () => {
     await expect(bar(page).getByRole('button', { name: 'Avancer de 10 secondes' })).toBeVisible()
 
     await page.getByLabel('Réserve de lecture').selectOption('Très longue')
-    await page.getByRole('switch', { name: 'Décodage matériel' }).uncheck()
+    await page.getByRole('switch', { name: 'Utiliser la carte graphique' }).uncheck()
     await expect(page.getByText("S'applique à la prochaine ouverture de VLC.")).toBeVisible()
     await page.getByLabel('Avancer ou reculer de').selectOption('30 secondes')
     await expect(bar(page).getByRole('button', { name: 'Avancer de 30 secondes' })).toBeVisible()
@@ -389,8 +389,10 @@ test.describe('updates, diagnostic and exit', () => {
     await expect(updates.getByText('La version 9.1.0 est disponible.')).toBeVisible()
     await expect(updates.getByRole('link', { name: 'Voir la nouvelle version' })).toHaveAttribute('href', /releases\/tag\/v9\.1\.0$/)
 
+    const banner = page.getByText('ZkPlayer 9.1.0 est disponible.')
+    await expect(banner).toBeVisible()
     await updates.getByRole('switch', { name: 'Vérifier automatiquement' }).uncheck()
-    await expect(page.getByText('Nouvelle version disponible')).toBeHidden()
+    await expect(banner).toBeHidden()
     await page.waitForLoadState('networkidle')
     asked = 0
     await page.reload()

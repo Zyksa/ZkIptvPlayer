@@ -1,6 +1,6 @@
 <template>
   <header class="topbar">
-    <UiIconButton label="Précédent" :disabled="!canReturn" @click="goBack(router)"><ArrowLeft aria-hidden="true" /></UiIconButton>
+    <UiIconButton label="Retour" :disabled="!canReturn" @click="goBack(router)"><ArrowLeft aria-hidden="true" /></UiIconButton>
     <SearchBox ref="search" />
     <UiIconButton v-if="canGoFullscreen" class="topbar-fullscreen" label="Plein écran" :pressed="isFullscreen" @click="toggle">
       <component :is="isFullscreen ? Minimize : Maximize" aria-hidden="true" />

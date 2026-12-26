@@ -242,7 +242,7 @@
           <template #actions><UiButton variant="primary">Télécharger VLC</UiButton><UiButton>Vérifier à nouveau</UiButton></template>
         </UiBanner>
         <UiBanner dismissible>
-          Nouvelle version disponible : 2.1.0.
+          ZkPlayer 2.1.0 est disponible.
           <template #actions><UiButton>Voir les nouveautés</UiButton></template>
         </UiBanner>
       </div>

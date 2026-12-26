@@ -1,6 +1,6 @@
 <template>
   <div>
-    <div class="my-list-head"><div class="my-list-title"><h1 class="screen-title">Historique</h1></div></div>
+    <h1 class="sr-only">Historique</h1>
     <UiState
       v-if="history.entries.length === 0"
       kind="empty"
@@ -13,6 +13,7 @@
     <VirtualCollection
       v-else
       v-slot="{ item: entry }"
+      class="my-list-rows"
       :items="history.entries"
       :item-key="(entry) => entry.key"
       label="Historique"

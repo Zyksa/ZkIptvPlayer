@@ -127,7 +127,7 @@ test.describe('series page', () => {
     await expect(season(page, 1)).toHaveAttribute('aria-selected', 'true')
   })
 
-  test('a season chosen by the user wins, and "Précédent" gives it back', async ({ page, app }) => {
+  test('a season chosen by the user wins, and "Retour" gives it back', async ({ page, app }) => {
     await signIn(page, app.provider.url, 'demo-season')
     await watchEpisode(page, app, episode(5, 5), 760, 'Reprendre S5 É5 à 12 min')
     await openLongSeries(page, '?saison=2')

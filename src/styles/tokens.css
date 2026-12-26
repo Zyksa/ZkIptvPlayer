@@ -74,9 +74,10 @@
   --titlebar-height: 36px;
   --topbar-height: 3.5rem;
   --toolbar-height: 3rem;
-  --tabbar-height: 3.75rem;
+  --tabbar-height: 3.5rem;
   --sidebar-width: 14.5rem;
   --rail-width: 4.5rem;
+  --page-margin: 1rem;
 
   /*
    * Space the shell keeps for itself. Dialogs, menus and notifications stay
@@ -91,6 +92,12 @@
   --z-dialog: 100;
   --z-toast: 300;
   --z-titlebar: 400;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --page-margin: 1.5rem;
+  }
 }
 
 :root[data-platform='desktop'] {

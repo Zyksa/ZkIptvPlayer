@@ -9,7 +9,7 @@
   align-items: center;
   gap: 0.75rem;
   height: var(--toolbar-height);
-  padding-inline: 1rem;
+  padding-inline: var(--page-margin);
   background-color: rgb(var(--c-ground));
 }
 
@@ -57,10 +57,15 @@
 
 .catalog-list {
   min-width: 0;
-  padding: 0.5rem 1rem 1rem;
+  padding: 0.5rem var(--page-margin) 1rem;
 }
 
 .catalog-folders {
+  padding-left: var(--page-margin);
+}
+
+/* Next to the folders, a gap and not a margin. */
+.catalog-folders ~ .catalog-list {
   padding-left: 1rem;
 }
 
@@ -103,7 +108,7 @@
 /* ---- Search ---- */
 
 .search-start {
-  padding: 1rem;
+  padding: 1rem var(--page-margin);
 }
 
 .search-tabs {
@@ -142,7 +147,7 @@
 }
 
 .search-body {
-  padding: 0.25rem 1rem 1rem;
+  padding: 0.25rem var(--page-margin) 1rem;
 }
 
 .search-note {

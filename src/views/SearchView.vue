@@ -33,9 +33,9 @@
         <UiState v-else-if="isEmpty" kind="empty" :title="empty.title" :message="empty.message">
           <template #actions>
             <UiButton v-if="empty.others > 0" variant="primary" @click="widen">{{ empty.action }}</UiButton>
-            <UiButton v-if="scope && scopeName" :to="sectionRoute(scope.kind, { folder: scope.categoryId })">Parcourir {{ scopeName }}</UiButton>
+            <UiButton v-if="scope && scopeName" :to="sectionRoute(scope.kind, { folder: scope.categoryId })">Voir {{ scopeName }}</UiButton>
             <template v-else-if="empty.others === 0">
-              <UiButton v-for="kind in KINDS" :key="kind" :to="sectionRoute(kind)">Parcourir {{ KIND_TEXT[kind].browse }}</UiButton>
+              <UiButton v-for="kind in KINDS" :key="kind" :to="sectionRoute(kind)">Voir {{ KIND_TEXT[kind].browse }}</UiButton>
             </template>
           </template>
         </UiState>
