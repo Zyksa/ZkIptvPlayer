@@ -1,89 +1,41 @@
-import { readFile, readdir, writeFile } from 'fs/promises'
-import { resolve } from 'path'
+// Writes the latest.json file read by the updater of the desktop version, next
+// to the installers signed by sign-bundle.mjs.
+//   node scripts/generate-latest-json.mjs <signed installers folder> [changelog]
 
-const root = process.cwd()
-const tauriConfPath = resolve(root, 'src-tauri/tauri.conf.json')
-const changelogPath = resolve(root, 'CHANGELOG.md')
-const bundleDir = resolve(root, 'src-tauri/target/release/bundle')
-const repo = 'Zyksa/ZkIptvPlayer'
-const { readReleaseNotesForVersion } = await import('./release-notes.mjs')
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { BUNDLES, ROOT, version } from './desktop-bundles.mjs'
+import { readReleaseNotesForVersion } from './release-notes.mjs'
 
-const tauriConf = JSON.parse(await readFile(tauriConfPath, 'utf8'))
-const version = tauriConf.version
-const productName = tauriConf.productName
+const DOWNLOAD_URL = `https://github.com/Zyksa/ZkIptvPlayer/releases/download/v${version}`
 
-if (!version || !productName) {
-  console.error('❌ Version ou nom du produit absent de src-tauri/tauri.conf.json')
+const [dirArgument, changelog = join(ROOT, 'CHANGELOG.md')] = process.argv.slice(2)
+if (!dirArgument) {
+  console.error('Usage : node scripts/generate-latest-json.mjs <dossier des installeurs signés> [journal]')
+  process.exit(1)
+}
+const dir = resolve(dirArgument)
+
+// A missing entry would leave the users of that format without updates.
+const missing = BUNDLES.flatMap(({ assetName }) => [assetName, `${assetName}.sig`]).filter((name) => !existsSync(join(dir, name)))
+if (missing.length > 0) {
+  console.error(`Fichiers introuvables dans ${dir} : ${missing.join(', ')}`)
   process.exit(1)
 }
 
-// This script only ever runs on the OS it targets (one CI job per platform),
-// so it writes a PARTIAL latest.json containing just that platform's entry.
-// scripts/merge-latest-json.mjs combines the Windows + Linux partials
-// produced by the two CI jobs into the single latest.json GitHub Releases
-// serves to the updater.
-const PLATFORM_CONFIGS = {
-  win32: {
-    key: 'windows-x86_64',
-    dir: 'nsis',
-    exeFile: `${productName}_${version}_x64-setup.exe`,
-  },
-  linux: {
-    key: 'linux-x86_64',
-    dir: 'appimage',
-    exeFile: `${productName}_${version}_amd64.AppImage`,
-  },
-}
+const platforms = Object.fromEntries(BUNDLES.flatMap(({ assetName, platforms }) => {
+  const entry = {
+    signature: readFileSync(join(dir, `${assetName}.sig`), 'utf8'),
+    url: `${DOWNLOAD_URL}/${encodeURIComponent(assetName)}`,
+  }
+  return platforms.map((platform) => [platform, entry])
+}))
 
-const platformConfig = PLATFORM_CONFIGS[process.platform]
-if (!platformConfig) {
-  console.error(`❌ Plateforme non supportée pour la génération de latest.json : ${process.platform}`)
-  process.exit(1)
-}
-
-const { key: platformKey, dir: bundleSubdir, exeFile } = platformConfig
-const outDir = resolve(bundleDir, bundleSubdir)
-let files
-
-try {
-  files = await readdir(outDir)
-} catch {
-  console.error(`❌ Dossier de bundle introuvable : ${outDir}`)
-  process.exit(1)
-}
-
-const sigFile = `${exeFile}.sig`
-
-if (!files.includes(exeFile) || !files.includes(sigFile)) {
-  console.error(`❌ Bundle ou signature introuvable pour la version ${version} (${platformKey}).`)
-  process.exit(1)
-}
-
-const signature = await readFile(resolve(outDir, sigFile), 'utf8')
-const releaseNotes = await readReleaseNotesForVersion(changelogPath, version)
-// GitHub Releases normalizes asset filenames by replacing spaces with dots
-// (e.g. "ZkPlayer Desktop_1.0.6_x64-setup.exe" -> "ZkPlayer.Desktop_1.0.6_x64-setup.exe").
-// The local bundle keeps the space (from productName), so we must mirror
-// GitHub's normalization here or the download URL in latest.json 404s.
-const ghAssetName = exeFile.replace(/ /g, '.')
-const url = `https://github.com/${repo}/releases/download/v${version}/${encodeURIComponent(ghAssetName)}`
-
-const latestJson = {
+const latest = {
   version: `v${version}`,
-  notes: releaseNotes,
+  notes: await readReleaseNotesForVersion(changelog, version),
   pub_date: new Date().toISOString(),
-  platforms: {
-    [platformKey]: {
-      signature,
-      url,
-    },
-  },
+  platforms,
 }
-
-const outputPath = resolve(outDir, 'latest.json')
-const releaseNotesPath = resolve(outDir, 'release-notes.md')
-await writeFile(outputPath, JSON.stringify(latestJson, null, 2) + '\n')
-await writeFile(releaseNotesPath, releaseNotes + '\n')
-
-console.log(`✅ latest.json (${platformKey}) généré pour v${version} : ${outputPath}`)
-console.log(`✅ Notes de version générées : ${releaseNotesPath}`)
+writeFileSync(join(dir, 'latest.json'), JSON.stringify(latest, null, 2) + '\n')
+console.log(`latest.json : ${Object.keys(platforms).join(', ')}`)

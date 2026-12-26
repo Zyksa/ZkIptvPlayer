@@ -15,18 +15,21 @@
     "typecheck": "vue-tsc --noEmit && vue-tsc --noEmit -p tsconfig.node.json",
     "test": "vitest run",
     "test:e2e": "node tests/e2e/run.mjs",
+    "test:scripts": "node --test scripts/release.test.mjs",
+    "test:package": "node --test packaging/windows/package.test.mjs",
     "check": "npm run typecheck && npm run test && npm run build",
     "tauri": "tauri",
     "build:web": "vite build",
     "web": "vite build && node server/web-server.mjs",
     "web:start": "node server/web-server.mjs",
+    "package:web": "node scripts/package-web.mjs",
     "build:tauri": "npm run build && npx tauri build",
     "build:tauri:signed": "npm run build:tauri && node scripts/sign-bundle.mjs",
     "build:tauri:debug": "npm run build && npx tauri build --debug",
     "sign:bundle": "node scripts/sign-bundle.mjs",
     "release:latest-json": "node scripts/generate-latest-json.mjs",
     "release:bump": "node scripts/bump-version.mjs",
-    "tauri:signer:generate": "cd src-tauri && npx tauri signer generate -w tauri.key -p \"\" -f"
+    "tauri:signer:generate": "cd src-tauri && npx tauri signer generate -w tauri.key"
   },
   "dependencies": {
     "@tanstack/vue-virtual": "^3.14.4",

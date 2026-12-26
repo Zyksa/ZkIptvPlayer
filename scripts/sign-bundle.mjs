@@ -1,53 +1,53 @@
-import { execSync } from 'child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
-import { tmpdir } from 'os'
-import { join, resolve } from 'path'
+// Copies the desktop installers to one folder, under their published name, and
+// signs them for the updater.
+//   node scripts/sign-bundle.mjs [bundles folder] [output folder]
+//
+// The Tauri CLI reads the key and its password from the environment. On its
+// command line, any other process could read them.
 
-const root = process.cwd()
-const tauriConf = JSON.parse(readFileSync(resolve(root, 'src-tauri/tauri.conf.json'), 'utf8'))
-const { productName, version } = tauriConf
+import { execFileSync } from 'node:child_process'
+import { copyFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { basename, join, resolve } from 'node:path'
+import { BUNDLES, ROOT } from './desktop-bundles.mjs'
 
-const bundleDir = resolve(root, 'src-tauri/target/release/bundle')
-const bundles = [
-  join(bundleDir, 'nsis', `${productName}_${version}_x64-setup.exe`),
-  join(bundleDir, 'msi', `${productName}_${version}_x64_en-US.msi`),
-  // deb isn't consumed by the updater, so only the AppImage needs a signature.
-  join(bundleDir, 'appimage', `${productName}_${version}_amd64.AppImage`),
-]
+const bundleDir = resolve(process.argv[2] ?? join(ROOT, 'src-tauri/target/release/bundle'))
+const outDir = resolve(process.argv[3] ?? join(bundleDir, 'signed'))
 
-const password = process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD ?? ''
+function fail(message) {
+  console.error(message)
+  process.exit(1)
+}
 
-// Prefer passing the private key inline via -k to avoid the CLI picking up both
-// a path and an env var at the same time (which it rejects as conflicting).
-let keyArg = ''
-let cleanupKey = null
-
-const inlineKey = process.env.TAURI_SIGNING_PRIVATE_KEY
-if (inlineKey) {
-  keyArg = `-k "${inlineKey.replace(/\r?\n/g, '\\n').replace(/"/g, '\\"')}"`
+const env = { ...process.env }
+if (!env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD) {
+  fail('Signature refusée : TAURI_SIGNING_PRIVATE_KEY_PASSWORD est vide. Une clé sans mot de passe ne doit pas signer de mise à jour.')
+}
+if (env.TAURI_SIGNING_PRIVATE_KEY) {
+  // The CLI rejects both at once.
+  delete env.TAURI_SIGNING_PRIVATE_KEY_PATH
 } else {
-  let keyPath = resolve(root, 'src-tauri/tauri.key')
-  if (!existsSync(keyPath)) {
-    console.error('❌ Aucune clé de signature trouvée.')
-    console.error('   Placez src-tauri/tauri.key ou définissez TAURI_SIGNING_PRIVATE_KEY.')
-    process.exit(1)
+  delete env.TAURI_SIGNING_PRIVATE_KEY
+  env.TAURI_SIGNING_PRIVATE_KEY_PATH ||= join(ROOT, 'src-tauri/tauri.key')
+  if (!existsSync(env.TAURI_SIGNING_PRIVATE_KEY_PATH)) {
+    fail('Aucune clé de signature : définissez TAURI_SIGNING_PRIVATE_KEY, ou placez la clé dans src-tauri/tauri.key.')
   }
-  keyArg = `-f "${keyPath}"`
 }
 
-let signed = 0
-for (const bundle of bundles) {
-  if (!existsSync(bundle)) continue
-  const quoted = `"${bundle}"`
-  console.log(`🔏 Signing ${bundle}...`)
-  execSync(`npx tauri signer sign ${keyArg} -p "${password}" ${quoted}`, { stdio: 'inherit' })
-  signed++
-}
+const files = existsSync(bundleDir)
+  ? readdirSync(bundleDir, { recursive: true }).map((file) => join(bundleDir, file)).filter((file) => !file.startsWith(outDir))
+  : []
+const found = BUNDLES.flatMap(({ buildName, assetName }) => {
+  const source = files.find((file) => basename(file) === buildName)
+  return source ? [{ source, assetName }] : []
+})
+if (found.length === 0) fail(`Aucun installeur à signer dans ${bundleDir}.`)
 
-if (cleanupKey) cleanupKey()
-
-if (signed === 0) {
-  console.warn('⚠️ Aucun bundle trouvé à signer.')
-} else {
-  console.log(`✅ ${signed} bundle(s) signé(s).`)
+const cli = createRequire(import.meta.url).resolve('@tauri-apps/cli/tauri.js')
+mkdirSync(outDir, { recursive: true })
+for (const { source, assetName } of found) {
+  const target = join(outDir, assetName)
+  copyFileSync(source, target)
+  execFileSync(process.execPath, [cli, 'signer', 'sign', target], { env, stdio: 'inherit' })
 }
+console.log(`${found.length} installeur(s) signé(s) dans ${outDir}`)

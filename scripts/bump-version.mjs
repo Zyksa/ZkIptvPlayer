@@ -1,63 +1,72 @@
-import { readFile, writeFile } from 'fs/promises'
-import { execSync } from 'child_process'
-import { resolve } from 'path'
+// Prepares a release: writes the version everywhere, commits and tags locally.
+// Never pushes: it prints the commands to run.
+//   node scripts/bump-version.mjs <patch|minor|major|x.y.z> [--dry-run]
 
-const root = process.cwd()
-const tauriConfPath = resolve(root, 'src-tauri/tauri.conf.json')
-const cargoTomlPath = resolve(root, 'src-tauri/Cargo.toml')
+import { execFileSync } from 'node:child_process'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { readReleaseNotesForVersion } from './release-notes.mjs'
 
-function run(cmd, opts = {}) {
-  return execSync(cmd, { stdio: 'pipe', cwd: root, ...opts }).toString().trim()
+const VERSION = /"version": "[^"]+"/
+/** Patterns to rewrite in each file, in order. */
+const VERSION_FILES = {
+  'package.json': [VERSION],
+  // The version of the project appears twice, before the versions of its dependencies.
+  'package-lock.json': [VERSION, /(?<="packages": \{\s+"": \{[^}]*?)"version": "[^"]+"/],
+  'src-tauri/tauri.conf.json': [VERSION],
+  'src-tauri/Cargo.toml': [/(?<=^version = )"[^"]+"/m],
+  'src-tauri/Cargo.lock': [/(?<=name = "zkplayer-desktop"\r?\nversion = )"[^"]+"/],
 }
 
-function runAllowFailure(cmd, opts = {}) {
-  try {
-    return run(cmd, opts)
-  } catch {
-    return ''
+function fail(message) {
+  console.error(message)
+  process.exit(1)
+}
+
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trimEnd()
+
+function nextVersion(current, request) {
+  const [major, minor, patch] = current.split('.').map(Number)
+  if (request === 'major') return `${major + 1}.0.0`
+  if (request === 'minor') return `${major}.${minor + 1}.0`
+  if (request === 'patch') return `${major}.${minor}.${patch + 1}`
+  if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(request ?? '')) {
+    fail('Usage : node scripts/bump-version.mjs <patch|minor|major|x.y.z> [--dry-run]')
   }
+  const wanted = request.split('.').map(Number)
+  const difference = [wanted[0] - major, wanted[1] - minor, wanted[2] - patch].find((value) => value !== 0) ?? 0
+  if (difference === 0) fail(`La version est déjà ${request}. Pour la publier : git tag v${request}`)
+  if (difference < 0) fail(`La version ${request} est plus ancienne que la version actuelle, ${current}.`)
+  return request
 }
 
-// 1. Bump npm version (patch) — met à jour package.json et package-lock.json.
-run('npm version patch --no-git-tag-version')
+const args = process.argv.slice(2)
+const dryRun = args.includes('--dry-run')
+const [request] = args.filter((arg) => arg !== '--dry-run')
+const current = JSON.parse(readFileSync('package.json', 'utf8')).version
+const version = nextVersion(current, request)
+const tag = `v${version}`
 
-// 2. Lire la nouvelle version.
-const pkg = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'))
-const newVersion = pkg.version
+if (git('tag', '--list', tag)) fail(`L'étiquette ${tag} existe déjà. Une étiquette publiée ne se déplace pas : choisissez un autre numéro.`)
+const unexpected = git('status', '--porcelain').split('\n').filter((line) => line && line.slice(3) !== 'CHANGELOG.md')
+if (unexpected.length > 0) fail(`Ces changements ne sont pas enregistrés dans Git :\n${unexpected.join('\n')}`)
+await readReleaseNotesForVersion('CHANGELOG.md', version).catch((error) => fail(error.message))
 
-// 3. Mettre à jour tauri.conf.json.
-const tauriConf = JSON.parse(await readFile(tauriConfPath, 'utf8'))
-tauriConf.version = newVersion
-await writeFile(tauriConfPath, JSON.stringify(tauriConf, null, 2) + '\n')
+const contents = Object.entries(VERSION_FILES).map(([file, patterns]) => {
+  let text = readFileSync(file, 'utf8')
+  for (const pattern of patterns) {
+    if (!pattern.test(text)) fail(`Version introuvable dans ${file}.`)
+    text = text.replace(pattern, (match) => (match.startsWith('"version"') ? `"version": "${version}"` : `"${version}"`))
+  }
+  return { file, text }
+})
 
-// 4. Mettre à jour Cargo.toml.
-let cargoToml = await readFile(cargoTomlPath, 'utf8')
-cargoToml = cargoToml.replace(/^version = "[^"]+"/m, `version = "${newVersion}"`)
-await writeFile(cargoTomlPath, cargoToml)
-
-// 5. Mettre à jour Cargo.lock via cargo.
-run('cargo update -p zkplayer-desktop', { cwd: resolve(root, 'src-tauri') })
-
-// 6. Commit.
-run('git add package.json package-lock.json src-tauri/tauri.conf.json src-tauri/Cargo.toml src-tauri/Cargo.lock CHANGELOG.md')
-run(`git commit -m "chore(release): bump version to ${newVersion}"`)
-
-// 7. Push commit. Si le remote est en avance, on pull --rebase puis on repush.
-try {
-  run('git push origin main')
-} catch {
-  runAllowFailure('git pull origin main --rebase')
-  run('git push origin main')
+if (dryRun) {
+  console.log(`Simulation : ${current} deviendrait ${version} dans ${Object.keys(VERSION_FILES).join(', ')}, avec l'étiquette ${tag}.`)
+} else {
+  for (const { file, text } of contents) writeFileSync(file, text)
+  git('add', '--', 'CHANGELOG.md', ...Object.keys(VERSION_FILES))
+  git('commit', '--quiet', '-m', `chore(release): bump version to ${version}`)
+  git('tag', tag)
+  console.log(`Version ${version} enregistrée et étiquetée sur cet ordinateur. Rien n'a été envoyé.`)
 }
-
-// 8. Créer/pousser le tag. Si le tag existe déjà sur le remote, on ne bloque pas.
-const tagName = `v${newVersion}`
-run(`git tag -f ${tagName}`)
-try {
-  run(`git push origin ${tagName}`)
-} catch {
-  // Tag may already exist on remote; force-push the local tag to ensure it points to current commit
-  runAllowFailure(`git push origin --force ${tagName}`)
-}
-
-console.log(`✅ Version bumped to ${newVersion} and tag ${tagName} pushed.`)
+console.log(`\nPour la publier :\n  git push origin ${git('branch', '--show-current')}\n  git push origin ${tag}`)

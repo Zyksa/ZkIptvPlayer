@@ -1,4 +1,9 @@
-import { readFile } from 'fs/promises'
+// Notes of one version, read from CHANGELOG.md.
+//   node scripts/release-notes.mjs <version>
+
+import { readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 export async function readReleaseNotesForVersion(changelogPath, version) {
   const changelog = await readFile(changelogPath, 'utf8')
@@ -19,4 +24,13 @@ export async function readReleaseNotesForVersion(changelogPath, version) {
   }
 
   return notes
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    console.log(await readReleaseNotesForVersion('CHANGELOG.md', process.argv[2] ?? ''))
+  } catch (error) {
+    console.error(error.message)
+    process.exit(1)
+  }
 }

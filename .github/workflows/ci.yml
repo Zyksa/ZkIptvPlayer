@@ -3,40 +3,118 @@ name: CI
 on:
   pull_request:
   push:
-    branches-ignore:
-      - main
+    branches:
+      - "**"
+  # release.yml runs the same checks. `scope` limits them to "web" or "desktop".
+  workflow_call:
+    inputs:
+      scope:
+        type: string
+        required: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ inputs.scope }}
   cancel-in-progress: true
 
 jobs:
-  validate:
+  web:
+    name: Interface and server (${{ matrix.os }})
+    if: inputs.scope != 'desktop'
     strategy:
       fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 20
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
           cache: npm
 
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
+      - run: npm ci
+
+      - name: Check types, run unit and server tests, build
+        run: npm run check
+
+      - name: Test the release scripts
+        run: npm run test:scripts
+
+      - name: Look for known vulnerabilities in the published dependencies
+        if: runner.os == 'Linux'
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Install Chromium
+        if: runner.os == 'Linux'
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser tests
+        if: runner.os == 'Linux'
+        run: npm run test:e2e
+
+  archive:
+    name: Windows web archive
+    if: inputs.scope != 'desktop'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build the archive
+        run: npm run package:web
+
+      - name: Start it without Node, check the signature of node.exe, install and uninstall it
+        run: npm run test:package
+
+      # release.yml publishes this file: the one that was just tested.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-archive
+          path: dist-web/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  desktop:
+    name: Desktop (${{ matrix.os }})
+    if: inputs.scope != 'web'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           components: clippy,rustfmt
 
-      - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src-tauri
 
@@ -51,11 +129,11 @@ jobs:
             librsvg2-dev \
             build-essential
 
-      - name: Install frontend dependencies
-        run: npm ci
-
-      - name: Check frontend
-        run: npm run check
+      # Tauri reads dist/ when it compiles.
+      - name: Build the interface
+        run: |
+          npm ci
+          npm run build:web
 
       - name: Check Rust formatting
         working-directory: src-tauri
@@ -63,8 +141,8 @@ jobs:
 
       - name: Lint Rust
         working-directory: src-tauri
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --locked --all-targets -- -D warnings
 
       - name: Test Rust
         working-directory: src-tauri
-        run: cargo test --all-targets
+        run: cargo test --locked --all-targets

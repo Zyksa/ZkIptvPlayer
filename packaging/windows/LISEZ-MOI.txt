@@ -1,0 +1,46 @@
+ZKPLAYER
+
+Lecteur IPTV : le catalogue s'affiche dans votre navigateur, les vidéos
+s'ouvrent dans VLC. ZkPlayer ne fournit aucune chaîne ni aucun contenu :
+il vous faut votre propre abonnement ou votre propre playlist.
+
+
+INSTALLER
+
+1. Installez VLC s'il manque : https://www.videolan.org/vlc/
+
+2. Avant d'extraire l'archive ZIP, débloquez-la : clic droit sur l'archive,
+   « Propriétés », cochez « Débloquer » en bas de la fenêtre, puis « OK ».
+   Faites ensuite un clic droit, « Extraire tout ».
+
+3. Dans le dossier extrait, ouvrez ZkPlayer.cmd. Votre navigateur s'ouvre
+   sur ZkPlayer. Une fenêtre reste réduite dans la barre des tâches :
+   ne la fermez pas tant que vous utilisez ZkPlayer.
+
+
+WINDOWS BLOQUE LE LANCEMENT ?
+
+Si l'archive a été extraite sans être débloquée, supprimez le dossier
+extrait et reprenez à l'étape 2.
+
+
+VOS DONNÉES
+
+Vos comptes, vos favoris et votre historique sont enregistrés dans votre
+navigateur, sur cet ordinateur. Utilisez toujours le même navigateur pour
+les retrouver. Effacer les données du site « localhost » les supprime.
+
+
+METTRE À JOUR
+
+Quittez ZkPlayer, puis remplacez ce dossier par celui de la nouvelle
+version. Vos favoris et votre historique sont conservés.
+
+
+SUPPRIMER
+
+Quittez ZkPlayer, puis supprimez ce dossier.
+
+
+Aide et nouvelles versions : https://github.com/Zyksa/ZkIptvPlayer
+Licence de ZkPlayer : LICENSE. Licence de Node.js : runtime\LICENSE-node.txt
