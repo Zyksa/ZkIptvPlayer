@@ -12,11 +12,18 @@ export interface SearchIndex {
 export interface SearchOptions {
   /** Shown first among equally good results. */
   favorites?: Iterable<MediaKey>
+  /** Folders to leave out, by kind. Ignored when the search is limited to one folder. */
+  hidden?: Partial<Record<SectionKind, Iterable<string>>>
 }
 
 const KINDS: readonly SectionKind[] = ['live', 'movie', 'series']
 const MIN_FUZZY_LENGTH = 5
 const NO_MATCH = -1
+
+/** A content is hidden when all of its folders are. Without any folder, it always shows. */
+export function isHidden({ categoryId, otherCategoryIds }: CatalogItem, hidden: ReadonlySet<string>): boolean {
+  return hidden.has(categoryId) && (otherCategoryIds?.every((id) => hidden.has(id)) ?? true)
+}
 
 /** Works on any section, freshly parsed or read back from the cache. */
 export function buildSearchIndex(section: CatalogSection): SearchIndex {
@@ -33,7 +40,7 @@ export function buildSearchIndex(section: CatalogSection): SearchIndex {
 export function searchCatalog(
   indexes: Partial<Record<SectionKind, SearchIndex>>,
   query: SearchQuery,
-  { favorites = [] }: SearchOptions = {},
+  { favorites = [], hidden = {} }: SearchOptions = {},
 ): SearchResult {
   const result: SearchResult = {
     text: query.text,
@@ -48,14 +55,15 @@ export function searchCatalog(
   const favoriteKeys = new Set(favorites)
   const searched = KINDS.flatMap((kind) => {
     const index = indexes[kind]
-    return index && (!query.kind || query.kind === kind) ? [{ kind, index }] : []
+    if (!index || (query.kind && query.kind !== kind)) return []
+    return [{ kind, index, hidden: new Set(query.categoryId === undefined ? hidden[kind] : []) }]
   })
 
   // Titles are visited in alphabetical order and dropped in a list per rank: no sort is needed.
   const run = (rank: Ranker) => {
     let total = 0
-    for (const { kind, index } of searched) {
-      const { count, items } = searchTitles(index, rank, query, favoriteKeys)
+    for (const { kind, index, hidden } of searched) {
+      const { count, items } = searchTitles(index, rank, query, favoriteKeys, hidden)
       result.counts[kind] = count
       result.items[kind] = items
       total += count
@@ -65,8 +73,9 @@ export function searchCatalog(
   const findCategories = (rank: Ranker) => {
     if (query.categoryId !== undefined) return
     const byRank: SearchResult['categories'][] = [[], [], [], []]
-    for (const { kind, index } of searched) {
+    for (const { kind, index, hidden } of searched) {
       for (const { category, name } of index.categories) {
+        if (hidden.has(category.id)) continue
         const found = rank(name)
         if (found !== NO_MATCH) byRank[found].push({ kind, category })
       }
@@ -90,6 +99,7 @@ function searchTitles(
   rank: Ranker,
   { categoryId, limitPerKind }: SearchQuery,
   favorites: ReadonlySet<MediaKey>,
+  hidden: ReadonlySet<string>,
 ): { count: number; items: CatalogItem[] } {
   const byRank: CatalogItem[][] = [[], [], [], [], [], [], [], []]
   let count = 0
@@ -98,6 +108,7 @@ function searchTitles(
     if (found === NO_MATCH) continue
     const item = section.items[section.orderByName[i]]
     if (categoryId !== undefined && !isInCategory(item, categoryId)) continue
+    if (hidden.size > 0 && isHidden(item, hidden)) continue
     count++
     const isFavorite = favorites.size > 0 && favorites.has(`${item.kind}:${item.id}`)
     const list = byRank[found * 2 + (isFavorite ? 0 : 1)]

@@ -95,6 +95,22 @@ describe('scope', () => {
     expect(['1', '2', '3'].map((categoryId) => titlesFor(shared, 'nuit', { kind: 'movie', categoryId }).length)).toEqual([1, 1, 0])
   })
 
+  it('leaves out a content only when all of its folders are hidden', () => {
+    const item = (id: string, categoryId: string, others?: string[]): CatalogItem => ({
+      id, kind: 'movie', title: `Nuit ${id}`, categoryId, ...(others ? { otherCategoryIds: others } : {}),
+    })
+    const items = [item('1', '1'), item('2', '1', ['2']), item('3', '2'), item('4', '')]
+    const catalog = { movie: buildSearchIndex(buildSection({ kind: 'movie', items, categories: folders, fetchedAt: 1 })) }
+    const found = (text: string, hidden: string[], query: Partial<SearchQuery> = {}) => titlesFor(catalog, text, query, { hidden: { movie: hidden } })
+
+    expect(found('nuit', ['1'])).toEqual(['Nuit 2', 'Nuit 3', 'Nuit 4'])
+    expect(found('nuit', ['1', '2'])).toEqual(['Nuit 4'])
+    expect(titlesFor(catalog, 'nuit', {}, { hidden: { series: ['1', '2'] } })).toHaveLength(4)
+    // Inside a hidden folder that was opened on purpose, everything can be found.
+    expect(found('nuit', ['1'], { kind: 'movie', categoryId: '1' })).toEqual(['Nuit 1', 'Nuit 2'])
+    expect(searchCatalog(catalog, { text: 'horreur', limitPerKind: 9 }, { hidden: { movie: ['1'] } }).categories).toEqual([])
+  })
+
   it('finds folders too, except from inside one', () => {
     const names = (query: Partial<SearchQuery>) => searchCatalog(indexes, { text: 'fr comedie', limitPerKind: 9, ...query }).categories.map(({ kind, category }) => `${kind} ${category.name}`)
     expect(names({})).toEqual(['movie Comédie FR', 'series Comédie FR'])
