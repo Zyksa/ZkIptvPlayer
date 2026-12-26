@@ -29,16 +29,31 @@ export interface SessionStore {
   retry(): Promise<void>
   switchTo(accountId: string): Promise<boolean>
   signOut(options: { eraseData: boolean }): Promise<void>
+  /** Vérifie la nouvelle connexion du compte actif avant de l'enregistrer. Garde favoris et historique. */
+  editConnection(draft: AccountDraft): Promise<boolean>
+  /** Oublie un compte mémorisé qui n'est pas le compte actif, avec ses données. */
+  removeAccount(accountId: string): Promise<void>
 }
 export interface CatalogStore {
   sections: Record<SectionKind, SectionState>
+  /** Dossiers à proposer : ceux du fournisseur, sans les dossiers masqués. */
+  visibleCategories(kind: SectionKind): readonly CatalogCategory[]
   refresh(): Promise<void>
   itemById(kind: SectionKind, id: string): CatalogItem | undefined
-  /** Liste filtrée et triée ; mise en cache par (catégorie, tri). */
+  /**
+   * Liste filtrée et triée ; mise en cache par (catégorie, tri).
+   * Sans catégorie, les contenus dont tous les dossiers sont masqués sont absents, comme dans la recherche.
+   */
   list(kind: SectionKind, categoryId: string | null, sort: SortOption): readonly CatalogItem[]
   search(query: SearchQuery): Promise<SearchResult>
   movieDetail(id: string, signal?: AbortSignal): Promise<MovieDetail>
   seriesDetail(id: string, signal?: AbortSignal): Promise<SeriesDetail>
+}
+/** Ce que le catalogue lit ailleurs, fourni au démarrage par `configureCatalog()`. Fonctions réactives. */
+export interface CatalogSources {
+  hiddenCategories(): Record<SectionKind, readonly string[]>
+  favoriteKeys(): Iterable<MediaKey>
+  showEpg(): boolean
 }
 export interface SearchQuery { text: string; kind?: SectionKind; categoryId?: string; limitPerKind: number }
 export interface SearchResult {
@@ -64,6 +79,12 @@ export interface LibraryStore {
   deleteFolder(id: string): () => void
   toggleInFolder(folderId: string, media: SavedMedia): boolean
   isInFolder(folderId: string, key: MediaKey): boolean
+  hiddenCategories: Record<SectionKind, readonly string[]>
+  setCategoryHidden(kind: SectionKind, categoryId: string, hidden: boolean): void
+  /** Favoris, dossiers, historique et dossiers masqués du compte, sans aucun secret. */
+  exportData(): string
+  /** Fusionne avec les données du compte. Lève AppError si le fichier n'est pas utilisable. */
+  importData(json: string): void
 }
 export interface HistoryStore {
   /** Films et séries à reprendre, du plus récent au plus ancien, sans les contenus terminés. */
@@ -78,17 +99,27 @@ export interface HistoryStore {
   recordProgress(media: SavedMedia, position: number, duration: number): void
   /** Renvoie une fonction d'annulation. */
   remove(key: MediaKey): () => void
+  /** Vide l'historique et les marques de lecture. Renvoie une fonction d'annulation. */
+  clear(): () => void
+}
+/** Ce que la lecture lit dans le catalogue, fourni au démarrage par `configurePlayback()`. */
+export interface PlaybackSources {
+  /** Élément du catalogue, s'il y est encore. */
+  itemById(kind: SectionKind, id: string): CatalogItem | undefined
+  seriesDetail(seriesId: string): Promise<SeriesDetail>
 }
 export interface PlaybackStore {
   current: { media: SavedMedia; phase: VlcSession['phase']; position: number; duration: number; tracked: boolean; next: SavedMedia | null } | null
   error: AppError | null
   /** Clé en cours d'ouverture, pour désactiver le bouton. */
   openingKey: MediaKey | null
-  play(media: SavedMedia, options?: { startAt?: number | 'resume' }): Promise<void>
+  /** `siblings` : liste affichée au moment du clic, que `zap` parcourt. */
+  play(media: SavedMedia, options?: { startAt?: number | 'resume'; siblings?: readonly CatalogItem[] }): Promise<void>
   playNext(): Promise<void>
   /** Chaîne précédente ou suivante du même dossier. */
   zap(direction: 1 | -1): Promise<void>
   toggle(): Promise<void>
   seekBy(seconds: number): Promise<void>
+  seekTo(position: number): Promise<void>
   stop(): Promise<void>
 }

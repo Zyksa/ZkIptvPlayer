@@ -86,4 +86,5 @@ export interface SeriesDetail extends MediaDetailBase {
   seasons: { number: number; name?: string; episodes: CatalogEpisode[] }[]
 }
 
+/** `startsAt` et `endsAt` en secondes Unix. */
 export interface EpgProgram { title: string; description?: string; startsAt: number; endsAt: number }
