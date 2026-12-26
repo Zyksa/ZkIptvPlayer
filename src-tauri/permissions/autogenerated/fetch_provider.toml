@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-fetch-provider"
+description = "Enables the fetch_provider command without any pre-configured scope."
+commands.allow = ["fetch_provider"]
+
+[[permission]]
+identifier = "deny-fetch-provider"
+description = "Denies the fetch_provider command without any pre-configured scope."
+commands.deny = ["fetch_provider"]
