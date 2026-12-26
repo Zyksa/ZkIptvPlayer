@@ -180,12 +180,13 @@
         </div>
 
         <!-- Season Selector Tabs -->
-        <div class="flex items-center space-x-2 border-b border-white/10 pb-2 overflow-x-auto shrink-0">
+        <div ref="seasonTabs" class="flex items-center space-x-2 border-b border-white/10 pb-2 overflow-x-auto shrink-0">
           <button
             v-for="sNum in availableSeasons"
             :key="sNum"
             type="button"
             @click="activeSeason = sNum"
+            :aria-current="activeSeason === sNum ? 'true' : undefined"
             :class="[
               'px-3 py-1.5 rounded text-xs font-semibold transition-colors shrink-0',
               activeSeason === sNum ? 'bg-brand-600 text-white' : 'bg-white/5 hover:bg-white/10 text-slate-300'
@@ -196,12 +197,16 @@
         </div>
 
         <!-- Episode Cards List -->
-        <div class="flex-1 overflow-y-auto space-y-2 pr-1">
+        <div ref="episodeList" class="flex-1 overflow-y-auto space-y-2 pr-1">
           <div
             v-for="ep in currentSeasonEpisodes"
             :key="ep.id"
             @click="playEpisode(ep)"
-            class="p-3 rounded bg-obsidian-950 border border-white/5 hover:border-brand-500/40 cursor-pointer flex items-center justify-between group transition-colors"
+            :aria-current="isLastWatched(ep) ? 'true' : undefined"
+            :class="[
+              'p-3 rounded bg-obsidian-950 border cursor-pointer flex items-center justify-between group transition-colors',
+              isLastWatched(ep) ? 'border-brand-500/60' : 'border-white/5 hover:border-brand-500/40'
+            ]"
           >
             <div class="flex items-center space-x-3 overflow-hidden">
               <div class="w-10 h-10 rounded bg-brand-600/10 text-brand-accent flex items-center justify-center shrink-0 border border-brand-500/20">
@@ -212,6 +217,7 @@
                   Épisode {{ ep.episode_num }}: {{ ep.title }}
                 </h4>
                 <span class="text-[10px] font-mono text-slate-500">.{{ ep.container_extension || 'mp4' }}</span>
+                <span v-if="isLastWatched(ep)" class="ml-2 text-[10px] font-semibold text-brand-accent">Dernier épisode lu</span>
               </div>
             </div>
 
@@ -230,12 +236,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { Clapperboard, Play, Star, X } from 'lucide-vue-next'
 import type { Series, SeriesDetail, Episode, PlayableMedia } from '@/types/iptv'
 import { useIptvStore } from '@/stores/iptv'
 import { useAuthStore } from '@/stores/auth'
 import { usePlayerStore } from '@/stores/player'
+import { useSeriesProgressStore } from '@/stores/series-progress'
 import { XtreamService } from '@/services/xtream'
 import CatalogHeader from '@/components/CatalogHeader.vue'
 import FolderPanel from '@/components/FolderPanel.vue'
@@ -248,11 +255,14 @@ import { isSafeImageUrl } from '@/utils/url'
 const iptvStore = useIptvStore()
 const authStore = useAuthStore()
 const playerStore = usePlayerStore()
+const seriesProgress = useSeriesProgressStore()
 
 const activeSeries = ref<Series | null>(null)
 const selectedSeriesDetail = ref<SeriesDetail | null>(null)
 const activeSeason = ref<number>(1)
 const loadingSeriesId = ref<number | null>(null)
+const seasonTabs = ref<HTMLElement | null>(null)
+const episodeList = ref<HTMLElement | null>(null)
 
 const availableSeasons = computed(() => {
   if (!selectedSeriesDetail.value?.episodes) return []
@@ -287,15 +297,21 @@ const openSeriesDetail = async (series: Series) => {
   loadingSeriesId.value = series.series_id
   try {
     selectedSeriesDetail.value = await XtreamService.getSeriesDetail(authStore.credentials, series.series_id)
-    if (availableSeasons.value.length > 0) {
-      activeSeason.value = availableSeasons.value[0]
-    }
+    activeSeason.value = seriesProgress.seasonToOpen(series.series_id, availableSeasons.value) ?? 1
   } catch (err) {
     console.error('Failed to fetch series detail:', err)
   } finally {
     loadingSeriesId.value = null
   }
 }
+
+watch([selectedSeriesDetail, activeSeason], () => {
+  if (!episodeList.value) return
+  seasonTabs.value?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  const lastWatched = episodeList.value.querySelector('[aria-current]')
+  if (lastWatched) lastWatched.scrollIntoView({ block: 'center' })
+  else episodeList.value.scrollTop = 0
+}, { flush: 'post' })
 
 const playM3uSeries = (series: Series) => {
   if (!series.streamUrl) return
@@ -314,6 +330,13 @@ const episodeDuration = (ep: Episode): number => {
   return minMatch ? parseInt(minMatch[1]) * 60 : 0
 }
 
+const episodeMediaId = (series: Series, ep: Episode) => `series_${series.series_id}_e${ep.id}`
+
+const isLastWatched = (ep: Episode): boolean => {
+  const series = activeSeries.value
+  return !!series && seriesProgress.isLastWatched({ id: episodeMediaId(series, ep), seriesId: series.series_id })
+}
+
 const episodePlayable = (ep: Episode, seasonNum: number): PlayableMedia | null => {
   if (!activeSeries.value) return null
   const ext = ep.container_extension || 'mp4'
@@ -323,7 +346,7 @@ const episodePlayable = (ep: Episode, seasonNum: number): PlayableMedia | null =
   if (!streamUrl) return null
 
   return {
-    id: `series_${activeSeries.value.series_id}_e${ep.id}`,
+    id: episodeMediaId(activeSeries.value, ep),
     title: `${activeSeries.value.name} - S${seasonNum}E${ep.episode_num}: ${ep.title}`,
     streamUrl,
     type: 'series',

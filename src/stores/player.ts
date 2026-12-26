@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import type { PlayableMedia, AudioTrackInfo, SubtitleTrackInfo } from '@/types/iptv'
 import { isTauri } from '@/services/tauri'
 import { openInVlc } from '@/services/web-relay'
+import { useSeriesProgressStore } from '@/stores/series-progress'
 
 export interface VlcNotice {
   id: number
@@ -11,6 +12,8 @@ export interface VlcNotice {
 }
 
 export const usePlayerStore = defineStore('player', () => {
+  const seriesProgress = useSeriesProgressStore()
+
   const currentMedia = ref<PlayableMedia | null>(null)
   const isPlaying = ref(false)
   const isBuffering = ref(false)
@@ -57,6 +60,7 @@ export const usePlayerStore = defineStore('player', () => {
     showVlcNotice('pending', `Ouverture dans VLC : ${title}`)
     try {
       await openInVlc(media.streamUrl, title)
+      seriesProgress.record(media)
       showVlcNotice('success', `Lecture dans VLC : ${title}`, 3500)
     } catch (e) {
       showVlcNotice('error', e instanceof Error ? e.message : String(e), 8000)
@@ -68,6 +72,7 @@ export const usePlayerStore = defineStore('player', () => {
       void sendToVlc(media)
       return
     }
+    seriesProgress.record(media)
     currentMedia.value = media
     currentTime.value = 0
     duration.value = media.duration || 0
