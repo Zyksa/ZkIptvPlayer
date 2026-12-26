@@ -1,93 +1,78 @@
 <template>
-  <div class="app-shell w-screen h-screen flex flex-col bg-obsidian-950 text-slate-100 overflow-hidden font-sans select-none">
-    <!-- Windows Frameless Custom Titlebar -->
-    <Titlebar />
-
-    <!-- Loading Splash during auto-login session restore -->
-    <div v-if="authStore.isAutoLoggingIn" class="flex-1 flex flex-col items-center justify-center bg-obsidian-950 space-y-4">
-      <img src="@/assets/logo.svg" alt="ZkPlayer Logo" class="w-16 h-16 animate-pulse-subtle drop-shadow-[0_0_24px_rgba(56,189,248,0.25)]" />
-      <LoadingSpinner label="Restauration de votre session" />
-    </div>
-
-    <!-- Login Modal if not authenticated -->
-    <LoginModal v-else-if="!authStore.isAuthenticated" />
-
-    <!-- Main Application Shell -->
-    <div v-else class="flex-1 flex overflow-hidden relative">
-      <!-- Left Sidebar Navigation -->
-      <Sidebar />
-
-      <!-- Active Content View -->
-      <main class="flex-1 bg-obsidian-950/60 overflow-hidden relative">
-        <Transition name="view" mode="out-in">
-          <component :is="activeViewComponent" :key="iptvStore.currentView" />
-        </Transition>
-      </main>
-
-      <!-- Video Player Fullscreen Overlay -->
-      <VideoPlayer v-if="playerStore.currentMedia" />
-
-      <!-- FFmpeg auto-download modal (desktop only: web mode plays in VLC) -->
-      <FfmpegDownloadModal v-if="desktop" />
-
-      <!-- Web mode: feedback when a stream is sent to VLC -->
-      <VlcToast v-if="!desktop" />
-    </div>
-
-    <!-- Auto Updater Notification Modal
-         Mounted at top level (not gated behind authentication) so the update
-         check runs at startup regardless of login state. Overlay is fixed/z-50. -->
-    <UpdateModal v-if="desktop" />
-  </div>
+  <TitleBar v-if="hasTitleBar" />
+  <StoppedScreen v-if="hasQuit" />
+  <SplashScreen v-else-if="!isStarted" />
+  <RouterView v-else />
+  <DesktopServices v-if="isDesktop && isStarted" />
+  <GlobalDialogs />
+  <SignOutDialog />
+  <UiToastHost />
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted } from 'vue'
-import Titlebar from '@/components/Titlebar.vue'
-import Sidebar from '@/components/Sidebar.vue'
-import LoginModal from '@/components/LoginModal.vue'
-import UpdateModal from '@/components/UpdateModal.vue'
-import FfmpegDownloadModal from '@/components/FfmpegDownloadModal.vue'
-import LoadingSpinner from '@/components/LoadingSpinner.vue'
-import VlcToast from '@/components/VlcToast.vue'
-import { isTauri } from '@/services/tauri'
+import '@/components/shell/shell.css'
+import { computed, defineAsyncComponent, onMounted, ref, watch, watchEffect } from 'vue'
+import { RouterView, useRouter } from 'vue-router'
+import GlobalDialogs from '@/components/media/GlobalDialogs.vue'
+import SignOutDialog from '@/components/shell/SignOutDialog.vue'
+import SplashScreen from '@/components/shell/SplashScreen.vue'
+import StoppedScreen from '@/components/shell/StoppedScreen.vue'
+import TitleBar from '@/components/shell/TitleBar.vue'
+import { connectStores } from '@/components/shell/connect-stores'
+import { hasQuit, trackLocalServer } from '@/components/shell/local-server'
+import { useShellBanners } from '@/components/shell/shell-banners'
+import { checkVlc, trackVlc } from '@/components/shell/vlc-check'
+import { useVlcSync } from '@/composables/useVlcSync'
+import { getPlatform } from '@/platform'
+import { useFullscreen } from '@/player/useFullscreen'
+import { leaveApp, openFirstScreen, preloadScreens } from '@/router'
+import { usePlaybackStore } from '@/stores/playback'
+import { usePreferencesStore } from '@/stores/preferences'
+import { useSessionStore } from '@/stores/session'
+import { UiToastHost } from '@/ui'
 
-import { useAuthStore } from '@/stores/auth'
-import { useIptvStore } from '@/stores/iptv'
-import { usePlayerStore } from '@/stores/player'
+const DesktopServices = defineAsyncComponent(() => import('@/components/desktop/DesktopServices.vue'))
 
-const HomeView = defineAsyncComponent(() => import('@/components/HomeView.vue'))
-const LiveTvView = defineAsyncComponent(() => import('@/components/LiveTvView.vue'))
-const MoviesView = defineAsyncComponent(() => import('@/components/MoviesView.vue'))
-const SeriesView = defineAsyncComponent(() => import('@/components/SeriesView.vue'))
-const SearchView = defineAsyncComponent(() => import('@/components/SearchView.vue'))
-const FavoritesView = defineAsyncComponent(() => import('@/components/FavoritesView.vue'))
-const CustomFoldersView = defineAsyncComponent(() => import('@/components/CustomFoldersView.vue'))
-const SettingsView = defineAsyncComponent(() => import('@/components/SettingsView.vue'))
-const VideoPlayer = defineAsyncComponent(() => import('@/components/VideoPlayer.vue'))
+const router = useRouter()
+const isDesktop = getPlatform().mode === 'desktop'
 
-const authStore = useAuthStore()
-const iptvStore = useIptvStore()
-const playerStore = usePlayerStore()
-// false in web mode (plain browser served by server/web-server.mjs)
-const desktop = isTauri()
+connectStores()
+useVlcSync()
+useShellBanners()
+trackVlc()
 
-const activeViewComponent = computed(() => ({
-  home: HomeView,
-  live: LiveTvView,
-  movies: MoviesView,
-  series: SeriesView,
-  search: SearchView,
-  favorites: FavoritesView,
-  'custom-folders': CustomFoldersView,
-  settings: SettingsView,
-})[iptvStore.currentView])
+const session = useSessionStore()
+const playback = usePlaybackStore()
+const preferences = usePreferencesStore()
+
+trackLocalServer(() => {
+  void checkVlc()
+  if (session.phase === 'ready' && session.error) void session.retry()
+})
+
+// In full screen, the picture takes the whole screen: the player has its own controls.
+const { isFullscreen } = useFullscreen()
+const hasTitleBar = computed(() => isDesktop && !(isFullscreen.value && playback.current !== null))
+
+watchEffect(() => {
+  const { dataset, style } = document.documentElement
+  if (preferences.values.uiScale === 'large') dataset.scale = 'large'
+  else delete dataset.scale
+  if (isDesktop && !hasTitleBar.value) style.setProperty('--inset-top', '0px')
+  else style.removeProperty('--inset-top')
+})
+
+/** The first screen is chosen: the session is known, and the address is the right one. */
+const isStarted = ref(false)
+
+watch(() => session.phase, (phase) => {
+  if (isStarted.value && phase === 'signed_out') void leaveApp(router)
+})
 
 onMounted(async () => {
-  await authStore.initSession()
-  if (authStore.isAuthenticated) {
-    // Load catalogue in the background so the shell renders instantly.
-    iptvStore.loadInitialData()
-  }
+  preloadScreens()
+  await session.start()
+  await openFirstScreen(router)
+  isStarted.value = true
 })
 </script>

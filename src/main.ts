@@ -1,10 +1,11 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
+import '@/styles/index.css'
 import App from './App.vue'
-import './style.css'
+import { getPlatform } from './platform'
+import { createAppRouter } from './router'
 
-const app = createApp(App)
-const pinia = createPinia()
+document.documentElement.dataset.platform = getPlatform().mode
 
-app.use(pinia)
-app.mount('#app')
+// Pinia first: the router asks the session store whether a screen may be opened.
+createApp(App).use(createPinia()).use(createAppRouter()).mount('#app')
