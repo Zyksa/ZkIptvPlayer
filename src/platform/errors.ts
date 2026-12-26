@@ -1,7 +1,7 @@
 import { AppError, type AppErrorCode } from '@/contracts'
 
 const ANSWERED_CODES: readonly AppErrorCode[] = [
-  'invalid_url', 'unreachable', 'timeout', 'http', 'too_large', 'vlc_not_found', 'vlc_failed',
+  'invalid_url', 'unreachable', 'timeout', 'cancelled', 'http', 'too_large', 'vlc_not_found', 'vlc_failed',
 ]
 
 /** Reads `{ code, status }`, which the local server and the desktop commands both answer. */
