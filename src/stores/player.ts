@@ -72,8 +72,8 @@ export const usePlayerStore = defineStore('player', () => {
       void sendToVlc(media)
       return
     }
-    seriesProgress.record(media)
     currentMedia.value = media
+    seriesProgress.record(media)
     currentTime.value = 0
     duration.value = media.duration || 0
     isPlaying.value = true

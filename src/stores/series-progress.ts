@@ -31,7 +31,13 @@ export const useSeriesProgressStore = defineStore('seriesProgress', () => {
   function record(media: PlayableMedia) {
     if (media.type !== 'series' || media.seriesId === undefined || media.seasonNum === undefined) return
     lastEpisodes.value[media.seriesId] = { mediaId: media.id, seasonNum: media.seasonNum }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(lastEpisodes.value))
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(lastEpisodes.value))
+    } catch (e) {
+      // Full or blocked storage must never stop playback: the season is still
+      // remembered until the app closes.
+      console.warn('[seriesProgress] not saved:', e)
+    }
   }
 
   function seasonToOpen(seriesId: number, seasons: number[]): number | undefined {

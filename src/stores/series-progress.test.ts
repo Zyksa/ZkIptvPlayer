@@ -93,4 +93,27 @@ describe('playing an episode', () => {
     usePlayerStore().playMedia(episode(5, 5))
     expect(useSeriesProgressStore().seasonToOpen(7, [1, 5])).toBe(5)
   })
+
+  it('still starts in the desktop app when storage is full', () => {
+    vi.mocked(isTauri).mockReturnValue(true)
+    localStorage.setItem = () => {
+      throw new DOMException('quota', 'QuotaExceededError')
+    }
+    const player = usePlayerStore()
+
+    expect(() => player.playMedia(episode(5, 5))).not.toThrow()
+    expect(player.currentMedia?.id).toBe(episode(5, 5).id)
+    expect(useSeriesProgressStore().seasonToOpen(7, [1, 5])).toBe(5)
+  })
+
+  it('reports VLC playback as started in web mode when storage is full', async () => {
+    localStorage.setItem = () => {
+      throw new DOMException('quota', 'QuotaExceededError')
+    }
+    const player = usePlayerStore()
+
+    player.playMedia(episode(5, 5))
+
+    await vi.waitFor(() => expect(player.vlcNotice?.kind).toBe('success'))
+  })
 })
