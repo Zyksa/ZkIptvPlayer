@@ -100,7 +100,7 @@ export const usePlaybackStore = defineStore('playback', () => {
   /** false after a reload: the list the channel was chosen from is no longer known. */
   const canZap = computed(() => channelIndex.value >= 0 && siblings.value.length > 1)
 
-  let lastRequest: { key: MediaKey; at: number } | null = null
+  let lastRequest: { key: MediaKey; startAt: number | 'resume'; at: number } | null = null
   /** Bumped by whatever makes a pending `play` pointless. */
   let generation = 0
   /** Bumped when an order ends: a state read before that describes the past. */
@@ -175,13 +175,15 @@ export const usePlaybackStore = defineStore('playback', () => {
   async function play(media: SavedMedia, options: Parameters<PlaybackStore['play']>[1] = {}): Promise<void> {
     const account = activeAccount.value
     if (!account || openingKey.value === media.key) return
-    if (lastRequest?.key === media.key && Date.now() - lastRequest.at < REPEAT_LIMIT_MS) return
+    const { startAt: asked = 'resume' } = options
+    // "From the beginning" right after "Resume" is not a double click.
+    const isRepeated = lastRequest?.key === media.key && lastRequest.startAt === asked
+    if (lastRequest && isRepeated && Date.now() - lastRequest.at < REPEAT_LIMIT_MS) return
 
-    lastRequest = { key: media.key, at: Date.now() }
+    lastRequest = { key: media.key, startAt: asked, at: Date.now() }
     const mine = ++generation
     const outdated = () => mine !== generation
     const isLive = media.kind === 'live'
-    const { startAt: asked = 'resume' } = options
     const startAt = isLive ? 0 : asked === 'resume' ? history.resumePosition(media.key) : Math.max(0, asked)
     // A retry comes without the list, and must not lose it.
     siblings.value = options.siblings ?? (siblings.value.some((item) => item.id === media.id) ? siblings.value : [])

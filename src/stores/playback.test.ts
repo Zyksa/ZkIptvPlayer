@@ -57,6 +57,17 @@ describe('play', () => {
     expect(vlc.requests).toHaveLength(2)
   })
 
+  it('starts again from the beginning at once, even right after a resume', async () => {
+    const playback = page.usePlaybackStore()
+    await playback.play(media('movie', '1'))
+    vlc.advance(5)
+    await playback.syncVlc()
+    expect(playback.openingKey).toBeNull()
+    await playback.play(media('movie', '1'), { startAt: 0 })
+    await playback.play(media('movie', '1'), { startAt: 0 })
+    expect(vlc.requests).toHaveLength(2)
+  })
+
   it('ignores a second click for 2 seconds, and for as long as VLC is opening', async () => {
     const playback = page.usePlaybackStore()
     await playback.play(media('movie', '1'))

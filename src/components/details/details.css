@@ -1,0 +1,284 @@
+/*
+ * Pages of a film and of a series. Two columns as soon as there is room for them, counted in the page and
+ * not in the window: the side column and "Affichage agrandi" both take some of it.
+ */
+
+.detail {
+  container-type: inline-size;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.detail-side {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.detail-poster {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--radius-control);
+}
+
+.detail-heading {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.detail-title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--text-title);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  text-align: left;
+  unicode-bidi: plaintext;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.detail-title-wait {
+  display: block;
+  width: 70%;
+  height: 1.75rem;
+}
+
+.media-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.875rem;
+  min-height: 1.5rem;
+  color: rgb(var(--c-muted));
+  overflow-wrap: anywhere;
+}
+
+.movie {
+  display: grid;
+  grid-template: 'poster heading' 'watch watch' 'summary summary' / 6.5rem minmax(0, 1fr);
+  gap: 1.25rem 1rem;
+  align-items: start;
+}
+
+.movie > .detail-poster {
+  grid-area: poster;
+}
+
+.movie > .detail-heading {
+  grid-area: heading;
+}
+
+.movie > .detail-watch {
+  grid-area: watch;
+  max-width: 34rem;
+}
+
+.movie > .media-summary {
+  grid-area: summary;
+}
+
+/* ---- What to watch now ---- */
+
+.detail-watch {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 0.75rem;
+}
+
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Wide enough for "Reprendre S5 É5 à 12 min" on one line. */
+.detail-actions .detail-actions-main {
+  flex: 1 1 17rem;
+  padding-inline: 0.75rem;
+}
+
+.series .detail-actions .detail-actions-main {
+  flex-basis: 100%;
+}
+
+.detail-watch-text {
+  display: grid;
+  align-content: start;
+  gap: 0.375rem;
+  /* The title of the episode, then its length: known a little later than the rest. */
+  min-height: 2.875rem;
+  color: rgb(var(--c-muted));
+}
+
+.detail-watch-text .media-title {
+  color: rgb(var(--c-ink));
+}
+
+.unavailable-note {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 65ch;
+  color: rgb(var(--c-muted));
+}
+
+.unavailable-note svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.125rem;
+}
+
+/* ---- Summary ---- */
+
+.media-summary {
+  max-width: 65ch;
+}
+
+.media-summary-wait {
+  display: block;
+  padding-top: 0.25rem;
+}
+
+/* Three lines and the button below them. */
+.media-summary[data-short][aria-busy] {
+  min-height: 7.25rem;
+}
+
+.media-summary-plot {
+  overflow-wrap: anywhere;
+  text-align: left;
+  text-wrap: pretty;
+  unicode-bidi: plaintext;
+  white-space: pre-line;
+}
+
+.media-summary-cut {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.media-summary-toggle {
+  margin-left: -0.75rem;
+  padding-inline: 0.75rem;
+}
+
+.media-summary-facts {
+  display: grid;
+  gap: 0.375rem;
+  margin-block: 1.25rem 0;
+}
+
+.media-summary-facts > div {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.media-summary-facts dt {
+  color: rgb(var(--c-muted));
+}
+
+.media-summary-facts dd {
+  overflow-wrap: anywhere;
+}
+
+/* ---- Seasons ---- */
+
+.series-main {
+  min-width: 0;
+}
+
+.series-bar {
+  position: sticky;
+  z-index: var(--z-bar);
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: var(--toolbar-height);
+  background-color: rgb(var(--c-ground));
+}
+
+.series-bar .ui-tabs {
+  flex: 0 1 auto;
+}
+
+.series-episodes {
+  scroll-margin-top: var(--toolbar-height);
+  padding-top: 0.25rem;
+}
+
+/* Yellow locates: the episode the main button starts. */
+.series-episode {
+  border-radius: var(--radius-control);
+}
+
+.series-episode[data-current] {
+  background-color: rgb(var(--c-panel));
+  box-shadow: inset 3px 0 0 rgb(var(--c-mark));
+}
+
+.series-episode[data-asked] {
+  background-color: rgb(var(--c-panel));
+}
+
+@container (min-width: 40rem) {
+  .detail-grid {
+    grid-template-columns: 17.5rem minmax(0, 1fr);
+    gap: 2rem;
+  }
+
+  .movie {
+    grid-template: 'poster heading' 'poster watch' 'poster summary' 1fr / 17.5rem minmax(0, 1fr);
+    column-gap: 2rem;
+  }
+
+  .detail-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .detail-title {
+    font-size: var(--text-display);
+  }
+
+  /*
+   * Series: the title, the button and the two side buttons stay on screen however long the season is.
+   * The poster gives way first when the window is low.
+   */
+  .series .detail-side {
+    position: sticky;
+    top: 1.25rem;
+    align-self: start;
+  }
+
+  .series .detail-poster {
+    height: clamp(6rem, calc(100dvh - var(--inset-top) - var(--inset-bottom) - 27rem), 22.5rem);
+  }
+
+  .series .detail-title {
+    font-size: 1.5rem;
+  }
+}
+
+@container (min-width: 60rem) {
+  .detail-grid {
+    grid-template-columns: 19rem minmax(0, 1fr);
+    gap: 2.5rem;
+  }
+
+  .movie {
+    grid-template-columns: 21rem minmax(0, 1fr);
+    column-gap: 2.5rem;
+  }
+}

@@ -150,6 +150,21 @@ describe('Play button', () => {
     expect(play).toHaveBeenCalledWith(saved, {})
   })
 
+  it('goes on after an episode seen to the end, and starts a finished series again', async () => {
+    const next = { ...episode, id: '32', number: 4 }
+    let episodes = [episode, next]
+    useCatalogStore().seriesDetail = vi.fn(async () => ({ seasons: [{ number: 1, episodes }] }))
+    useHistoryStore().recordStart(saved)
+    useHistoryStore().recordProgress(saved, 2_690, 2_700)
+    await show(() => h(PosterCard, { item: series, to: '/series/7' }))
+    const main = () => document.querySelector<HTMLElement>('main button[aria-label^="Lire"], main button[aria-label^="Reprendre"]')!
+    await click(main())
+    expect(play).toHaveBeenLastCalledWith(episodeToSavedMedia(series, next), {})
+    episodes = [episode]
+    await click(main())
+    expect(play).toHaveBeenLastCalledWith(saved, { startAt: 0 })
+  })
+
   it('drops the answer for a series once something else was started', async () => {
     let answer = (_detail: SeriesDetail) => {}
     useCatalogStore().seriesDetail = vi.fn(() => new Promise<SeriesDetail>((resolve) => { answer = resolve }))

@@ -1,0 +1,267 @@
+/* Home page and "Ma liste". */
+
+.home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+}
+
+.home-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+}
+
+.home-counts {
+  display: flex;
+  flex-wrap: wrap;
+  margin-inline: -0.625rem;
+}
+
+.home-count {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.5rem;
+  padding-inline: 0.625rem;
+  border-radius: var(--radius-control);
+  color: rgb(var(--c-muted));
+  font-variant-numeric: tabular-nums;
+}
+
+.home-count strong {
+  color: rgb(var(--c-ink));
+}
+
+@media (hover: hover) {
+  .home-count:hover {
+    background-color: rgb(var(--c-raised));
+    color: rgb(var(--c-ink));
+  }
+}
+
+/* No arrows: the last card is cut off, which says enough to a thumb, and the titles stay on one line. */
+@media (max-width: 639px) {
+  /* Under the title from the start: the numbers come later, and would push it there. */
+  .home-counts {
+    flex-basis: 100%;
+  }
+
+  .home .media-rail-title {
+    font-size: var(--text-lead);
+  }
+
+  .home .media-rail-arrows {
+    display: none;
+  }
+}
+
+/* As high as the row of cards that takes its place. */
+.home-skeletons {
+  display: flex;
+  gap: 0.875rem;
+  overflow: hidden;
+  height: 15.59375rem;
+}
+
+.home-skeletons > * {
+  flex: none;
+  width: 8.5rem;
+}
+
+.home-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  color: rgb(var(--c-muted));
+  font-size: var(--text-caption);
+}
+
+.home-foot a {
+  border-radius: var(--radius-control);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.home-foot a:hover {
+  color: rgb(var(--c-ink));
+}
+
+/* ---- Ma liste ---- */
+
+.my-list-nav {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+}
+
+.my-list-nav .ui-item {
+  width: auto;
+  padding-inline: 0.875rem;
+}
+
+@media (max-width: 639px) {
+  .my-list-nav .ui-item {
+    padding-inline: 0.625rem;
+  }
+}
+
+.my-list-nav .ui-item[aria-current='true'] {
+  box-shadow: inset 0 -3px 0 rgb(var(--c-mark));
+}
+
+.my-list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  min-height: 2.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.my-list-title {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.my-list-title h1 {
+  overflow-wrap: anywhere;
+  text-align: left;
+  unicode-bidi: plaintext;
+}
+
+.my-list-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.my-list-count {
+  color: rgb(var(--c-muted));
+}
+
+/* The name first, the reason under it on as many lines as it takes. */
+.media-row-gone {
+  color: rgb(var(--c-muted));
+  font-size: var(--text-caption);
+  line-height: 1.25;
+}
+
+.media-row-gone-title {
+  color: rgb(var(--c-muted));
+}
+
+/* Every kind in one list: the titles line up, with a logo, a poster or a number beside them. */
+.saved-row .media-row-poster {
+  margin-inline: 0.625rem;
+}
+
+.saved-row .channel-row-number {
+  display: none;
+}
+
+/*
+ * One more button than in the other lists. On a phone the title needs the room: the favourite of a film is
+ * on its page, the folders of a channel are in the TV list.
+ */
+@container (max-width: 30rem) {
+  .media-row[data-extra='poster'] .media-actions > :nth-child(1),
+  .media-row[data-extra='channel'] .media-actions > :nth-child(2) {
+    display: none;
+  }
+
+  .saved-row .media-row-notes {
+    overflow: hidden;
+  }
+
+  .media-row-gone-lead {
+    display: none;
+  }
+}
+
+/* ---- History: when, then what ---- */
+
+.history-row {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  align-items: center;
+}
+
+.history-row-date {
+  color: rgb(var(--c-muted));
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.history-row[data-narrow] {
+  grid-template: 1.25rem 4rem / minmax(0, 1fr);
+}
+
+.history-row[data-narrow] .history-row-date {
+  padding-left: 0.5rem;
+}
+
+/* ---- Folders of the user ---- */
+
+.folder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  gap: 1rem 0.875rem;
+}
+
+.folder-card {
+  position: relative;
+}
+
+.folder-card-covers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  overflow: hidden;
+  aspect-ratio: 2 / 1;
+  border-radius: var(--radius-control);
+  background-color: rgb(var(--c-panel));
+}
+
+.folder-card-covers > span {
+  min-height: 0;
+}
+
+.folder-card-covers svg {
+  grid-column: 2;
+  place-self: center;
+  width: 2rem;
+  height: 2rem;
+  color: rgb(var(--c-faint));
+}
+
+.folder-card-text {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 3rem;
+}
+
+.folder-card-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.folder-card-count {
+  color: rgb(var(--c-muted));
+  font-size: var(--text-caption);
+  line-height: 1.4;
+}
+
+.folder-card-text .ui-menu {
+  position: relative;
+  z-index: 1;
+}
+
+@media (hover: hover) {
+  .folder-card:hover .folder-card-covers {
+    background-color: rgb(var(--c-raised));
+  }
+}
