@@ -22,6 +22,8 @@ export interface CatalogItem {
   kind: SectionKind
   title: string
   categoryId: string
+  /** Autres dossiers du même contenu, sans `categoryId`. Absent dans le cas courant. */
+  otherCategoryIds?: string[]
   poster?: string
   /** Secondes Unix. */
   addedAt?: number
