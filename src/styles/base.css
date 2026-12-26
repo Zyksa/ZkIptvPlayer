@@ -1,0 +1,54 @@
+html {
+  background-color: rgb(var(--c-ground));
+  scrollbar-color: rgb(var(--c-lift)) transparent;
+}
+
+body {
+  background-color: rgb(var(--c-ground));
+  color: rgb(var(--c-ink));
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+/* Text can be copied everywhere, except on controls. */
+button,
+[role='tab'],
+[data-tauri-drag-region] {
+  user-select: none;
+}
+
+::selection {
+  background-color: rgb(var(--c-mark));
+  color: rgb(var(--c-on-light));
+}
+
+/* One focus ring for the whole application. The gap keeps it visible on yellow. */
+:focus-visible {
+  outline: 3px solid rgb(var(--c-mark));
+  outline-offset: 2px;
+}
+
+/* Receives focus from a script only: showing a ring there would point at nothing useful. */
+main:focus-visible,
+[role='dialog']:focus-visible,
+[role='alertdialog']:focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

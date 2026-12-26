@@ -1,0 +1,271 @@
+/* ---- Dialog ---- */
+
+.ui-dialog-layer {
+  position: fixed;
+  z-index: var(--z-dialog);
+  inset: var(--inset-top) 0 0;
+  display: flex;
+  overflow-y: auto;
+  padding: 1rem;
+  background-color: rgb(12 12 12 / 0.76);
+  overscroll-behavior: contain;
+}
+
+.ui-dialog {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 34rem;
+  max-height: 100%;
+  margin: auto;
+  border: 1px solid rgb(var(--c-line));
+  border-radius: var(--radius-panel);
+  background-color: rgb(var(--c-panel));
+  box-shadow: 0 1rem 3rem rgb(0 0 0 / 0.5);
+}
+
+.ui-dialog[data-size='sm'] {
+  max-width: 27rem;
+}
+
+.ui-dialog[data-size='lg'] {
+  max-width: 48rem;
+}
+
+.ui-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.25rem 1.25rem 0 1.5rem;
+}
+
+.ui-dialog-title {
+  flex: 1;
+  min-width: 0;
+  padding-block: 0.25rem;
+  font-size: var(--text-title);
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.ui-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.5rem 1.5rem 1.5rem;
+}
+
+.ui-dialog-body:focus-visible {
+  outline-offset: -3px;
+}
+
+.ui-dialog-description {
+  color: rgb(var(--c-muted));
+}
+
+.ui-dialog-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid rgb(var(--c-line));
+}
+
+@media (max-width: 479px) {
+  .ui-dialog-footer > .ui-button {
+    flex: 1 1 100%;
+  }
+}
+
+/* At 200 % zoom the body would be a slit between header and footer: scroll the whole dialog. */
+@media (max-height: 30rem) {
+  .ui-dialog {
+    max-height: none;
+  }
+}
+
+.ui-overlay-active {
+  transition: opacity var(--time-base) var(--ease-settle);
+}
+
+.ui-overlay-active .ui-dialog {
+  transition: transform var(--time-base) var(--ease-settle);
+}
+
+/* No clicks while it fades out: a double click would run the action twice. */
+.ui-overlay-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ui-overlay-hidden .ui-dialog {
+  transform: translateY(0.5rem);
+}
+
+/* ---- Menu ---- */
+
+.ui-menu {
+  display: inline-block;
+  max-width: 100%;
+}
+
+.ui-menu-popup {
+  position: fixed;
+  z-index: var(--z-toast);
+  inset: auto;
+  width: max-content;
+  min-width: 14rem;
+  max-width: min(22rem, calc(100vw - 1rem));
+  margin: 0;
+  padding: 0.375rem;
+  overflow-y: auto;
+  border: 1px solid rgb(var(--c-lift));
+  border-radius: var(--radius-panel);
+  background-color: rgb(var(--c-raised));
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.45);
+  color: rgb(var(--c-ink));
+  overscroll-behavior: contain;
+}
+
+.ui-menu-header {
+  margin-bottom: 0.375rem;
+  padding: 0.5rem 0.75rem 0.75rem;
+  border-bottom: 1px solid rgb(var(--c-lift));
+}
+
+.ui-menu-group + .ui-menu-group,
+.ui-menu-group[data-separated] {
+  margin-top: 0.375rem;
+  padding-top: 0.375rem;
+  border-top: 1px solid rgb(var(--c-lift));
+}
+
+.ui-menu-group-label {
+  padding: 0.25rem 0.75rem;
+  color: rgb(var(--c-muted));
+  font-size: var(--text-caption);
+}
+
+.ui-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-control);
+  line-height: 1.3;
+  text-align: left;
+}
+
+.ui-menu-item svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: rgb(var(--c-muted));
+}
+
+.ui-menu-item .ui-menu-check {
+  color: rgb(var(--c-mark));
+}
+
+.ui-menu-check[data-off] {
+  visibility: hidden;
+}
+
+.ui-menu-item-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.ui-menu-item-hint {
+  display: block;
+  color: rgb(var(--c-muted));
+  font-size: var(--text-caption);
+}
+
+.ui-menu-item[data-danger],
+.ui-menu-item[data-danger] svg {
+  color: rgb(var(--c-danger));
+}
+
+/* The highlighted row is the focused one: hovering moves the focus. */
+.ui-menu-item:focus {
+  background-color: rgb(var(--c-lift));
+}
+
+.ui-menu-item:focus-visible {
+  outline-offset: -3px;
+}
+
+.ui-menu-item[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* ---- Notifications: a subtitle at the bottom of the picture ---- */
+
+.ui-toasts {
+  position: fixed;
+  z-index: var(--z-toast);
+  right: 0;
+  bottom: calc(var(--inset-bottom) + 1.25rem);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline: 1rem;
+  pointer-events: none;
+}
+
+/* The bottom of a dialog holds its buttons: the subtitle moves to the top. */
+body:has(> .ui-dialog-layer) .ui-toasts {
+  top: calc(var(--inset-top) + 0.75rem);
+  bottom: auto;
+}
+
+.ui-toast-region {
+  display: contents;
+}
+
+.ui-toast {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: min(36rem, 100%);
+  min-height: 3rem;
+  padding: 0.25rem 0.375rem 0.25rem 1.125rem;
+  border-radius: var(--radius-control);
+  background-color: rgb(var(--c-well));
+  box-shadow: 0 0 0 1px rgb(var(--c-line)), 0 0.5rem 1.5rem rgb(0 0 0 / 0.45);
+  color: rgb(var(--c-mark));
+  font-size: var(--text-lead);
+  line-height: 1.35;
+  pointer-events: auto;
+}
+
+.ui-toast[data-tone='error'] {
+  color: rgb(var(--c-danger));
+}
+
+.ui-toast-message {
+  flex: 1;
+  min-width: 0;
+  padding-block: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.ui-toast-active {
+  transition:
+    opacity var(--time-base) var(--ease-settle),
+    transform var(--time-base) var(--ease-settle);
+}
+
+.ui-toast-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(0.5rem);
+}

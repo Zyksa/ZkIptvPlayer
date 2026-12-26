@@ -1,0 +1,15 @@
+/*
+ * Atkinson Hyperlegible Next, Braille Institute of America, SIL Open Font
+ * License 1.1. The licence must ship with the font: public/licenses/.
+ * Source: github.com/google/fonts, ofl/atkinsonhyperlegiblenext.
+ * Reduced to weights 400-700 and Latin Extended: 26 KB. The original zero is
+ * slashed, which reads as computer code in "100 min": it became an option
+ * (`font-variant-numeric: slashed-zero`), and the default zero is plain.
+ */
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./fonts/atkinson-hyperlegible-next.woff2') format('woff2');
+}

@@ -1,0 +1,14 @@
+/*
+ * Entry point of the new interface: import this file, not the ones beside it.
+ * The components sit between Tailwind's base and its utilities, so a utility
+ * class set by a screen (`w-full`, `mt-4`) wins over the component's own rule.
+ */
+@import 'tailwindcss/base.css';
+@import './tokens.css';
+@import './fonts.css';
+@import './base.css';
+@import './controls.css';
+@import './overlays.css';
+@import './feedback.css';
+@import 'tailwindcss/components.css';
+@import 'tailwindcss/utilities.css';

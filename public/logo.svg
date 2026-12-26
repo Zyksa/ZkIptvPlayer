@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>ZkPlayer</title>
+  <rect width="32" height="32" rx="4" fill="#181818"/>
+  <path fill="#6E6E6A" d="M18 22h9v4h-9z"/>
+  <path fill="#FFE27A" d="M5 6h16v4.4L11.6 22H18v4H5v-4.4L14.6 10H5z"/>
+</svg>

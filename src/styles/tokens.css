@@ -1,0 +1,103 @@
+/*
+ * ZkPlayer design tokens.
+ *
+ * Three ideas hold the interface together:
+ *   1. Walls: strictly neutral greys, a little lighter than black. A tinted or
+ *      pure black background makes loud posters look louder.
+ *   2. White acts: the main action of a screen is a white button.
+ *   3. Yellow locates: the pale yellow of film subtitles, readable over any
+ *      picture. Current page, selected folder, playback progress, keyboard
+ *      focus, and what the application just did. Never decoration.
+ *
+ * Colours are "R G B" so Tailwind can add an alpha channel.
+ *
+ * Measured contrast (WCAG 2), text on each surface:
+ *
+ *             well     ground   panel    raised   lift
+ *             #181818  #242424  #2E2E2E  #3A3A3A  #474747
+ *   ink       16.13    14.10    12.34    10.34     8.44
+ *   muted     10.60     9.26     8.10     6.79     5.55
+ *   faint      7.72     6.75     5.90     4.95     4.04  <- never on lift
+ *   mark      13.88    12.13    10.61     8.89     7.26
+ *   danger     9.50     8.31     7.27     6.09     4.97
+ *   warn      10.75     9.40     8.22     6.89     5.63
+ *   ok        11.10     9.70     8.49     7.11     5.81
+ *   edge       5.99     5.24     4.58     3.84     3.14  (borders, 3 needed)
+ *
+ *   on-light on mark 13.88, on-light on ink 16.13, white on danger-fill 5.98
+ */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces, from the deepest to the closest */
+  --c-well: 24 24 24; /* fields, side column, title bar */
+  --c-ground: 36 36 36; /* page */
+  --c-panel: 46 46 46; /* dialogs, banners */
+  --c-raised: 58 58 58; /* buttons, menus, badges */
+  --c-lift: 71 71 71; /* hover on a raised surface */
+
+  /* Text */
+  --c-ink: 245 244 240;
+  --c-muted: 201 200 195;
+  --c-faint: 172 171 166;
+  --c-on-light: 24 24 24; /* text on ink or mark */
+
+  /* Lines */
+  --c-line: 64 64 64; /* separators only, carries no information */
+  --c-edge: 151 150 145; /* border of a field or an unchecked box */
+
+  /* Meaning */
+  --c-mark: 255 226 122; /* #FFE27A, "you are here" */
+  --c-danger: 255 167 153;
+  --c-danger-fill: 184 50 31;
+  --c-warn: 255 188 120;
+  --c-ok: 160 218 173;
+
+  /* Type, in rem so data-scale enlarges everything together */
+  --font-ui: 'Atkinson Hyperlegible Next', 'Segoe UI', system-ui, -apple-system, 'Noto Sans', sans-serif;
+  --text-caption: 0.8125rem; /* 13 px: metadata, badges */
+  --text-body: 0.9375rem; /* 15 px: default */
+  --text-lead: 1.0625rem; /* 17 px: item titles, introductions */
+  --text-title: 1.3125rem; /* 21 px: sections, dialogs */
+  --text-display: 1.875rem; /* 30 px: page titles */
+
+  /* Shape: subtitle boxes have firm corners */
+  --radius-control: 0.25rem; /* 4 px: buttons, fields, posters, badges */
+  --radius-panel: 0.5rem; /* 8 px: dialogs, menus, notifications */
+
+  /* Motion: answers a gesture, never plays by itself */
+  --time-fast: 120ms; /* colour, state */
+  --time-base: 180ms; /* opening, closing */
+  --ease-settle: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Frame, for the shell */
+  --titlebar-height: 36px;
+  --topbar-height: 3.5rem;
+  --toolbar-height: 3rem;
+  --tabbar-height: 3.75rem;
+  --sidebar-width: 14.5rem;
+  --rail-width: 4.5rem;
+
+  /*
+   * Space the shell keeps for itself. Dialogs, menus and notifications stay
+   * inside. The top one is the desktop title bar; the shell raises the bottom
+   * one when it shows the tab bar or the playback bar.
+   */
+  --inset-top: 0px;
+  --inset-bottom: 0px;
+
+  /* Layers */
+  --z-bar: 10;
+  --z-dialog: 100;
+  --z-toast: 300;
+  --z-titlebar: 400;
+}
+
+:root[data-platform='desktop'] {
+  --inset-top: var(--titlebar-height);
+}
+
+/* "Affichage agrandi" */
+:root[data-scale='large'] {
+  font-size: 125%;
+}

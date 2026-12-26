@@ -12,8 +12,6 @@ import { startTestApp } from './harness.mjs'
 type TestApp = Awaited<ReturnType<typeof startTestApp>>
 
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]'])
-// index.html still loads its font from Google. Remove this once fonts are bundled.
-const TOLERATED = new Set(['fonts.googleapis.com', 'fonts.gstatic.com'])
 
 export const test = base.extend<{ loopbackOnly: void }, { app: TestApp }>({
   app: [async ({}, use) => {
@@ -29,7 +27,7 @@ export const test = base.extend<{ loopbackOnly: void }, { app: TestApp }>({
     const blocked: string[] = []
     await context.route((url) => !LOOPBACK.has(url.hostname), (route) => {
       const { hostname } = new URL(route.request().url())
-      if (!TOLERATED.has(hostname)) blocked.push(hostname)
+      blocked.push(hostname)
       return route.abort()
     })
     app.vlc.setMode('ok')

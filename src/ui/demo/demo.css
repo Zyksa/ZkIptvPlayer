@@ -1,0 +1,192 @@
+/* Layout of the gallery itself. Nothing here belongs to the application. */
+.demo-titlebar {
+  position: fixed;
+  z-index: var(--z-titlebar);
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  height: var(--titlebar-height);
+  padding-left: 0.75rem;
+  background-color: rgb(var(--c-well));
+  font-size: 13px;
+}
+
+.demo-titlebar button {
+  width: 46px;
+  height: 100%;
+}
+
+.demo-titlebar button:focus-visible {
+  outline-offset: -3px;
+}
+
+.demo-page {
+  padding-top: var(--inset-top);
+}
+
+.demo-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  max-width: 75rem;
+  margin-inline: auto;
+  padding: 2.5rem 1rem 1rem;
+}
+
+.demo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.demo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.demo-frame {
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  box-shadow: 0 0 0 1px rgb(var(--c-line));
+}
+
+/* ---- Sample screen ---- */
+.demo-screen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.demo-side,
+.demo-folders {
+  display: none;
+}
+
+.demo-side {
+  background-color: rgb(var(--c-well));
+}
+
+.demo-tabbar {
+  display: flex;
+  background-color: rgb(var(--c-well));
+}
+
+.demo-tabbar .ui-item {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.125rem;
+  height: var(--tabbar-height);
+  padding-inline: 0.25rem;
+  border-radius: 0;
+  font-size: var(--text-caption);
+}
+
+.demo-tabbar .ui-item:focus-visible {
+  outline-offset: -3px;
+}
+
+.demo-posters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem 0.75rem;
+}
+
+.demo-poster {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  aspect-ratio: 2 / 3;
+  align-content: end;
+  padding: 0.625rem;
+  border-radius: var(--radius-control);
+  color: #fff;
+}
+
+.demo-poster b {
+  font-size: 0.75rem;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+.demo-poster .ui-progress {
+  position: absolute;
+  inset: auto 0 0;
+}
+
+.demo-poster .ui-badge {
+  position: absolute;
+  top: 0.375rem;
+  left: 0.375rem;
+}
+
+.demo-poster .ui-icon-button {
+  position: absolute;
+  top: 0.375rem;
+  right: 0.375rem;
+}
+
+@media (min-width: 640px) {
+  .demo-screen {
+    grid-template-columns: var(--rail-width) minmax(0, 1fr);
+  }
+
+  .demo-tabbar {
+    display: none;
+  }
+
+  .demo-side {
+    display: grid;
+    align-content: start;
+    gap: 0.25rem;
+    padding: 0.75rem;
+  }
+
+  .demo-side .ui-item-count {
+    display: none;
+  }
+
+  .demo-side .ui-item-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+
+  .demo-side .ui-item {
+    justify-content: center;
+  }
+
+  .demo-posters {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .demo-screen {
+    grid-template-columns: var(--sidebar-width) 14rem minmax(0, 1fr);
+  }
+
+  .demo-side .ui-item-count {
+    display: block;
+  }
+
+  .demo-side .ui-item-label {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+
+  .demo-folders {
+    display: grid;
+    align-content: start;
+    gap: 0.125rem;
+    padding: 0.75rem 0 0.75rem 0.75rem;
+  }
+
+  .demo-folder-select {
+    display: none;
+  }
+}

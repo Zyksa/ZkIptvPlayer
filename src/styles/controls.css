@@ -1,0 +1,553 @@
+/* ---- Buttons ---- */
+
+.ui-button,
+.ui-icon-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-control);
+  transition:
+    background-color var(--time-fast) var(--ease-settle),
+    color var(--time-fast) var(--ease-settle);
+}
+
+.ui-button {
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  max-width: 100%;
+  padding: 0.5rem 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.ui-button[data-size='lg'] {
+  min-height: 3rem;
+  padding-inline: 1.5rem;
+  font-size: var(--text-lead);
+}
+
+.ui-button svg,
+.ui-icon-button svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.ui-button[data-variant='primary'] {
+  background-color: rgb(var(--c-ink));
+  color: rgb(var(--c-on-light));
+}
+
+.ui-button[data-variant='secondary'] {
+  background-color: rgb(var(--c-raised));
+  color: rgb(var(--c-ink));
+}
+
+.ui-button[data-variant='quiet'],
+.ui-icon-button[data-variant='quiet'] {
+  color: rgb(var(--c-muted));
+}
+
+.ui-button[data-variant='danger'] {
+  background-color: rgb(var(--c-danger-fill));
+  color: #fff;
+}
+
+.ui-icon-button {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.ui-icon-button[data-size='lg'] {
+  width: 3rem;
+  height: 3rem;
+}
+
+.ui-icon-button[data-size='lg'] svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.ui-icon-button[data-variant='solid'] {
+  background-color: rgb(var(--c-raised));
+  color: rgb(var(--c-ink));
+}
+
+/* Over a picture: almost opaque, so the icon stays readable without any blur. */
+.ui-icon-button[data-variant='overlay'] {
+  background-color: rgb(var(--c-well) / 0.92);
+  color: rgb(var(--c-ink));
+}
+
+.ui-icon-button[aria-pressed='true'] {
+  color: rgb(var(--c-mark));
+}
+
+@media (hover: hover) {
+  .ui-button[data-variant='primary']:hover {
+    background-color: #fff;
+  }
+
+  .ui-button[data-variant='danger']:hover {
+    background-color: rgb(156 40 24);
+  }
+
+  .ui-button[data-variant='secondary']:hover,
+  .ui-button[data-variant='quiet']:hover,
+  .ui-icon-button:hover {
+    background-color: rgb(var(--c-lift));
+    color: rgb(var(--c-ink));
+  }
+
+  .ui-icon-button[aria-pressed='true']:hover {
+    color: rgb(var(--c-mark));
+  }
+}
+
+.ui-button[data-variant='primary']:active {
+  background-color: rgb(var(--c-muted));
+}
+
+.ui-button[data-variant='secondary']:active,
+.ui-button[data-variant='quiet']:active,
+.ui-icon-button:active {
+  background-color: rgb(var(--c-well));
+}
+
+.ui-button:is(:disabled, [aria-disabled='true']),
+.ui-icon-button:is(:disabled, [aria-disabled='true']) {
+  cursor: not-allowed;
+}
+
+.ui-button:disabled,
+.ui-button[data-variant]:disabled:hover {
+  background-color: rgb(var(--c-panel));
+  color: rgb(var(--c-faint));
+}
+
+.ui-icon-button:disabled,
+.ui-icon-button[data-variant]:disabled:hover {
+  background-color: transparent;
+  color: rgb(var(--c-faint));
+  opacity: 0.55;
+}
+
+.ui-button[aria-busy='true'] {
+  cursor: progress;
+}
+
+/* Shown only while a request is running. */
+.ui-spinner {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: ui-spin 800ms linear infinite;
+}
+
+@keyframes ui-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---- Fields ---- */
+
+.ui-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.ui-field-label {
+  font-weight: 600;
+}
+
+.ui-field-optional {
+  color: rgb(var(--c-faint));
+  font-weight: 400;
+}
+
+.ui-field-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  border: 1px solid rgb(var(--c-edge));
+  border-radius: var(--radius-control);
+  background-color: rgb(var(--c-well));
+  color: rgb(var(--c-ink));
+  transition: border-color var(--time-fast) var(--ease-settle);
+}
+
+.ui-field-box:focus-within:has(.ui-field-control:focus-visible) {
+  outline: 3px solid rgb(var(--c-mark));
+  outline-offset: 2px;
+}
+
+.ui-field-box[data-invalid] {
+  border-color: rgb(var(--c-danger));
+  box-shadow: inset 0 0 0 1px rgb(var(--c-danger));
+}
+
+.ui-field-control {
+  flex: 1;
+  align-self: stretch;
+  width: 100%;
+  min-width: 0;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: inherit;
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.ui-field-control:focus-visible {
+  outline: none;
+}
+
+/* Logins and passwords are copied by eye: 0 must not pass for O. */
+input.ui-field-control:not([type='search']),
+textarea.ui-field-control {
+  font-variant-numeric: slashed-zero;
+}
+
+.ui-field-control::placeholder {
+  color: rgb(var(--c-faint));
+  opacity: 1;
+}
+
+.ui-field-control::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* Chromium repaints saved credentials in pale blue, which is unreadable here. */
+.ui-field-control:autofill {
+  -webkit-text-fill-color: rgb(var(--c-ink));
+  box-shadow: inset 0 0 0 100px rgb(var(--c-well));
+  caret-color: rgb(var(--c-ink));
+}
+
+textarea.ui-field-control {
+  min-height: 5.5rem;
+  resize: vertical;
+  overflow-wrap: anywhere;
+}
+
+.ui-field-leading {
+  display: flex;
+  flex: none;
+  margin-left: 0.75rem;
+  color: rgb(var(--c-faint));
+}
+
+.ui-field-leading svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.ui-field-trailing {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding-right: 0.125rem;
+}
+
+.ui-field-trailing .ui-button {
+  padding-inline: 0.75rem;
+}
+
+.ui-field-box:has(.ui-field-control:disabled) {
+  border-color: rgb(var(--c-line));
+  background-color: rgb(var(--c-panel));
+  color: rgb(var(--c-faint));
+}
+
+.ui-field-control:disabled,
+.ui-select-control:disabled {
+  cursor: not-allowed;
+}
+
+.ui-field-help {
+  color: rgb(var(--c-muted));
+}
+
+.ui-field-error {
+  display: flex;
+  gap: 0.375rem;
+  color: rgb(var(--c-danger));
+  font-weight: 600;
+}
+
+.ui-field-error svg {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-top: 0.125rem;
+}
+
+/* ---- Select ---- */
+
+.ui-select-control {
+  appearance: none;
+  padding-right: 2.5rem;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.ui-select-control option {
+  background-color: rgb(var(--c-raised));
+  color: rgb(var(--c-ink));
+}
+
+.ui-select-arrow {
+  position: absolute;
+  right: 0.75rem;
+  width: 1.125rem;
+  height: 1.125rem;
+  color: rgb(var(--c-muted));
+  pointer-events: none;
+}
+
+/* ---- Checkbox and switch: the whole row is the target ---- */
+
+.ui-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-height: 2.5rem;
+  padding-block: 0.5rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.ui-choice:has(:disabled) {
+  color: rgb(var(--c-faint));
+  cursor: not-allowed;
+}
+
+.ui-choice-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.ui-choice-label {
+  display: block;
+}
+
+.ui-choice-help {
+  display: block;
+  color: rgb(var(--c-muted));
+  font-size: var(--text-body);
+}
+
+.ui-checkbox-control {
+  display: grid;
+  flex: none;
+  place-content: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border: 1px solid rgb(var(--c-edge));
+  border-radius: var(--radius-control);
+  background-color: rgb(var(--c-well));
+  appearance: none;
+  cursor: inherit;
+  transition: background-color var(--time-fast) var(--ease-settle);
+}
+
+.ui-checkbox-control::before {
+  width: 0.875rem;
+  height: 0.875rem;
+  background-color: rgb(var(--c-on-light));
+  clip-path: polygon(12% 46%, 0 60%, 38% 96%, 100% 18%, 86% 5%, 36% 69%);
+  content: '';
+  transform: scale(0);
+  transition: transform var(--time-fast) var(--ease-settle);
+}
+
+.ui-checkbox-control:checked {
+  border-color: rgb(var(--c-mark));
+  background-color: rgb(var(--c-mark));
+}
+
+.ui-checkbox-control:checked::before {
+  transform: scale(1);
+}
+
+.ui-switch-control {
+  position: relative;
+  flex: none;
+  width: 2.75rem;
+  height: 1.5rem;
+  border: 1px solid rgb(var(--c-edge));
+  border-radius: var(--radius-control);
+  background-color: rgb(var(--c-well));
+  appearance: none;
+  cursor: inherit;
+  transition: background-color var(--time-fast) var(--ease-settle);
+}
+
+.ui-switch-control::before {
+  position: absolute;
+  top: 0.1875rem;
+  left: 0.1875rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 0.125rem;
+  background-color: rgb(var(--c-muted));
+  content: '';
+  transition:
+    transform var(--time-fast) var(--ease-settle),
+    background-color var(--time-fast) var(--ease-settle);
+}
+
+.ui-switch-control:checked {
+  border-color: rgb(var(--c-mark));
+  background-color: rgb(var(--c-mark));
+}
+
+.ui-switch-control:checked::before {
+  background-color: rgb(var(--c-on-light));
+  transform: translateX(1.25rem);
+}
+
+.ui-checkbox-control:disabled,
+.ui-switch-control:disabled {
+  opacity: 0.55;
+}
+
+@media (forced-colors: active) {
+  .ui-checkbox-control:checked::before,
+  .ui-switch-control::before {
+    background-color: CanvasText;
+    forced-color-adjust: none;
+  }
+}
+
+/* ---- Tabs and selectable rows ----
+ * Solid yellow box: the page you are on, so only one per screen.
+ * Yellow text and bar on grey: what you picked inside that page. */
+
+.ui-tabs {
+  min-width: 0; /* scrolls on its own instead of widening the page */
+}
+
+.ui-tablist {
+  display: flex;
+  gap: 0.25rem;
+  margin: -0.375rem;
+  padding: 0.375rem; /* room for the focus ring inside the scrolling box */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ui-tab,
+.ui-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.5rem;
+  border-radius: var(--radius-control);
+  color: rgb(var(--c-muted));
+  font-weight: 600;
+  transition:
+    background-color var(--time-fast) var(--ease-settle),
+    color var(--time-fast) var(--ease-settle);
+}
+
+.ui-tab {
+  flex: none;
+  gap: 0.5rem;
+  padding: 0.375rem 0.875rem;
+  white-space: nowrap;
+}
+
+/* A row of a list you pick from. On a link or a button, with
+ * aria-current="page" for the main navigation, aria-current="true" for a folder. */
+.ui-item {
+  width: 100%;
+  padding: 0.375rem 0.75rem;
+  text-align: left;
+}
+
+.ui-item > svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.ui-item-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-tab-count,
+.ui-item-count {
+  color: rgb(var(--c-faint));
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+
+@media (hover: hover) {
+  .ui-tab:hover,
+  .ui-item:hover {
+    background-color: rgb(var(--c-raised));
+    color: rgb(var(--c-ink));
+  }
+}
+
+.ui-item[aria-current='page'] {
+  background-color: rgb(var(--c-mark));
+  color: rgb(var(--c-on-light));
+}
+
+.ui-tab[aria-selected='true'],
+.ui-item[aria-current='true'] {
+  background-color: rgb(var(--c-raised));
+  color: rgb(var(--c-mark));
+}
+
+.ui-tab[aria-selected='true'] {
+  box-shadow: inset 0 -3px 0 rgb(var(--c-mark));
+}
+
+.ui-item[aria-current='true'] {
+  box-shadow: inset 3px 0 0 rgb(var(--c-mark));
+}
+
+.ui-tab[aria-selected='true'] .ui-tab-count,
+.ui-item:is([aria-current='page'], [aria-current='true']) .ui-item-count {
+  color: inherit;
+}
+
+.ui-tab:disabled {
+  color: rgb(var(--c-faint));
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.ui-skip-link {
+  position: fixed;
+  z-index: var(--z-titlebar);
+  top: calc(var(--inset-top) + 0.5rem);
+  left: 0.5rem;
+  padding: 0.625rem 1rem;
+  border-radius: var(--radius-control);
+  background-color: rgb(var(--c-mark));
+  color: rgb(var(--c-on-light));
+  font-weight: 600;
+}
+
+.ui-skip-link:not(:focus) {
+  transform: translateY(-300%);
+}
