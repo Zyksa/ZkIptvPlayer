@@ -88,7 +88,7 @@ export async function startTestApp({ dist = 'dist', port, providerPort, vlcMode 
   }
   const appPort = await choosePort(port)
   const { provider, vlc } = await startFixtures({ providerPort, vlcMode })
-  const server = startServer({ port: appPort, open: false, vlc, distDir })
+  const server = startServer({ port: appPort, open: false, vlc, distDir, checkUpdates: false })
   await once(server, 'listening')
   return {
     url: `http://localhost:${appPort}`,
