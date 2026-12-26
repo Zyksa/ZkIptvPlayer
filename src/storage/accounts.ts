@@ -80,6 +80,13 @@ export function secretsOf(account: Account): string[] {
   return [decode(url.password), ...params.map(([, value]) => value)].filter(Boolean)
 }
 
+/** Server and login: not secret for their owner, but not to be found in a file that may be shared. */
+export function identifiersOf(account: Account): string[] {
+  const { hostname } = new URL(account.kind === 'xtream' ? account.server : account.origin)
+  const username = providerOf(account)?.username
+  return username ? [hostname, username] : [hostname]
+}
+
 export function withoutSecrets(account: StoredAccount): StoredAccount {
   if (account.kind === 'xtream') {
     const { password: _password, ...rest } = account

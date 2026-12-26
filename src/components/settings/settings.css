@@ -1,0 +1,172 @@
+/* Sections on the right, their names on the left. Under 800px the names become a bar that stays at the top. */
+.settings {
+  --settings-bar: 3.25rem;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 2.5rem;
+  max-width: 64rem;
+}
+
+.settings-nav {
+  position: sticky;
+  z-index: var(--z-bar);
+  top: 0;
+  display: flex;
+  gap: 0.25rem;
+  min-width: 0;
+  height: var(--settings-bar);
+  margin-inline: -1rem;
+  padding: 0.375rem 1rem;
+  overflow-x: auto;
+  background-color: rgb(var(--c-ground));
+  scrollbar-width: none;
+}
+
+.settings-nav .ui-item {
+  flex: none;
+  width: auto;
+  padding-inline: 0.5rem; /* the fifth name shows up at 360px, cut: there is more to the right */
+  white-space: nowrap;
+}
+
+.settings-nav .ui-item[aria-current='true'] {
+  box-shadow: inset 0 -3px 0 rgb(var(--c-mark));
+}
+
+.settings-section {
+  padding-block: 1.25rem 1.75rem;
+  scroll-margin-top: var(--settings-bar);
+}
+
+.settings-section + .settings-section {
+  border-top: 1px solid rgb(var(--c-line));
+}
+
+.settings-section > h2 {
+  font-size: var(--text-title);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.settings-rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.settings .ui-choice {
+  padding-block: 0;
+}
+
+.settings .ui-choice-label,
+.setting-label {
+  font-weight: 600;
+}
+
+.setting-help {
+  color: rgb(var(--c-muted));
+}
+
+/* A name and its explanation, then what acts on it. */
+.setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+}
+
+.setting-text {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.settings-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.settings-account {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.settings-account-name {
+  min-width: 0;
+  font-size: var(--text-lead);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.settings-facts {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 0.375rem 1rem;
+}
+
+.settings-facts dt {
+  color: rgb(var(--c-muted));
+}
+
+.settings-facts dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 480px) {
+  .settings-facts {
+    grid-template-columns: 10rem minmax(0, 1fr);
+  }
+
+  /* The list on the right, level with its name, as switches are. */
+  .settings .setting-select {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 11rem;
+    grid-template-rows: auto 1fr;
+    gap: 0 1.5rem;
+  }
+
+  .setting-select .ui-field-box {
+    grid-area: 1 / 2 / span 2;
+    align-self: center;
+  }
+}
+
+@media (min-width: 640px) {
+  .settings-nav {
+    margin-inline: -1.5rem;
+    padding-inline: 1.5rem;
+  }
+}
+
+@media (min-width: 800px) {
+  .settings {
+    grid-template-columns: 11rem minmax(0, 1fr);
+  }
+
+  .settings-nav {
+    top: 1rem;
+    flex-direction: column;
+    align-self: start;
+    height: auto;
+    margin: 1rem 0 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .settings-nav .ui-item {
+    width: 100%;
+    padding-inline: 0.75rem;
+  }
+
+  .settings-nav .ui-item[aria-current='true'] {
+    box-shadow: inset 3px 0 0 rgb(var(--c-mark));
+  }
+
+  .settings-section {
+    scroll-margin-top: 0;
+  }
+}

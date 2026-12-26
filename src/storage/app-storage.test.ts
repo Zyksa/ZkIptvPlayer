@@ -239,6 +239,21 @@ describe('export and import', () => {
     expect(other.importData(account.id, file)).toEqual(data)
   })
 
+  it('leaves out the pictures that give the server or the login away', () => {
+    const storage = start()
+    const { id } = storage.saveAccount(xtream, remembered)
+    const at = (index: number, poster: string) => ({ ...movie(index), poster })
+    storage.saveData(id, withFavorites(
+      at(1, 'http://tv.example:8080/images/1.jpg'),
+      at(2, 'https://pictures.example/marie/2.jpg'),
+      at(3, 'https://pictures.example/3.jpg'),
+    ))
+    const file = storage.exportData(id)
+    for (const identifier of ['tv.example', 'marie']) expect(file).not.toContain(identifier)
+    expect(JSON.parse(file).data.favorites).toEqual([movie(1), movie(2), at(3, 'https://pictures.example/3.jpg')])
+    expect(storage.loadData(id).favorites[0]).toHaveProperty('poster')
+  })
+
   it('merges with what is already there, the most recent playback winning', () => {
     const storage = start()
     const { id } = storage.saveAccount(xtream, remembered)

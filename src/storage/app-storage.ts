@@ -3,7 +3,7 @@ import type { Account, AccountData, AccountDraft, AppStorage, Preferences } from
 import { hashText } from '@/domain/ids'
 import { cleanData, emptyData, isFields, limitData, MAX_FAVORITES, mergeData, parseJson } from './account-data'
 import {
-  cleanAccountsFile, createAccount, identityOf, patchAccount, sameSource, secretsOf, toPublicAccount, withoutSecrets,
+  cleanAccountsFile, createAccount, identifiersOf, identityOf, patchAccount, sameSource, secretsOf, toPublicAccount, withoutSecrets,
   type AccountsFile, type StoredAccount,
 } from './accounts'
 import type { ManagedCatalogCache } from './catalog-cache'
@@ -306,7 +306,9 @@ export function createAppStorage({ local, session, catalogs, now, createId }: Ap
     loadPreferences: () => cleanPreferences(parseJson(local.read(PREFERENCES))),
     savePreferences,
     exportData(id) {
-      const data = findStored(id) ? loadData(id) : emptyData()
+      const account = findStored(id)
+      // Pictures often come from the server of the provider: their address would give it away.
+      const data = account ? cleanData(loadData(id), [...secretsOf(account), ...identifiersOf(account)]) : emptyData()
       return JSON.stringify({ app: EXPORT_APP, schema: 2, exportedAt: new Date(now()).toISOString(), data })
     },
     importData(id, json) {
