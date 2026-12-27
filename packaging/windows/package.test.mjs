@@ -76,9 +76,9 @@ function launch(file, args, port) {
 }
 
 /** Runs PowerShell without blocking: some tests serve the files it downloads. */
-async function powershell(script) {
+async function powershell(script, extraEnv = {}) {
   const child = spawn(POWERSHELL, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', `[Console]::OutputEncoding = [Text.Encoding]::UTF8; ${script}`], {
-    env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...env, ...extraEnv }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
   })
   children.add(child)
   let output = ''
@@ -98,7 +98,7 @@ async function createPlace(name) {
   mkdirSync(place.startMenu)
   const common = { InstallDir: place.install, DesktopDir: place.desktop, StartMenuDir: place.startMenu, UninstallKey: '', Port: place.port, Quiet: true }
   place.parameters = (extra) => parameters({ ...common, ...extra })
-  place.runInstall = (extra = { Archive: ARCHIVE }) => powershell(`& ${quote(INSTALL)} ${place.parameters(extra)}; exit $LASTEXITCODE`)
+  place.runInstall = (extra = { Archive: ARCHIVE }, extraEnv = {}) => powershell(`& ${quote(INSTALL)} ${place.parameters(extra)}; exit $LASTEXITCODE`, extraEnv)
   place.runUninstall = (script = join(place.install, 'app', 'uninstall.ps1'), extra = {}) => powershell(`& ${quote(script)} ${place.parameters(extra)}; exit $LASTEXITCODE`)
   place.siblings = () => readdirSync(join(dir, 'Programs'))
   return place
@@ -264,6 +264,17 @@ test('install.ps1 refuses an altered archive and keeps the installed version', a
   assert.match(unlisted.output, /SHA256SUMS/)
   assert.ok(existsSync(join(place.install, 'app', 'marker.txt')))
   assert.deepEqual(place.siblings(), ['ZkPlayer'])
+})
+
+test('install.ps1 works in a Windows PowerShell that finds the modules of PowerShell 7 first', async () => {
+  // What a terminal opened by a program started from PowerShell 7 inherits.
+  const module = join(work, 'modules', 'Microsoft.PowerShell.Security')
+  mkdirSync(module, { recursive: true })
+  writeFileSync(join(module, 'Microsoft.PowerShell.Security.psd1'), "@{ ModuleVersion = '7.0.0.0'; PowerShellVersion = '7.0'; CompatiblePSEditions = 'Core'; CmdletsToExport = 'Get-AuthenticodeSignature' }")
+  const place = await createPlace('modules-7')
+  const { code, output } = await place.runInstall(undefined, { PSModulePath: join(work, 'modules') })
+  assert.equal(code, 0, output)
+  assert.deepEqual(listFiles(place.install), listFiles(EXTRACTED))
 })
 
 test('install.ps1 refuses a node.exe that is not signed, even with a matching checksum', async () => {

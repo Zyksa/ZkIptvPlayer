@@ -281,6 +281,9 @@ param(
         $source = Join-Path $staging 'ZkPlayer'
         $node = Join-Path $source 'runtime\node.exe'
         if (-not (Test-ZkPlayerFolder $source) -or -not (Test-Path -LiteralPath $node)) { Stop-Install "L'archive est incompl&egrave;te." }
+        # By its path: a terminal opened from PowerShell 7 finds the module of that version first, which
+        # Windows PowerShell cannot load.
+        Import-Module (Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Security\Microsoft.PowerShell.Security.psd1')
         $signature = Get-AuthenticodeSignature -LiteralPath $node
         if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '(^|, )O=OpenJS Foundation(,|$)') {
             Stop-Install "La signature de node.exe n'est pas valide. Rien n'a &eacute;t&eacute; install&eacute;."
