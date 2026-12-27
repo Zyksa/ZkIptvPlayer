@@ -1,11 +1,14 @@
 import { watch } from 'vue'
-import type { PlaybackSources } from '@/contracts'
+import type { PlaybackSources, SectionKind } from '@/contracts'
 import { closeAccountData, openAccountData } from '@/stores/account-data'
 import { configureCatalog, useCatalogStore } from '@/stores/catalog'
 import { useHistoryStore } from '@/stores/history'
 import { useLibraryStore } from '@/stores/library'
 import { configurePlayback } from '@/stores/playback'
 import { usePreferencesStore } from '@/stores/preferences'
+import { restorePosters } from '@/stores/restore-posters'
+
+const SECTIONS: readonly SectionKind[] = ['live', 'movie', 'series']
 
 /**
  * Lets the stores read from each other without importing each other. Once, in the root component,
@@ -35,4 +38,5 @@ export function connectStores(): void {
   watch(() => (catalog.sections.series.status === 'ready' ? catalog.account?.id : undefined), (accountId) => {
     if (accountId) void history.completeFromCatalog(sources)
   })
+  watch(SECTIONS.map((kind) => () => catalog.sections[kind].data), restorePosters)
 }

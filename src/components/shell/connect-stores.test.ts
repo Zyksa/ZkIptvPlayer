@@ -190,6 +190,23 @@ describe('catalog, library and playback', () => {
     }), { timeout: 10_000 })
   })
 
+  it('gives back the pictures of what was imported before the end of the download', async () => {
+    await signIn(app.xtream('demo-a'))
+    expect(stores.catalog.sections.movie.data).toBeNull()
+    stores.library.toggleFavorite(film('100001'))
+    stores.library.toggleFavorite(film('unknown'))
+    stores.library.createFolder('Soirée', film('100001'))
+    stores.history.recordProgress(film('100001'), 600, 5_400)
+
+    await settled()
+    await nextTick()
+    const { poster } = stores.catalog.itemById('movie', '100001')!
+    expect(poster).toBeTruthy()
+    expect(Object.fromEntries(stores.library.favorites.map((saved) => [saved.id, saved.poster]))).toEqual({ 100001: poster, unknown: undefined })
+    expect(stores.library.folders[0].items[0].poster).toBe(poster)
+    expect(stores.history.entries[0]).toMatchObject({ position: 600, media: { poster } })
+  })
+
   it('gives the player the channels and the episodes of the catalog', async () => {
     await signIn(app.xtream('demo-a'))
     await settled()
