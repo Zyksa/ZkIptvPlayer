@@ -9,6 +9,7 @@ ZkPlayer fonctionne sur votre ordinateur. Il n'y a ni serveur ZkPlayer, ni compt
 - vos comptes : adresse du serveur, identifiant et, si « Rester connecté » est coché, mot de passe ;
 - vos favoris, vos dossiers, votre historique et votre position dans chaque vidéo ;
 - vos réglages ;
+- vos dernières recherches et votre place dans les listes, jusqu'à la fermeture de l'onglet ou la déconnexion ;
 - une copie du catalogue de votre fournisseur, pour ouvrir ZkPlayer plus vite.
 
 **Le mot de passe est enregistré en clair.** Une personne ou un programme qui utilise votre session Windows peut le lire. Sur un ordinateur partagé, décochez « Rester connecté » et déconnectez-vous avant de partir. Fermer la fenêtre ne suffit pas : un navigateur qui rouvre ses onglets au démarrage peut rouvrir votre compte. Pour un nouveau compte ouvert sans cette case, les favoris et l'historique partent avec l'onglet.
