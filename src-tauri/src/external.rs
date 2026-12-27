@@ -8,10 +8,14 @@ use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
-use std::time::{Duration, UNIX_EPOCH};
+use std::sync::Mutex;
+use std::time::{Duration, Instant, UNIX_EPOCH};
 
 /// Time left to VLC to read its playlist, even when an antivirus slows it down.
 const PLAYLIST_LIFETIME: Duration = Duration::from_secs(30);
+/// How long VLC may take to start and read its file.
+const READING_TIME: Duration = Duration::from_secs(8);
+static LAST_LAUNCH: Mutex<Option<Instant>> = Mutex::new(None);
 
 /// Text of a value for the whole computer, in the 64-bit view, then in the 32-bit one.
 #[cfg(windows)]
@@ -55,6 +59,14 @@ fn playlist_folder() -> Option<PathBuf> {
 pub fn remove_playlists() {
     if let Some(folder) = playlist_folder() {
         let _ = fs::remove_dir_all(folder);
+    }
+}
+
+/// The app is closing: what was just opened in VLC still has to be read.
+pub fn wait_for_vlc() {
+    let launched = LAST_LAUNCH.lock().ok().and_then(|last| *last);
+    if let Some(launched) = launched {
+        std::thread::sleep(READING_TIME.saturating_sub(launched.elapsed()));
     }
 }
 
@@ -110,6 +122,9 @@ pub async fn open_in_vlc(url: String, start_at: f64) -> Result<(), CommandError>
     let mut command = hidden_command(program);
     command.arg(&playlist);
     let result = launch(command).map_err(failed);
+    if let (Ok(()), Ok(mut last)) = (&result, LAST_LAUNCH.lock()) {
+        *last = Some(Instant::now());
+    }
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(PLAYLIST_LIFETIME).await;
         let _ = tokio::fs::remove_file(playlist).await;

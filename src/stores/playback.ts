@@ -5,7 +5,7 @@ import type {
   Account, CatalogEpisode, CatalogItem, MediaKey, PlaybackSources, PlaybackStore, Preferences, SavedMedia,
   VlcCommand, VlcQueueItem, VlcSession,
 } from '@/contracts'
-import { findEpisode, nextEpisode } from '@/domain/episodes'
+import { findEpisode, followingEpisodes } from '@/domain/episodes'
 import { episodeLabel, episodeToSavedMedia, toSavedMedia } from '@/domain/media'
 import { getPlatform } from '@/platform'
 import { resolveStreamUrl } from '@/provider'
@@ -54,18 +54,14 @@ async function listEpisodes(media: SavedMedia): Promise<Playable[]> {
   const { seriesId } = media
   const detail = await sources.seriesDetail(seriesId).catch(() => null)
   const episodes = detail?.seasons.flatMap((season) => season.episodes) ?? []
-  let episode = findEpisode(episodes, media) ?? nextEpisode(episodes, media)
-  if (!episode) return alone
+  const found = findEpisode(episodes, media)
+  const following = followingEpisodes(episodes, media, MAX_QUEUE + 1)
+  const playables = (found ? [found, ...following] : following).slice(0, MAX_QUEUE + 1)
+  if (playables.length === 0) return alone
   const known = sources.itemById('series', seriesId)
   const poster = media.poster ?? known?.poster
   const series = { id: seriesId, title: media.seriesTitle ?? known?.title ?? '', ...(poster ? { poster } : {}) }
-  const playables: Playable[] = []
-  while (episode && playables.length <= MAX_QUEUE) {
-    const next = { media: episodeToSavedMedia(series, episode), source: episode }
-    playables.push(next)
-    episode = nextEpisode(episodes, next.media)
-  }
-  return playables
+  return playables.map((episode) => ({ media: episodeToSavedMedia(series, episode), source: episode }))
 }
 
 function buildVlcQueue(account: Account, playables: Playable[]): VlcQueueItem[] {

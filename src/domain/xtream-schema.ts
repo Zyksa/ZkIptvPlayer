@@ -208,7 +208,6 @@ function detailBase(info: Fields, poster: unknown, secrets: Secrets): MediaDetai
     year: yearOf(info.year) ?? releaseYearOf(info),
     rating: ratingOf(info.rating),
     poster: imageOf(poster, secrets),
-    backdrop: imageOf(Array.isArray(info.backdrop_path) ? info.backdrop_path[0] : info.backdrop_path, secrets),
   })
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CatalogEpisode } from '@/contracts'
-import { findEpisode, nextEpisode } from './episodes'
+import { findEpisode, followingEpisodes, nextEpisode } from './episodes'
 import { episodeToSavedMedia } from './media'
 
 /** "1-2 VF": season 1, episode 2, with this title. The id is the whole text. */
@@ -30,8 +30,28 @@ describe('nextEpisode', () => {
   })
 
   it('takes the first version when the title does not tell, or when this one stops', () => {
-    expect(chain(list('1-1 A', '1-1 B', '1-2 C', '1-2 D'), '1-1 B')).toEqual(['1-1 B', '1-2 C'])
+    expect(chain(list('1-1 Le départ', '1-1 Le départ (HD)', '1-2 Le phare', '1-2 Le phare (4K)'), '1-1 Le départ')).toEqual(['1-1 Le départ', '1-2 Le phare'])
     expect(chain(list('1-1 VF', '1-1 VOSTFR', '1-2 VOSTFR'), '1-1 VF')).toEqual(['1-1 VF', '1-2 VOSTFR'])
+  })
+
+  it('comes back to the language that was started, when an episode only exists in another one', () => {
+    const episodes = list('1-1 VF', '1-1 VOSTFR', '1-2 VF', '1-3 VF', '1-3 VOSTFR', '1-4 VF', '1-4 VOSTFR')
+    expect(followingEpisodes(episodes, saved('1-1 VOSTFR')).map(({ id }) => id)).toEqual(['1-2 VF', '1-3 VOSTFR', '1-4 VOSTFR'])
+  })
+
+  it('puts the language before the quality', () => {
+    expect(nextEpisode(list('1-1 VOSTFR', '1-2 VF', '1-2 VOSTFR FHD 1080p'), saved('1-1 VOSTFR'))?.id).toBe('1-2 VOSTFR FHD 1080p')
+    expect(nextEpisode(list('1-1 VF HD', '1-2 VOSTFR HD', '1-2 VF FHD'), saved('1-1 VF HD'))?.id).toBe('1-2 VF FHD')
+    const translated = list('1-1 Le départ VF', '1-1 The departure VOSTFR', '1-2 Le phare VF', '1-2 The lighthouse VOSTFR')
+    expect(chain(translated, '1-1 The departure VOSTFR')).toEqual(['1-1 The departure VOSTFR', '1-2 The lighthouse VOSTFR'])
+  })
+
+  it('plays every part of an episode cut in two under the same number', () => {
+    const parts = list('1-9 Le phare', '1-10 Finale, partie 1', '1-10 Finale, partie 2', '2-1 Le retour')
+    expect(chain(parts, '1-9 Le phare')).toEqual(['1-9 Le phare', '1-10 Finale, partie 1', '1-10 Finale, partie 2', '2-1 Le retour'])
+    const both = list('1-9', '1-10 Partie 1 VF', '1-10 Partie 2 VF', '1-10 Partie 1 VOSTFR', '1-10 Partie 2 VOSTFR')
+    expect(chain(both, '1-10 Partie 1 VOSTFR')).toEqual(['1-10 Partie 1 VOSTFR', '1-10 Partie 2 VOSTFR'])
+    expect(chain(both, '1-10 Partie 1 VF')).toEqual(['1-10 Partie 1 VF', '1-10 Partie 2 VF'])
   })
 
   it('follows the order of the list in a season where every episode has the same number', () => {

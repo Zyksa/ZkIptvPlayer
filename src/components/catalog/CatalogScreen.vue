@@ -24,7 +24,9 @@
           v-if="data && section.error && !session.error"
           kind="error"
           compact
-          :title="`L'actualisation ${text.of} a échoué. Liste du ${formatMoment(data.fetchedAt)}.`"
+          :title="data.categories.length > 0
+            ? `L'actualisation ${text.of} a échoué. Liste du ${formatMoment(data.fetchedAt)}.`
+            : `Les dossiers ${text.of} n'ont pas pu être chargés.`"
           :retrying="isAsked || section.refreshing"
           @retry="update"
         />

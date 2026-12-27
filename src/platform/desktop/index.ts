@@ -24,13 +24,11 @@ function untilAborted<T>(work: Promise<T>, signal: AbortSignal | undefined): Pro
   })
 }
 
-async function fetchBytes(url: string, { signal, onProgress }: FetchOptions = {}): Promise<ArrayBuffer> {
+async function fetchBytes(url: string, { signal }: FetchOptions = {}): Promise<ArrayBuffer> {
   if (signal?.aborted) throw new AppError('cancelled')
   const answer = await untilAborted(run<ArrayBuffer | number[]>('fetch_provider', { url }), signal)
   // Tauri falls back to a plain array when its binary channel is blocked.
-  const bytes = answer instanceof ArrayBuffer ? answer : new Uint8Array(answer).buffer
-  onProgress?.(bytes.byteLength)
-  return bytes
+  return answer instanceof ArrayBuffer ? answer : new Uint8Array(answer).buffer
 }
 
 export function createDesktopPlatform(): Platform {

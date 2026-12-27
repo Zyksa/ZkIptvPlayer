@@ -94,10 +94,12 @@ export function useConnectionForm() {
     }
     const server = parseServerAddress(values.server)
     const username = values.username.trim()
+    // Often pasted, with the space or the line break that followed it.
+    const password = values.password.trim()
     if (!server) errors.server = values.server.trim() ? errorMessage('invalid_url') : "Saisissez l'adresse du serveur."
     if (!username) errors.username = 'Saisissez votre identifiant.'
-    if (!values.password) errors.password = 'Saisissez votre mot de passe.'
-    return server && username && values.password ? { kind: 'xtream', server, username, password: values.password } : null
+    if (!password) errors.password = 'Saisissez votre mot de passe.'
+    return server && username && password ? { kind: 'xtream', server, username, password } : null
   }
 
   function showFailure(cause: AppError) {

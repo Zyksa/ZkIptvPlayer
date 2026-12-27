@@ -63,6 +63,19 @@ test.describe('the provider', () => {
     await expect(bar(page).getByText('Lecture dans VLC')).toBeVisible()
   })
 
+  test('does not give the folders: the films are there, and the screen says what is missing, after a reload too', async ({ page, app }) => {
+    await signIn(page, app.provider.url, 'error500.get_vod_categories')
+    await follow(page, '/films')
+    const notice = main(page).getByText("Les dossiers des films n'ont pas pu être chargés.")
+    await expect(notice).toBeVisible()
+    await expect(main(page).getByRole('link', { name: /^Archipel de l'aube/ }).first()).toBeVisible()
+    await page.reload()
+    await expect(notice).toBeVisible()
+    await expect(main(page).getByRole('button', { name: 'Réessayer' })).toBeVisible()
+    await follow(page, '/series')
+    await expect(main(page).getByRole('button', { name: /^Policier/ })).toBeVisible()
+  })
+
   test('answers slowly: every screen says that it is loading, none says that it is empty', async ({ page, app }) => {
     test.setTimeout(120_000)
     await page.goto('/')

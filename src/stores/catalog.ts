@@ -213,17 +213,19 @@ export const useCatalogStore = defineStore('catalog', () => {
       // Most often a passing failure of the server. Asked twice in a row, the user means it.
       refuseEmpty: Boolean(sections[kind].data?.items.length) && !(isAsked && opened.emptied.has(kind)),
     }
-    const isAccepted = await opened.worker.parseSection(kind, bytes, options, (section) => {
+    const outcome = await opened.worker.parseSection(kind, bytes, options, (section) => {
       // A series may have new episodes.
       for (const key of opened.details.keys()) if (key.startsWith(`${kind}:`)) opened.details.delete(key)
       publish(opened, section)
     })
-    if (!isAccepted) {
+    if (outcome === 'empty') {
       if (isAsked) opened.emptied.add(kind)
       throw new AppError('http', 'empty list')
     }
     opened.emptied.delete(kind)
-    void saveSections(opened, [kind])
+    if (outcome === 'complete') return void saveSections(opened, [kind])
+    // Not kept, so that the next start asks for the folders again. The download itself did not fail.
+    if (opened === current) sections[kind].error = new AppError('http', 'no folders')
   }
 
   async function downloadPlaylist(opened: Opened) {

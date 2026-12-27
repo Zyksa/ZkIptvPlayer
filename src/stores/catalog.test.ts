@@ -180,16 +180,20 @@ describe('updates', () => {
   it('keeps the films when their folders do not come', async () => {
     answering({ get_vod_categories: new AppError('timeout'), get_series_categories: 'pas une liste' })
     const catalog = await open(app.xtream('demo-folders'))
-    expect(catalog.sections.movie).toMatchObject({ status: 'ready', error: null, data: { categories: [] } })
-    expect(catalog.sections.series).toMatchObject({ status: 'ready', error: null, data: { categories: [] } })
+    expect(catalog.sections.movie).toMatchObject({ status: 'ready', error: { detail: 'no folders' }, data: { categories: [] } })
+    expect(catalog.sections.series).toMatchObject({ status: 'ready', error: { detail: 'no folders' }, data: { categories: [] } })
     expect(catalog.sections.movie.data!.items).toHaveLength(6_500)
+    await vi.waitFor(() => expect(browser.catalogs.values.size).toBe(1))
+    expect([...browser.catalogs.values.keys()], 'asked again at the next start').toEqual([expect.stringMatching(/\/live$/)])
 
     environment.platform = app.platform
     await catalog.refresh()
     const { categories } = catalog.sections.movie.data!
     expect(categories.length).toBeGreaterThan(0)
+    expect(catalog.sections.movie.error).toBeNull()
     answering({ get_vod_categories: new AppError('timeout') })
     await catalog.refresh()
+    expect(catalog.sections.movie.error).toBeNull()
     expect(catalog.sections.movie.data!.categories, 'the known folders are better than none').toEqual(categories)
   })
 

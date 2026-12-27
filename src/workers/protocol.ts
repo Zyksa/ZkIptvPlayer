@@ -1,10 +1,12 @@
 import type { AppErrorCode, CatalogEpisode, CatalogItem, CatalogSection, SearchQuery, SearchResult, SectionKind } from '@/contracts'
 
+/** `empty`: refused, nothing changed. `no_folders`: shown, but its folders are missing and none was known. */
+export type SectionOutcome = 'complete' | 'no_folders' | 'empty'
+
+export type CatalogResult = SearchResult | SectionOutcome | boolean | null
+
 export type CatalogRequest =
-  /**
-   * Without `categories`, the folders already known stay. With `refuseEmpty`, a list without anything changes
-   * nothing, and the result is false.
-   */
+  /** Gives a `SectionOutcome`. Without `categories`, the folders already known stay. */
   | { type: 'parse_section'; kind: SectionKind; categories: ArrayBuffer | null; streams: ArrayBuffer; secrets: string[]; refuseEmpty: boolean }
   | { type: 'parse_playlist'; bytes: ArrayBuffer; secrets: string[] }
   /** Sections kept on this computer. */
@@ -19,7 +21,7 @@ export type CatalogAnswer =
   | { type: 'items'; items: CatalogItem[] }
   | { type: 'episodes'; episodes: [string, CatalogEpisode[]][] }
   | { type: 'section'; head: SectionHead }
-  | { type: 'done'; result: SearchResult | boolean | null }
+  | { type: 'done'; result: CatalogResult }
   | { type: 'failed'; error: { code: AppErrorCode; detail?: string } }
 
 /** `id` ties the answers to their request. */

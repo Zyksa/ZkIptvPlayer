@@ -73,7 +73,6 @@ export interface MediaDetailBase {
   year?: number
   rating?: number
   poster?: string
-  backdrop?: string
 }
 export interface MovieDetail extends MediaDetailBase {
   durationSec?: number

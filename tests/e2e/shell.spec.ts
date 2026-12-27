@@ -108,7 +108,8 @@ test.describe('first launch', () => {
     // Without http://, as providers often write it.
     await page.getByLabel('Adresse du serveur').fill(app.provider.url.replace('http://', ''))
     await page.getByLabel('Identifiant').fill('demo-fields')
-    await page.getByLabel('Mot de passe', { exact: true }).fill(PASSWORD)
+    // With the space that often comes along with a copy.
+    await page.getByLabel('Mot de passe', { exact: true }).fill(`${PASSWORD} `)
     await submit(page).click()
     await expect(accountMenu(page, 'demo-fields')).toBeVisible()
   })

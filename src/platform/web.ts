@@ -50,7 +50,7 @@ export function createWebPlatform({ origin = '' } = {}): Platform {
     signal,
   })
 
-  async function fetchBytes(url: string, { signal, onProgress }: FetchOptions = {}): Promise<ArrayBuffer> {
+  async function fetchBytes(url: string, { signal }: FetchOptions = {}): Promise<ArrayBuffer> {
     const response = await post('/api/fetch', { url }, signal)
     if (!response.ok) throw signal?.aborted ? new AppError('cancelled') : await failureOf(response)
 
@@ -61,7 +61,6 @@ export function createWebPlatform({ origin = '' } = {}): Platform {
       for (let part = await reader?.read(); part?.value; part = await reader?.read()) {
         chunks.push(part.value)
         received += part.value.length
-        onProgress?.(received)
       }
     } catch {
       if (signal?.aborted) throw new AppError('cancelled')

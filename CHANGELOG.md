@@ -11,6 +11,7 @@ ZkPlayer a été réécrit. Il s'ouvre désormais dans votre navigateur et lit l
 - Une série s'ouvre sur la saison et l'épisode où vous en étiez, depuis l'accueil, la recherche, vos favoris, vos dossiers ou l'historique.
 - Le bouton principal dit ce qu'il va faire : « Reprendre S2 É3 à 14 min », ou « Lire S2 É4 » quand l'épisode précédent est terminé.
 - Les épisodes s'enchaînent dans VLC, y compris d'une saison à l'autre.
+- Quand un épisode est proposé en VF et en VOSTFR, la suite reste dans la langue que vous avez lancée.
 
 ### Connexion
 
@@ -23,6 +24,7 @@ ZkPlayer a été réécrit. Il s'ouvre désormais dans votre navigateur et lit l
 ### Recherche
 
 - Les accents, l'ordre des mots et une faute de frappe ne bloquent plus la recherche. Le titre le plus probable arrive en premier.
+- La recherche trouve aussi les dossiers de votre fournisseur et les vôtres. Les résultats peuvent être triés.
 - Revenir en arrière vous ramène aux mêmes résultats, au même endroit de la page.
 
 ### Lecture dans VLC

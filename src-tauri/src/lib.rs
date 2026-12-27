@@ -75,12 +75,13 @@ pub fn run() {
         .expect("error while building tauri application");
     app.run(|app, event| {
         if matches!(event, RunEvent::Exit) {
-            external::remove_playlists();
             // Otherwise FFmpeg would outlive the window for a few seconds.
             let player = app.state::<Player>();
             tauri::async_runtime::block_on(async {
                 let _ = tokio::time::timeout(Duration::from_secs(2), player.close_current()).await;
             });
+            external::wait_for_vlc();
+            external::remove_playlists();
         }
     });
 }

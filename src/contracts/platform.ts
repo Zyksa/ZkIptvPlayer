@@ -1,7 +1,7 @@
 import type { DesktopStream, DesktopStreamRequest, DesktopStreamStatus, FfmpegStatus } from './desktop'
 import type { VlcCheck, VlcCommand, VlcPlayRequest, VlcPlayResponse, VlcSession } from './vlc'
 
-export interface FetchOptions { signal?: AbortSignal; onProgress?: (receivedBytes: number) => void }
+export interface FetchOptions { signal?: AbortSignal }
 export interface Platform {
   mode: 'web' | 'desktop'
   capabilities: { inAppPlayer: boolean; vlcRemote: boolean; windowControls: boolean; ffmpeg: boolean; selfUpdate: boolean }

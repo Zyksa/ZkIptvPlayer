@@ -30,11 +30,9 @@ describe('downloads', () => {
       res.write('abc')
       setTimeout(() => res.end('def'), 20)
     })
-    const progress: number[] = []
-    const bytes = await platform.fetchBytes(URL_WITH_PASSWORD, { onProgress: (received) => progress.push(received) })
+    const bytes = await platform.fetchBytes(URL_WITH_PASSWORD)
     expect(new TextDecoder().decode(bytes)).toBe('abcdef')
     expect(asked).toEqual({ url: URL_WITH_PASSWORD })
-    expect(progress.at(-1)).toBe(6)
   })
 
   it.each([
