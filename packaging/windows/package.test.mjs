@@ -500,14 +500,16 @@ test('install.ps1 and uninstall.ps1 declare and remove the application in Window
 
 // Not `CI`, which a tool can set on a personal computer: these tests open windows
 // and use the real Desktop, Start menu and registry.
-const onRunner = { skip: process.env.GITHUB_ACTIONS !== 'true' && 'only on a GitHub runner' }
+const onRunner = { skip: process.env.GITHUB_ACTIONS !== 'true' && 'only on a GitHub runner', timeout: 120_000 }
 
 test('a double-click opens a reduced window', onRunner, async () => {
   const port = await choosePort()
   const first = launch(join(EXTRACTED, 'ZkPlayer.cmd'), '--no-open', port)
-  assert.equal(await first.done, 0)
+  assert.deepEqual(await once(first.child, 'exit'), [0, null])
   await waitForHealth(port)
   await api(port, 'quit', { method: 'POST' })
+  // The new window holds the output of the first one: it ends when this window closes.
+  await first.done
 })
 
 test('Windows opens and removes the application installed in the default locations', onRunner, async () => {
