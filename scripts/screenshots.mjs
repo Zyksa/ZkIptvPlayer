@@ -99,7 +99,11 @@ async function takeAll(app, page, converter) {
   await open('/tv')
   const hearts = main.getByRole('button', { name: 'Ajouter aux favoris' })
   await hearts.first().waitFor()
-  for (const index of [0, 1, 2, 3, 5]) await hearts.nth(index).click()
+  for (const index of [0, 1, 2, 3, 5]) {
+    // The button only takes a click once the mouse is over the channel.
+    await hearts.nth(index).hover({ force: true })
+    await hearts.nth(index).click()
+  }
 
   // Clears the notifications of these clicks. The playback goes on: the local server follows it.
   await open('/')
