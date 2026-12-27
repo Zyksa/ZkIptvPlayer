@@ -61,6 +61,8 @@ jobs:
     name: Desktop build (${{ matrix.os }})
     needs: desktop-check
     strategy:
+      # The other system goes on: only the failed one then has to run again.
+      fail-fast: false
       matrix:
         include:
           - os: windows-latest
@@ -102,7 +104,11 @@ jobs:
       - run: npm ci
 
       - name: Build the installers
-        run: npx tauri build --bundles ${{ matrix.bundles }}
+        shell: bash
+        # Tauri downloads its Linux and Windows tools here, which can fail. The second try keeps what was compiled.
+        run: |
+          build() { npx tauri build --verbose --bundles ${{ matrix.bundles }}; }
+          build || { echo "::warning::Premier essai en échec, second essai."; build; }
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
