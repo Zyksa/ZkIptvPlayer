@@ -21,7 +21,10 @@ function fail(message) {
 
 const env = { ...process.env }
 if (!env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD) {
-  fail('Signature refusée : TAURI_SIGNING_PRIVATE_KEY_PASSWORD est vide. Une clé sans mot de passe ne doit pas signer de mise à jour.')
+  // The key of the project has no password, and the installed applications only trust that key.
+  // Without this variable, the CLI would ask for the password and wait.
+  env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD = ''
+  console.warn('TAURI_SIGNING_PRIVATE_KEY_PASSWORD est vide : la clé est utilisée sans mot de passe.')
 }
 if (env.TAURI_SIGNING_PRIVATE_KEY) {
   // The CLI rejects both at once.

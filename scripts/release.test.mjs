@@ -141,8 +141,12 @@ const signingEnv = (extra) => {
 }
 
 const cli = createRequire(import.meta.url).resolve('@tauri-apps/cli/tauri.js')
-const keyPath = join(work, 'test.key')
-execFileSync(process.execPath, [cli, 'signer', 'generate', '--ci', '-p', PASSWORD, '-w', keyPath], { stdio: 'ignore' })
+const generateKey = (name, password) => {
+  const path = join(work, name)
+  execFileSync(process.execPath, [cli, 'signer', 'generate', '--ci', '-p', password, '-w', path], { stdio: 'ignore' })
+  return path
+}
+const keyPath = generateKey('test.key', PASSWORD)
 
 test('sign-bundle signs each installer, and latest.json has one entry per format', () => {
   const bundles = createBundles('bundles')
@@ -174,13 +178,35 @@ test('sign-bundle signs each installer, and latest.json has one entry per format
   assert.equal(latest.platforms['linux-x86_64-deb'].signature, readFileSync(join(out, `${asset('amd64.deb')}.sig`), 'utf8'))
 })
 
-test('sign-bundle refuses an empty password, a missing key and an empty folder', () => {
+test('sign-bundle signs with a key that has no password', async (t) => {
+  const bundles = createBundles('no-password')
+  const key = readFileSync(generateKey('no-password.key', ''), 'utf8')
+  // GitHub gives an empty text for a secret that does not exist.
+  for (const [name, password] of [['empty', ''], ['absent', undefined]]) {
+    await t.test(`${name} variable`, () => {
+      const out = join(work, `no-password-${name}`)
+      const { code, output } = runScript('sign-bundle.mjs', [bundles, out], {
+        env: signingEnv({ TAURI_SIGNING_PRIVATE_KEY: key, TAURI_SIGNING_PRIVATE_KEY_PASSWORD: password }),
+        timeout: 60_000,
+      })
+      assert.equal(code, 0, output)
+      assert.match(output, /sans mot de passe/)
+      assert.deepEqual(readdirSync(out).sort(), BUNDLES.flatMap((suffix) => [asset(suffix), `${asset(suffix)}.sig`]).sort())
+    })
+  }
+})
+
+test('sign-bundle refuses a forgotten password, a missing key and an empty folder', () => {
   const bundles = createBundles('refused')
   const key = readFileSync(keyPath, 'utf8')
   const out = join(work, 'refused-out')
-  const noPassword = runScript('sign-bundle.mjs', [bundles, out], { env: signingEnv({ TAURI_SIGNING_PRIVATE_KEY: key, TAURI_SIGNING_PRIVATE_KEY_PASSWORD: '' }) })
+  const forgotten = join(work, 'forgotten-out')
+  const noPassword = runScript('sign-bundle.mjs', [bundles, forgotten], {
+    env: signingEnv({ TAURI_SIGNING_PRIVATE_KEY: key, TAURI_SIGNING_PRIVATE_KEY_PASSWORD: '' }),
+    timeout: 60_000,
+  })
   assert.equal(noPassword.code, 1)
-  assert.match(noPassword.output, /TAURI_SIGNING_PRIVATE_KEY_PASSWORD/)
+  assert.ok(!readdirSync(forgotten).some((name) => name.endsWith('.sig')))
 
   const noKey = runScript('sign-bundle.mjs', [bundles, out], { env: signingEnv({ TAURI_SIGNING_PRIVATE_KEY: undefined, TAURI_SIGNING_PRIVATE_KEY_PATH: undefined, TAURI_SIGNING_PRIVATE_KEY_PASSWORD: PASSWORD }) })
   assert.equal(noKey.code, 1)
