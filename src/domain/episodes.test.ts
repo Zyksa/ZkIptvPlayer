@@ -42,6 +42,17 @@ describe('nextEpisode', () => {
     expect(chain(list(...titles), titles[0])).toEqual(expected)
   })
 
+  it('needs two named parts to see two episodes', () => {
+    const both = list('1-4 VOSTFR', '1-5 Le procès (1re partie) VF', '1-5 The Trial, Part 1 VOSTFR', '1-6 Le procès (2e partie) VF', '1-6 The Trial, Part 2 VOSTFR')
+    expect(chain(both, '1-4 VOSTFR')).toEqual(['1-4 VOSTFR', '1-5 The Trial, Part 1 VOSTFR', '1-6 The Trial, Part 2 VOSTFR'])
+  })
+
+  it('skips nothing in a season under one number, whatever the quality of each episode', () => {
+    const season = list('1-1 1080p', '1-1 720p', '1-1 1080p', '1-1 720p', '1-1 720p').map((episode, index) => ({ ...episode, id: `${index}` }))
+    const first = episodeToSavedMedia({ id: '7', title: 'Les Marées' }, season[0])
+    expect(followingEpisodes(season, first).map(({ id }) => id)).toEqual(['1', '2', '3', '4'])
+  })
+
   it('knows the versions of a season with a single episode', () => {
     expect(chain(list('1-1 VF', '1-1 VOSTFR', '2-1 VF', '2-1 VOSTFR', '2-2 VF', '2-2 VOSTFR'), '1-1 VOSTFR')).toEqual(['1-1 VOSTFR', '2-1 VOSTFR', '2-2 VOSTFR'])
   })

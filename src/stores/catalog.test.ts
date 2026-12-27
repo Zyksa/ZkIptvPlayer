@@ -59,7 +59,10 @@ beforeEach(() => {
   setActivePinia(createPinia())
   configureCatalog(sourcesWith())
 })
-afterEach(() => useCatalogStore().close())
+afterEach(() => {
+  useCatalogStore().close()
+  vi.useRealTimers()
+})
 
 describe('updates', () => {
   it('never downloads more than two lists at a time', async () => {
@@ -178,6 +181,7 @@ describe('updates', () => {
   })
 
   it('keeps the films when their folders do not come', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
     answering({ get_vod_categories: new AppError('timeout'), get_series_categories: 'pas une liste' })
     const catalog = await open(app.xtream('demo-folders'))
     expect(catalog.sections.movie).toMatchObject({ status: 'ready', error: { detail: 'no folders' }, data: { categories: [] } })
@@ -186,6 +190,8 @@ describe('updates', () => {
     await vi.waitFor(() => expect(browser.catalogs.values.size).toBe(3))
 
     environment.platform = app.platform
+    vi.advanceTimersByTime(3_600_000)
+    expect(catalog.sections.movie.refreshing, 'not every half hour').toBe(false)
     await catalog.refreshStale()
     expect(app.actions('demo-folders').filter((action) => action === 'get_live_streams'), 'only what is missing').toHaveLength(1)
     const { categories } = catalog.sections.movie.data!

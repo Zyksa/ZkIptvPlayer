@@ -85,7 +85,7 @@ export const useCatalogStore = defineStore('catalog', () => {
       details: new Map(),
       emptied: new Set(),
       // The application can stay open for days.
-      timer: setInterval(() => { void refreshStale() }, AGE_CHECK_MS),
+      timer: setInterval(() => { void update(KINDS.filter(isOld)) }, AGE_CHECK_MS),
       onUpdated,
     }
     current = opened
@@ -146,12 +146,15 @@ export const useCatalogStore = defineStore('catalog', () => {
 
   const refresh = () => update(KINDS, { isAsked: true })
 
-  const refreshStale = () => update(KINDS.filter((kind) => {
+  function isOld(kind: SectionKind): boolean {
     const { data } = sections[kind]
     const age = data ? Date.now() - data.fetchedAt : Infinity
     // A date in the future comes from a clock that was wrong.
-    return age > MAX_AGE_MS || age < 0 || data?.foldersMissing === true
-  }))
+    return age > MAX_AGE_MS || age < 0
+  }
+
+  /** For each opening. Missing folders are asked for again there only: the whole list comes with them. */
+  const refreshStale = () => update(KINDS.filter((kind) => isOld(kind) || sections[kind].data?.foldersMissing))
 
   watch(serverReturns, async () => {
     // The update that failed may still be running for the other sections.

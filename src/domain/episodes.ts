@@ -61,14 +61,19 @@ function partOf({ title }: CatalogEpisode): number {
   return part === undefined ? 0 : Number(part) || part.length
 }
 
-/** Without a useful number, only titles that differ by a known version are one episode. */
+/** Versions share a number. Only two titles that name different parts are two episodes. */
+function groupNumbered(versions: CatalogEpisode[]): CatalogEpisode[][] {
+  const parts = new Set(versions.map(partOf).filter((part) => part > 0))
+  return parts.size > 1 ? splitBy(versions, partOf) : [versions]
+}
+
+/** Without a useful number, only neighbours with one title in two languages are one episode. */
 function groupUnnumbered(season: readonly CatalogEpisode[]): CatalogEpisode[][] {
   const subjectOf = ({ title }: CatalogEpisode) => foldText(title.replace(VERSION, ' '))
-  const versionOf = ({ title }: CatalogEpisode) => [...nameOf(title).version].sort().join()
   const groups: CatalogEpisode[][] = []
   for (const episode of season) {
     const last = groups.at(-1)
-    const isVersion = last && subjectOf(last[0]) === subjectOf(episode) && last.every((known) => versionOf(known) !== versionOf(episode))
+    const isVersion = last && subjectOf(last[0]) === subjectOf(episode) && last.every((known) => speaksAnother(nameOf(known.title), nameOf(episode.title)))
     if (isVersion) last.push(episode)
     else groups.push([episode])
   }
@@ -81,7 +86,7 @@ function groupVersions(episodes: readonly CatalogEpisode[]): CatalogEpisode[][] 
     const numbers = splitBy(season, ({ number }) => number)
     // Some providers give the same number to a whole season: there, the order of the list counts.
     if (numbers.length === 1) return groupUnnumbered(season)
-    return numbers.flatMap((versions) => (versions.length === 1 ? [versions] : splitBy(versions, partOf)))
+    return numbers.flatMap(groupNumbered)
   })
 }
 
