@@ -1,6 +1,6 @@
 // @ts-check
 // Measures the web mode against its objectives, in a real browser. Build first:
-//   npx vite build --outDir dist && node tests/perf/measure.mjs
+//   npm run build:web && npm run test:perf
 //   node tests/perf/measure.mjs --dist dist-perf --runs 9
 //
 // Not part of the continuous integration: a time depends on the machine and on what else it is doing. Each time is

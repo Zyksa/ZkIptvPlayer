@@ -3,9 +3,9 @@ import type { MediaKey, SavedMedia, SectionKind } from './media'
 export interface CustomFolder { id: string; name: string; items: SavedMedia[]; createdAt: number; updatedAt: number }
 
 export interface HistoryEntry {
-  /** Clé du film, de la chaîne, ou "series:<id>" : une seule entrée par série. */
+  /** Key of the film, of the channel, or "series:<id>": a single entry per series. */
   key: MediaKey
-  /** Contenu réellement lu : pour une série, l'épisode. */
+  /** What was really played: for a series, the episode. */
   media: SavedMedia
   position: number
   duration: number
@@ -19,7 +19,7 @@ export interface AccountData {
   favorites: SavedMedia[]
   folders: CustomFolder[]
   history: HistoryEntry[]
-  /** Films et épisodes, par clé. */
+  /** Films and episodes, by key. */
   watched: Record<MediaKey, WatchMark>
   hiddenCategories: Record<SectionKind, string[]>
 }

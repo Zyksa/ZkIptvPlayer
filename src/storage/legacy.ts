@@ -36,7 +36,7 @@ export function isFromProvider(account: Account, group: LegacyGroup): boolean {
   return provider !== null && provider.host === group.host && provider.username === group.username
 }
 
-export function belongsTo(account: Account, group: LegacyGroup): boolean {
+function belongsTo(account: Account, group: LegacyGroup): boolean {
   if (!group.host) return account.kind === group.native
   if (isFromProvider(account, group)) return true
   // The streams of a playlist are often on another host than the playlist, and its

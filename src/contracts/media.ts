@@ -1,9 +1,9 @@
 export type SectionKind = 'live' | 'movie' | 'series'
 export type MediaKind = SectionKind | 'episode'
-/** "live:12", "movie:12", "series:12", "episode:<seriesId>:<episodeId>". Unique dans un compte. */
+/** "live:12", "movie:12", "series:12", "episode:<seriesId>:<episodeId>". Unique within an account. */
 export type MediaKey = string
 
-/** Seule forme persistée d'un contenu. Jamais d'URL de lecture, jamais d'identifiant de compte. */
+/** The only form of a content that is saved. Never a playback address, never a credential. */
 export interface SavedMedia {
   key: MediaKey
   kind: MediaKind
@@ -22,18 +22,18 @@ export interface CatalogItem {
   kind: SectionKind
   title: string
   categoryId: string
-  /** Autres dossiers du même contenu, sans `categoryId`. Absent dans le cas courant. */
+  /** Other folders of the same content, without `categoryId`. Usually missing. */
   otherCategoryIds?: string[]
   poster?: string
-  /** Secondes Unix. */
+  /** Unix seconds. */
   addedAt?: number
-  /** Note du fournisseur sur 10. Absente si nulle ou non numérique. */
+  /** Rating of the provider, out of 10. Missing when zero or not a number. */
   rating?: number
   year?: number
   ext?: string
   number?: number
   epgId?: string
-  /** M3U uniquement. Reste dans le catalogue, n'est jamais recopié dans SavedMedia. */
+  /** M3U only. Stays in the catalog, never copied into SavedMedia. */
   url?: string
 }
 
@@ -48,7 +48,7 @@ export interface CatalogEpisode {
   durationSec?: number
   plot?: string
   image?: string
-  /** M3U uniquement. */
+  /** M3U only. */
   url?: string
 }
 
@@ -56,13 +56,13 @@ export interface CatalogSection {
   kind: SectionKind
   items: CatalogItem[]
   categories: CatalogCategory[]
-  /** Indices dans `items`, triés par nom (ordre français, nombres compris). */
+  /** Indices in `items`, sorted by name (French order, numbers included). */
   orderByName: Uint32Array
-  /** Millisecondes Unix. */
+  /** Unix milliseconds. */
   fetchedAt: number
-  /** M3U, section "series" uniquement : épisodes par identifiant de série. */
+  /** M3U, "series" section only: episodes by series id. */
   m3uEpisodes?: Record<string, CatalogEpisode[]>
-  /** Le fournisseur n'a pas donné ses dossiers, et aucun n'était connu. À redemander. */
+  /** The provider did not give its folders, and none was known. To be asked for again. */
   foldersMissing?: true
 }
 
@@ -83,9 +83,9 @@ export interface MovieDetail extends MediaDetailBase {
   audioCodec?: string
 }
 export interface SeriesDetail extends MediaDetailBase {
-  /** Triées par numéro ; épisodes triés par numéro. */
+  /** Sorted by number, and so are the episodes. */
   seasons: { number: number; name?: string; episodes: CatalogEpisode[] }[]
 }
 
-/** `startsAt` et `endsAt` en secondes Unix. */
+/** `startsAt` and `endsAt` are in Unix seconds. */
 export interface EpgProgram { title: string; description?: string; startsAt: number; endsAt: number }

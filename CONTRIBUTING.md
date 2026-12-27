@@ -1,6 +1,8 @@
 # Construire et modifier ZkPlayer
 
-Ce document s'adresse aux personnes qui modifient le code. Pour utiliser ZkPlayer, le [README](README.md) suffit.
+Merci de votre intérêt ! Ce document s'adresse aux personnes qui modifient le code. Pour utiliser ZkPlayer, le [README](README.md) suffit. Les échanges suivent le [code de conduite](CODE_OF_CONDUCT.md).
+
+Pour un changement important, [ouvrez d'abord une demande](https://github.com/Zyksa/ZkIptvPlayer/issues/new/choose) : on en parle avant que vous y passiez du temps.
 
 ## Démarrer
 
@@ -22,6 +24,8 @@ npm run dev:test
 | `npm run web` | Construit l'interface, démarre le serveur local et ouvre le navigateur |
 | `npm run web:start` | Démarre le serveur sans reconstruire |
 | `npm run serve:test` | Sert l'interface construite, avec le faux fournisseur et le VLC simulé |
+
+Pendant `npm run dev:test`, deux pages montrent chaque composant dans tous ses états : `/demo/ui.html` et `/demo/media.html`.
 
 Sous Windows, `start-web.bat` installe les dépendances puis lance `npm run web`.
 
@@ -45,6 +49,7 @@ ZkPlayer a deux modes, avec la même interface Vue 3 :
 | `src/player/` | Lecteur intégré de l'application de bureau |
 | `packaging/windows/` | Lanceur, installation et désinstallation |
 | `tests/` | Faux fournisseur, VLC simulé et tests dans le navigateur |
+| `demo/` | Galeries de composants, pour le développement seulement |
 
 ## Vérifier une modification
 
@@ -53,6 +58,7 @@ npm run check                      # types, tests unitaires, construction
 npx playwright install chromium    # une seule fois
 npm run test:e2e                   # tests dans Chromium, sur l'interface construite
 npm run test:scripts               # scripts de publication
+npm run test:perf                  # facultatif : temps mesurés avec 200 000 titres
 ```
 
 Pour l'archive Windows, sous Windows seulement :
@@ -82,10 +88,10 @@ Quelques règles :
 ## Captures de la documentation
 
 ```bash
-node scripts/screenshots.mjs
+npm run screenshots
 ```
 
-La commande construit l'interface, la remplit avec un catalogue inventé ([showcase.mjs](tests/fixtures/showcase.mjs)) et réécrit `docs/images/`. `--only home,series` en refait une partie. N'ajoutez ni marque, ni logo de chaîne, ni affiche réelle.
+La commande construit l'interface, la remplit avec un catalogue inventé ([showcase.mjs](tests/fixtures/showcase.mjs)) et réécrit `docs/images/`. `npm run screenshots -- --only home,series` en refait une partie. N'ajoutez ni marque, ni logo de chaîne, ni affiche réelle.
 
 ## Application de bureau
 

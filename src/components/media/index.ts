@@ -1,4 +1,4 @@
-// Cards, rows and lists of channels, films, series and episodes. Every state of each one: media.html, with `npm run dev:test`.
+// Cards, rows and lists of channels, films, series and episodes. Every state of each one: demo/media.html, with `npm run dev:test`.
 export { default as CategoryPicker } from './CategoryPicker.vue'
 export { default as ChannelCard } from './ChannelCard.vue'
 export { default as ChannelRow } from './ChannelRow.vue'
@@ -6,7 +6,6 @@ export { default as EpisodeRow } from './EpisodeRow.vue'
 export { default as FavoriteButton } from './FavoriteButton.vue'
 export { default as FolderButton } from './FolderButton.vue'
 export { default as MediaRail } from './MediaRail.vue'
-export { default as PlayButton } from './PlayButton.vue'
 export { default as PosterCard } from './PosterCard.vue'
 export { default as PosterRow } from './PosterRow.vue'
 export { default as RatingBadge } from './RatingBadge.vue'

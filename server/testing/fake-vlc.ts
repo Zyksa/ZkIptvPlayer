@@ -27,7 +27,7 @@ export interface FakeVlcOptions {
   sockets?: boolean
 }
 
-export class FakeVlcProcess extends EventEmitter {
+class FakeVlcProcess extends EventEmitter {
   readonly pid = undefined
   readonly port: number
   readonly password: string

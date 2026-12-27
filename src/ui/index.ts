@@ -1,4 +1,4 @@
-// Generic interface components. Every state of each one: ui.html, with `npm run dev:test`.
+// Generic interface components. Every state of each one: demo/ui.html, with `npm run dev:test`.
 export { default as UiBadge } from './UiBadge.vue'
 export { default as UiBanner } from './UiBanner.vue'
 export { default as UiButton } from './UiButton.vue'

@@ -1,6 +1,6 @@
 @echo off
-rem Pour ceux qui ont copié le dépôt Git. Pour simplement utiliser ZkPlayer, voir README.md :
-rem la version à installer ne demande ni Node.js, ni construction.
+rem For a copy of the Git repository. To simply use ZkPlayer, see README.md: the version
+rem to install needs neither Node.js nor a build.
 setlocal
 chcp 65001 >nul
 cd /d "%~dp0"
@@ -17,8 +17,8 @@ if errorlevel 1 (
   goto :error
 )
 
-rem Cette copie est écrite en dernier. Absente ou différente : l'installation a été
-rem interrompue, ou ZkPlayer a été mis à jour et demande d'autres dépendances.
+rem This copy is written last. Missing or different: the installation was interrupted,
+rem or ZkPlayer was updated and needs other dependencies.
 fc /b package-lock.json "node_modules\.zkplayer-lock.json" >nul 2>nul
 if errorlevel 1 (
   echo Installation des dépendances, la première fois et après certaines mises à jour...
@@ -26,7 +26,7 @@ if errorlevel 1 (
   copy /y package-lock.json "node_modules\.zkplayer-lock.json" >nul || goto :error
 )
 
-rem Toujours reconstruire : une ancienne interface ne correspondrait plus au serveur.
+rem Always build again: an old interface would not match the server any more.
 call npm run web || goto :error
 goto :eof
 

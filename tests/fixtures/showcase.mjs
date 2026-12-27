@@ -202,7 +202,7 @@ const CHANNELS = [
   'Le Fil Info', 'Ciné Minuit', 'Grand Stade', 'Terres Lointaines', 'Les Petits Curieux', 'Scène Ouverte', 'Ma Région', 'À Table', 'Histoires Vraies',
   'Le Fil Météo', 'Ciné Matinée', 'Petit Stade', 'Fonds Marins', 'Dessins et Cie', 'Nuit Blanche', 'Bricole et Jardin', 'Séries en Boucle', 'Archives',
 ]
-const PROGRAMS = ['Le journal', 'Film : Vent d’ouest', 'Finale en direct', 'Au bout du fleuve', 'L’heure des histoires', 'Concert de quartier', 'Le marché du jour', 'Cuisine de saison', 'L’enquête']
+export const PROGRAMS = ['Le journal', 'Film : Vent d’ouest', 'Finale en direct', 'Au bout du fleuve', 'L’heure des histoires', 'Concert de quartier', 'Le marché du jour', 'Cuisine de saison', 'L’enquête']
 /** @type {Record<string, readonly string[]>} */
 const CATEGORIES = {
   get_live_categories: ['Infos', 'Cinéma', 'Sport', 'Découverte', 'Jeunesse', 'Musique'],

@@ -34,7 +34,7 @@ function parseAddress(input: string): URL {
   return url
 }
 
-export function normalizeServer(input: string): string {
+function normalizeServer(input: string): string {
   const url = parseAddress(input)
   if (url.username || url.password) throw new AppError('invalid_url')
   return `${url.origin}${url.pathname.replace(/\/+$/, '')}`

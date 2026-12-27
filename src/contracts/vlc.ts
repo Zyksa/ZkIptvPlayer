@@ -1,15 +1,15 @@
-// Mode web ; mêmes formes en JSON sur le réseau local
+// Web mode. Same shapes in the JSON exchanged with the local server.
 import type { MediaKey } from './media'
 
 export interface VlcCheck { installed: boolean; version: string | null }
 export interface VlcQueueItem { key: MediaKey; url: string; title: string }
 export interface VlcPlayRequest {
-  /** Identifiant du compte ; opaque pour le serveur. */
+  /** Id of the account, which means nothing to the server. */
   scope: string
   kind: 'live' | 'vod'
-  /** 1 à 200 éléments ; le premier est lancé, les suivants s'enchaînent. */
+  /** 1 to 200 items: the first one starts, the others follow. */
   queue: VlcQueueItem[]
-  /** Secondes, appliqué au premier élément seulement. */
+  /** Seconds, for the first item only. */
   startAt: number
   options: { hardwareDecoding: boolean; networkCachingMs: number }
 }
@@ -19,13 +19,13 @@ export interface VlcSession {
   scope: string
   kind: 'live' | 'vod'
   phase: 'opening' | 'playing' | 'paused' | 'ended' | 'closed' | 'failed'
-  /** false : VLC joue mais sa position est illisible. */
+  /** False when VLC plays but its position cannot be read. */
   tracked: boolean
   currentKey: MediaKey
   position: number
   duration: number
   hasNext: boolean
-  /** Dernière position connue de chaque élément lu pendant cette session. */
+  /** Last known position of each item played during this session. */
   positions: VlcPosition[]
   updatedAt: number
 }

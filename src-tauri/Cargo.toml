@@ -3,6 +3,8 @@ name = "zkplayer-desktop"
 version = "2.0.0"
 description = "Native Windows IPTV & VOD Player built with Rust and Tauri 2.0"
 authors = ["ZkPlayer Team"]
+license = "MIT"
+repository = "https://github.com/Zyksa/ZkIptvPlayer"
 edition = "2021"
 
 [build-dependencies]

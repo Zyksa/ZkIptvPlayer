@@ -109,7 +109,7 @@ async function openPlaylist(fetchBytes: FetchBytes, draft: PlaylistDraft, signal
 }
 
 /** While connecting, the HTTP status says what is wrong with what was typed. */
-export function explainRefusal(error: unknown): unknown {
+function explainRefusal(error: unknown): unknown {
   if (!(error instanceof AppError) || error.code !== 'http') return error
   if (error.status === 401 || error.status === 403) return new AppError('bad_credentials', error.detail, error.status)
   if (error.status === 404) return new AppError('not_iptv', error.detail, error.status)

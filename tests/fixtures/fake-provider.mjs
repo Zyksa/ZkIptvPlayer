@@ -42,7 +42,7 @@ export const SIZES = {
  * @typedef {'html' | 'error500' | 'slow' | 'silent' | 'cut' | 'offline'} Failure
  */
 /** @type {readonly Failure[]} */
-export const FAILURES = ['html', 'error500', 'slow', 'silent', 'cut', 'offline']
+const FAILURES = ['html', 'error500', 'slow', 'silent', 'cut', 'offline']
 
 /** Known ids, to reach a special entry directly. Live ids start at 1, films and series both start at 100001. */
 export const IDS = {
@@ -66,7 +66,7 @@ const FIRST_VOD_ID = 100_001
  */
 
 /** @param {string} username @returns {Account | null} null when the username is unknown. */
-export function readAccount(username) {
+function readAccount(username) {
   const match = /^([a-z0-9]+)(?:\.([a-z_]+))?(?:-.*)?$/.exec(username)
   if (!match) return null
   const [, name, action] = match

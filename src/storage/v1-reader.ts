@@ -12,9 +12,9 @@ export const V1_SESSION = 'zkplayer_auth_session'
 export const V1_FAVORITES = 'zkplayer_favorites'
 export const V1_HISTORY = 'zkplayer_continue_watching'
 export const V1_FOLDERS = 'zkplayer_custom_folders_v1'
-export const V1_PROGRESS = 'zkplayer_series_progress_v1'
-export const V1_SETTINGS = 'zkplayer_settings'
-export const V1_CATALOG = 'zkplayer_m3u_cache'
+const V1_PROGRESS = 'zkplayer_series_progress_v1'
+const V1_SETTINGS = 'zkplayer_settings'
+const V1_CATALOG = 'zkplayer_m3u_cache'
 
 /**
  * Removal order after a migration. Each key goes before the ones that help to
@@ -56,7 +56,7 @@ interface V1Media extends Provider {
 type ReadKey = (key: string) => string | null
 
 /** Reads a list, or the whole objects at the start of a list that was cut short. */
-export function readList(text: string | null): Fields[] {
+function readList(text: string | null): Fields[] {
   if (!text) return []
   const parsed = parseJson(text)
   if (parsed !== undefined) return Array.isArray(parsed) ? parsed.filter(isFields) : []

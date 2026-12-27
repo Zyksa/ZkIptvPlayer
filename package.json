@@ -1,7 +1,16 @@
 {
-  "name": "zkplayer-desktop",
+  "name": "zkplayer",
   "private": true,
   "version": "2.0.0",
+  "description": "Lecteur IPTV : votre catalogue dans le navigateur, vos vidéos dans VLC",
+  "license": "MIT",
+  "author": "Zyksa",
+  "homepage": "https://github.com/Zyksa/ZkIptvPlayer#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Zyksa/ZkIptvPlayer.git"
+  },
+  "bugs": "https://github.com/Zyksa/ZkIptvPlayer/issues",
   "type": "module",
   "engines": {
     "node": ">=20.19"
@@ -17,6 +26,8 @@
     "test:e2e": "node tests/e2e/run.mjs",
     "test:scripts": "node --test scripts/release.test.mjs",
     "test:package": "node --test packaging/windows/package.test.mjs",
+    "test:perf": "node tests/perf/measure.mjs",
+    "screenshots": "node scripts/screenshots.mjs",
     "check": "npm run typecheck && npm run test && npm run build",
     "tauri": "tauri",
     "build:web": "vite build",

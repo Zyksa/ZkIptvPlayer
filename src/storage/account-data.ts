@@ -82,7 +82,7 @@ function holdsSecret(url: string, secrets: readonly string[]): boolean {
   })
 }
 
-export function cleanPoster(value: unknown, secrets: readonly string[]): string | undefined {
+function cleanPoster(value: unknown, secrets: readonly string[]): string | undefined {
   const url = asText(value)
   if (!/^https?:\/\/[^/@]+(\/|$)/i.test(url) || url.length > MAX_POSTER || holdsSecret(url, secrets)) return undefined
   return url

@@ -5,7 +5,7 @@ export interface FetchOptions { signal?: AbortSignal }
 export interface Platform {
   mode: 'web' | 'desktop'
   capabilities: { inAppPlayer: boolean; vlcRemote: boolean; windowControls: boolean; ffmpeg: boolean; selfUpdate: boolean }
-  /** Lève AppError. Aucun délai total : 15 s pour se connecter, 20 s sans donnée. */
+  /** Throws AppError. No overall limit: 15 s to connect, 20 s without any data. */
   fetchBytes(url: string, options?: FetchOptions): Promise<ArrayBuffer>
   openExternal(url: string): Promise<void>
   vlc: VlcRemote | null

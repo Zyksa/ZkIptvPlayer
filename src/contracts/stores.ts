@@ -1,4 +1,4 @@
-// Surface publique des stores Pinia, dont les écrans dépendent
+// Public surface of the Pinia stores, which the screens rely on.
 import type { Account, AccountStatus } from './account'
 import type { AppError } from './errors'
 import type {
@@ -10,9 +10,9 @@ import type { VlcSession } from './vlc'
 
 export interface SectionState {
   status: 'idle' | 'loading' | 'ready' | 'error'
-  /** Un rafraîchissement est en cours alors que des données sont affichées. */
+  /** An update is running while data is on screen. */
   refreshing: boolean
-  /** Peut coexister avec `data` : catalogue ancien, actualisation ratée. */
+  /** Can come with `data`: an old catalog whose update failed. */
   error: AppError | null
   data: CatalogSection | null
 }
@@ -21,7 +21,7 @@ export interface SessionStore {
   account: Account | null
   accounts: Account[]
   status: AccountStatus | null
-  /** Dernière erreur de connexion ; non nulle avec `phase: 'ready'` = catalogue en cache, serveur injoignable. */
+  /** Last connection error. With `phase: 'ready'`: kept catalog, server out of reach. */
   error: AppError | null
   start(): Promise<void>
   signIn(draft: AccountDraft, options: { remember: boolean }): Promise<boolean>
@@ -29,29 +29,29 @@ export interface SessionStore {
   retry(): Promise<void>
   switchTo(accountId: string): Promise<boolean>
   signOut(options: { eraseData: boolean }): Promise<void>
-  /** Vérifie la nouvelle connexion du compte actif avant de l'enregistrer. Garde favoris et historique. */
+  /** Checks the new connection of the active account before saving it. Keeps favourites and history. */
   editConnection(draft: AccountDraft): Promise<boolean>
-  /** Oublie un compte mémorisé qui n'est pas le compte actif, avec ses données. */
+  /** Forgets a saved account that is not the active one, along with its data. */
   removeAccount(accountId: string): Promise<void>
 }
 export interface CatalogStore {
   sections: Record<SectionKind, SectionState>
-  /** Dossiers à proposer : ceux du fournisseur, sans les dossiers masqués. */
+  /** Folders to offer: those of the provider, without the hidden ones. */
   visibleCategories(kind: SectionKind): readonly CatalogCategory[]
-  /** Faux quand aucun titre n'a de note : trier par note ne sert alors à rien. */
+  /** False when no title has a rating: sorting by rating is useless then. */
   hasRatings(kind: SectionKind): boolean
   refresh(): Promise<void>
   itemById(kind: SectionKind, id: string): CatalogItem | undefined
   /**
-   * Liste filtrée et triée ; mise en cache par (catégorie, tri).
-   * Sans catégorie, les contenus dont tous les dossiers sont masqués sont absents, comme dans la recherche.
+   * Filtered and sorted list, kept in memory for each folder and sort order.
+   * Without a folder, contents whose folders are all hidden are left out, as in the search.
    */
   list(kind: SectionKind, categoryId: string | null, sort: SortOption): readonly CatalogItem[]
   search(query: SearchQuery): Promise<SearchResult>
   movieDetail(id: string, signal?: AbortSignal): Promise<MovieDetail>
   seriesDetail(id: string, signal?: AbortSignal): Promise<SeriesDetail>
 }
-/** Ce que le catalogue lit ailleurs, fourni au démarrage par `configureCatalog()`. Fonctions réactives. */
+/** What the catalog reads elsewhere, given at startup by `configureCatalog()`. Reactive functions. */
 export interface CatalogSources {
   hiddenCategories(): Record<SectionKind, readonly string[]>
   favoriteKeys(): Iterable<MediaKey>
@@ -60,14 +60,14 @@ export interface CatalogSources {
 export interface SearchQuery { text: string; kind?: SectionKind; categoryId?: string; limitPerKind: number }
 export interface SearchResult {
   text: string
-  /** true si aucun titre exact n'a été trouvé et que la tolérance aux fautes a servi. */
+  /** True when no exact title was found and typing mistakes had to be accepted. */
   approximate: boolean
   counts: Record<SectionKind, number>
   items: Record<SectionKind, CatalogItem[]>
   categories: { kind: SectionKind; category: CatalogCategory }[]
 }
 export interface EpgStore {
-  /** Déclenche le chargement si besoin, au plus 2 requêtes simultanées, mémoire de 5 minutes. */
+  /** Starts the download when needed. At most 2 requests at a time, kept for 5 minutes. */
   nowNext(channelId: string): { now: EpgProgram | null; next: EpgProgram | null } | 'loading' | 'unavailable'
 }
 export interface LibraryStore {
@@ -75,58 +75,62 @@ export interface LibraryStore {
   folders: CustomFolder[]
   isFavorite(key: MediaKey): boolean
   /**
-   * `full` : limite de favoris atteinte. `gone` : compte effacé, dans un autre onglet par exemple. Rien n'a changé.
-   * Sinon `favorite` est le nouvel état. Ici et plus bas, `undo` agit dans le compte d'origine, et seulement si l'état est resté le même.
+   * `full`: too many favourites. `gone`: account erased, in another tab for instance. Nothing changed.
+   * Otherwise `favorite` is the new state. Here and below, `undo` acts on the original account, and only if
+   * the state is still the same.
    */
   toggleFavorite(media: SavedMedia): { ok: true; favorite: boolean; undo: () => void } | { ok: false; reason: 'full' | 'gone' }
-  /** `undo` supprime le dossier s'il ne contient rien d'autre que `firstItem`, sinon retire seulement cet élément. */
+  /** `undo` deletes the folder when it only holds `firstItem`, otherwise it only takes this item out. */
   createFolder(name: string, firstItem?: SavedMedia): { ok: true; id: string; undo: () => void } | { ok: false; reason: 'empty' | 'duplicate' | 'gone' }
   renameFolder(id: string, name: string): { ok: true } | { ok: false; reason: 'empty' | 'duplicate' | 'gone' }
-  /** Renvoie une fonction d'annulation. */
+  /** Returns a function that undoes it. */
   deleteFolder(id: string): () => void
-  /** `isIn` est le nouvel état. */
+  /** `isIn` is the new state. */
   toggleInFolder(folderId: string, media: SavedMedia): { isIn: boolean; undo: () => void }
   isInFolder(folderId: string, key: MediaKey): boolean
   hiddenCategories: Record<SectionKind, readonly string[]>
   setCategoryHidden(kind: SectionKind, categoryId: string, hidden: boolean): { undo: () => void }
-  /** Favoris, dossiers, historique et dossiers masqués du compte, sans aucun secret. */
+  /** Favourites, folders, history and hidden folders of the account, without any secret. */
   exportData(): string
-  /** Fusionne avec les données du compte. Lève AppError si le fichier n'est pas utilisable. */
+  /** Merges with the data of the account. Throws AppError when the file cannot be used. */
   importData(json: string): void
 }
 export interface HistoryStore {
-  /** Films et séries à reprendre, du plus récent au plus ancien, sans les contenus terminés. */
+  /** Films and series to resume, latest first, without the finished ones. */
   resumable: HistoryEntry[]
   recentChannels: HistoryEntry[]
   entries: HistoryEntry[]
   mark(key: MediaKey): WatchMark | undefined
-  /** 0 si rien à reprendre : moins de 10 s, ou terminé. */
+  /** 0 when there is nothing to resume: less than 10 s, or finished. */
   resumePosition(key: MediaKey): number
   lastEpisode(seriesId: string): SavedMedia | undefined
-  /** true si `lastEpisode` a été vu jusqu'au bout sans suite connue. Sa marque ne suffit pas : elle peut dater d'un ancien visionnage. */
+  /**
+   * True when `lastEpisode` was watched to the end and nothing is known to follow. Its mark is not enough: it can
+   * come from an earlier viewing.
+   */
   isLastEpisodeFinished(seriesId: string): boolean
   recordStart(media: SavedMedia): void
   recordProgress(media: SavedMedia, position: number, duration: number): void
-  /** Renvoie une fonction d'annulation. */
+  /** Returns a function that undoes it. */
   remove(key: MediaKey): () => void
-  /** Vide l'historique et les marques de lecture. Renvoie une fonction d'annulation. */
+  /** Clears the history and the playback marks. Returns a function that undoes it. */
   clear(): () => void
 }
-/** Ce que la lecture lit dans le catalogue, fourni au démarrage par `configurePlayback()`. */
+/** What the playback reads in the catalog, given at startup by `configurePlayback()`. */
 export interface PlaybackSources {
-  /** Élément du catalogue, s'il y est encore. */
+  /** Item of the catalog, if it is still there. */
   itemById(kind: SectionKind, id: string): CatalogItem | undefined
   seriesDetail(seriesId: string): Promise<SeriesDetail>
 }
 export interface PlaybackStore {
   current: { media: SavedMedia; phase: VlcSession['phase']; position: number; duration: number; tracked: boolean; next: SavedMedia | null } | null
   error: AppError | null
-  /** Clé en cours d'ouverture, pour désactiver le bouton. */
+  /** Key being opened, to disable the button. */
   openingKey: MediaKey | null
-  /** `siblings` : liste affichée au moment du clic, que `zap` parcourt. */
+  /** `siblings`: list on screen at the time of the click, which `zap` goes through. */
   play(media: SavedMedia, options?: { startAt?: number | 'resume'; siblings?: readonly CatalogItem[] }): Promise<void>
   playNext(): Promise<void>
-  /** Chaîne précédente ou suivante du même dossier. */
+  /** Previous or next channel of the same folder. */
   zap(direction: 1 | -1): Promise<void>
   toggle(): Promise<void>
   seekBy(seconds: number): Promise<void>

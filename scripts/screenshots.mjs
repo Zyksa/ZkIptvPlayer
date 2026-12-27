@@ -1,5 +1,5 @@
 // Takes the screenshots of the documentation again:
-//   node scripts/screenshots.mjs [--only home,series]
+//   npm run screenshots [-- --only home,series]
 // Builds the interface, serves it with the fake provider and the simulated VLC of the tests, and
 // writes docs/images/*.webp. Needs Chromium once: npx playwright install chromium
 
@@ -10,7 +10,7 @@ import { parseArgs } from 'node:util'
 import { chromium } from '@playwright/test'
 import { ROOT, startTestApp } from '../tests/e2e/harness.mjs'
 import { PASSWORD } from '../tests/fixtures/fake-provider.mjs'
-import { MOVIES, SERIES, SHOWCASE_USERNAME } from '../tests/fixtures/showcase.mjs'
+import { MOVIES, PROGRAMS, SERIES, SHOWCASE_USERNAME } from '../tests/fixtures/showcase.mjs'
 
 const OUT = join(ROOT, 'docs/images')
 const DIST = 'dist-screenshots'
@@ -18,7 +18,7 @@ const VIEWPORT = { width: 1280, height: 800 }
 const MAX_TOTAL_BYTES = 1_000_000
 const FIRST_ID = 100_001
 
-const SHOTS = ['connect', 'home', 'series', 'movies']
+const SHOTS = ['connect', 'home', 'series', 'movies', 'live', 'search']
 const { values } = parseArgs({ options: { only: { type: 'string', default: SHOTS.join(',') } } })
 const wanted = values.only.split(',')
 const unknown = wanted.filter((name) => !SHOTS.includes(name))
@@ -119,6 +119,16 @@ async function takeAll(app, page, converter) {
   await open('/films')
   await main.getByRole('link', { name: MOVIES[0].title }).first().waitFor()
   await save(page, converter, 'movies')
+
+  await open('/tv')
+  await main.getByText(PROGRAMS[0]).first().waitFor()
+  await save(page, converter, 'live')
+
+  // A word that finds channels and films together.
+  await open('/recherche?q=nuit')
+  await main.getByRole('link', { name: 'Cargo de nuit' }).first().waitFor()
+  await main.locator('.ui-skeleton').first().waitFor({ state: 'detached' })
+  await save(page, converter, 'search')
 }
 
 mkdirSync(OUT, { recursive: true })

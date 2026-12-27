@@ -11,7 +11,7 @@ const RATIO = 20
 const MAKEUP_DB = 0.6 * -(THRESHOLD_DB - THRESHOLD_DB / RATIO)
 
 /** Connects the amplifier: loud passages are held below saturation. */
-export function connectBoost(context: BaseAudioContext, source: AudioNode, output: AudioNode): void {
+function connectBoost(context: BaseAudioContext, source: AudioNode, output: AudioNode): void {
   const gain = context.createGain()
   gain.gain.value = GAIN * 10 ** (-MAKEUP_DB / 20)
   const limiter = context.createDynamicsCompressor()

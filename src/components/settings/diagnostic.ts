@@ -31,7 +31,7 @@ export function isEncrypted(account: Account): boolean {
   return (account.kind === 'xtream' ? account.server : account.origin).startsWith('https:')
 }
 
-export function describeCatalog(sections: DiagnosticInput['sections']): string {
+function describeCatalog(sections: DiagnosticInput['sections']): string {
   const names = { live: 'chaînes', movie: 'films', series: 'séries' }
   return (['live', 'movie', 'series'] as const)
     .map((kind) => `${sections[kind] ? count.format(sections[kind].items.length) : '?'} ${names[kind]}`)
