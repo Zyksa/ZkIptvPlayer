@@ -23,7 +23,7 @@ Gratuit, en français, sans publicité et sans compte à créer.
 
 ## Fonctionnalités
 
-- **Reprendre où vous en étiez.** Un film reprend à la bonne minute, une série s'ouvre sur le bon épisode, et les épisodes s'enchaînent tout seuls.
+- **Reprendre où vous en étiez.** Un film reprend à la bonne minute, une série s'ouvre sur le bon épisode, et les épisodes s'enchaînent tout seuls, sauf si vous le désactivez dans les réglages.
 - **Une recherche qui pardonne.** Une faute de frappe, des accents oubliés, des mots dans le désordre : elle trouve quand même, dans les chaînes, les films, les séries et les dossiers.
 - **La télé en direct.** L'émission en cours s'affiche sur chaque chaîne, si votre fournisseur l'envoie. La vue en liste ajoute la suivante.
 - **Votre liste à vous.** Favoris, dossiers personnels et historique. Vous pouvez aussi masquer les dossiers qui ne vous intéressent pas.
@@ -81,13 +81,14 @@ Vous préférez une archive ZIP, ou vous êtes sous Linux ou macOS ? Tout est da
 
 ## Premiers pas
 
-1. **Connectez-vous.** Collez le lien ou le message de votre fournisseur, puis cliquez sur **Se connecter**.
+1. **Connectez-vous.** Collez le lien ou le message de votre fournisseur, puis cliquez sur **Se connecter**. Vous avez plutôt une adresse, un identifiant et un mot de passe, ou un lien de playlist ? Choisissez cette option sous le bouton.
 2. **Choisissez.** Cliquez sur une chaîne, un film ou un épisode : il s'ouvre dans VLC.
 3. **Pilotez.** La barre en bas de la page met en pause, avance ou passe à la suite.
+4. **Retrouvez.** Vos favoris, vos dossiers et votre historique sont dans **Ma liste**.
 
 ![La page de connexion : un champ où coller le lien ou le message du fournisseur](docs/images/connect.webp)
 
-Pendant que vous regardez, une fenêtre ZkPlayer reste réduite dans la barre des tâches. Ne la fermez pas : c'est elle qui retient votre position. Pour tout arrêter, utilisez **Réglages**, puis **Quitter ZkPlayer**.
+Pendant que vous regardez, une fenêtre ZkPlayer reste réduite dans la barre des tâches. Ne la fermez pas : c'est elle qui retient votre position. Pour quitter, arrêtez la vidéo, puis utilisez **Réglages**, **Quitter ZkPlayer**.
 
 ## Questions fréquentes
 
@@ -140,12 +141,14 @@ Oui, une [application Windows expérimentale](docs/AIDE.md#lapplication-de-burea
 
 </details>
 
-Une vidéo qui saccade, une chaîne muette, un message d'erreur ? Regardez [les problèmes courants](docs/AIDE.md#un-problème-pendant-lutilisation).
+Une vidéo qui saccade, une chaîne qui ne répond pas, un message d'erreur ? Regardez [les problèmes courants](docs/AIDE.md#un-problème-pendant-lutilisation).
 
 ## Participer
 
 Un bug ou une idée ? [Ouvrez une demande](https://github.com/Zyksa/ZkIptvPlayer/issues/new/choose). Ne publiez jamais le lien de votre fournisseur : il contient votre mot de passe.
 
 Envie de toucher au code ? `npm run dev:test` lance ZkPlayer avec un faux fournisseur et un VLC simulé : aucun abonnement n'est nécessaire. Tout est expliqué dans [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Voir aussi : [les nouveautés](CHANGELOG.md) · [la sécurité et la vérification des téléchargements](SECURITY.md)
 
 Si ZkPlayer vous sert, une étoile sur GitHub aide d'autres personnes à le trouver.

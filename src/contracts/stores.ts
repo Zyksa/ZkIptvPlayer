@@ -80,7 +80,7 @@ export interface LibraryStore {
    * the state is still the same.
    */
   toggleFavorite(media: SavedMedia): { ok: true; favorite: boolean; undo: () => void } | { ok: false; reason: 'full' | 'gone' }
-  /** `undo` deletes the folder when it only holds `firstItem`, otherwise it only takes this item out. */
+  /** `undo` deletes the folder when it holds nothing but `firstItem`, otherwise it only takes this item out. */
   createFolder(name: string, firstItem?: SavedMedia): { ok: true; id: string; undo: () => void } | { ok: false; reason: 'empty' | 'duplicate' | 'gone' }
   renameFolder(id: string, name: string): { ok: true } | { ok: false; reason: 'empty' | 'duplicate' | 'gone' }
   /** Returns a function that undoes it. */

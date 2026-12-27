@@ -25,7 +25,7 @@ npm run dev:test
 | `npm run web:start` | Démarre le serveur sans reconstruire |
 | `npm run serve:test` | Sert l'interface construite, avec le faux fournisseur et le VLC simulé |
 
-Pendant `npm run dev:test`, deux pages montrent chaque composant dans tous ses états : `/demo/ui.html` et `/demo/media.html`.
+Pendant `npm run dev:test`, deux pages montrent chaque composant dans tous ses états : `/demo/ui.html` et `/demo/media.html?provider=<adresse du fournisseur>`. L'adresse du fournisseur s'affiche au démarrage.
 
 Sous Windows, `start-web.bat` installe les dépendances puis lance `npm run web`.
 

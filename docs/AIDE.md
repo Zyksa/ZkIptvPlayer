@@ -44,7 +44,7 @@ Cette méthode ne crée pas de raccourci.
 
 **Mettre à jour.** Un message dans ZkPlayer vous prévient quand une nouvelle version existe. Relancez alors la commande d'installation. Vos favoris et votre historique sont conservés. Si vous utilisez l'archive, quittez ZkPlayer et remplacez l'ancien dossier par le nouveau.
 
-**Désinstaller.** Dans les paramètres de Windows, ouvrez **Applications**, puis **Applications installées**, et désinstallez ZkPlayer. Vos favoris et vos identifiants restent dans le navigateur. Pour les effacer, utilisez d'abord **Réglages**, **Données**, « Se déconnecter et effacer mes données », pour chacun de vos comptes.
+**Désinstaller.** Dans les paramètres de Windows, ouvrez **Applications**, puis **Applications installées**, et désinstallez ZkPlayer. Si vous utilisez l'archive, quittez ZkPlayer et supprimez son dossier. Vos favoris et vos identifiants restent dans le navigateur. Pour les effacer, utilisez d'abord **Réglages**, **Données**, « Se déconnecter et effacer mes données », pour chacun de vos comptes.
 
 ## Linux et macOS
 
