@@ -2,9 +2,10 @@ name: CI
 
 on:
   pull_request:
+  # Other branches are checked by their pull request: both would run everything twice.
   push:
     branches:
-      - "**"
+      - main
   # release.yml runs the same checks. `scope` limits them to "web" or "desktop".
   # It never uses a cache: another run could have written it.
   workflow_call:
