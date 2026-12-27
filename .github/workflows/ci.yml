@@ -17,6 +17,12 @@ on:
 permissions:
   contents: read
 
+env:
+  # For the tests that run on `node --test`: the usual report, and the failures on the page of the run.
+  REPORTERS: >-
+    --test-reporter=spec --test-reporter-destination=stdout
+    --test-reporter=./tests/github-reporter.mjs --test-reporter-destination=stdout
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}-${{ inputs.scope }}
   cancel-in-progress: true
@@ -49,6 +55,8 @@ jobs:
 
       - name: Test the release scripts
         run: npm run test:scripts
+        env:
+          NODE_OPTIONS: ${{ env.REPORTERS }}
 
       - name: Look for known vulnerabilities in the published dependencies
         if: runner.os == 'Linux'
@@ -85,6 +93,8 @@ jobs:
 
       - name: Start it without Node, check the signature of node.exe, install and uninstall it
         run: npm run test:package
+        env:
+          NODE_OPTIONS: ${{ env.REPORTERS }}
 
       # release.yml publishes this file: the one that was just tested.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
