@@ -33,10 +33,6 @@ export interface Preferences {
   hardwareDecoding: boolean
   bufferLevel: 'short' | 'normal' | 'long' | 'very_long'
   seekStep: 10 | 15 | 30
-  volume: number
-  muted: boolean
-  audioBoost: boolean
-  speed: 0.5 | 0.75 | 1 | 1.25 | 1.5 | 2
   uiScale: 'normal' | 'large'
   showEpg: boolean
   checkUpdates: boolean

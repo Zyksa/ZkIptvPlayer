@@ -56,24 +56,26 @@ Gratuit, en français, sans publicité et sans compte à créer.
 
 Il vous faut un PC sous Windows 10 ou 11, en 64 bits.
 
-1. Installez [VLC](https://www.videolan.org/vlc/), si vous ne l'avez pas déjà.
-2. Faites un clic droit sur le bouton Démarrer et choisissez **Terminal** ou **Windows PowerShell**.
-3. Collez cette ligne, puis appuyez sur Entrée :
+1. Faites un clic droit sur le bouton Démarrer et choisissez **Terminal** ou **Windows PowerShell**.
+2. Collez cette ligne, puis appuyez sur Entrée :
 
    ```powershell
-   irm https://raw.githubusercontent.com/Zyksa/ZkIptvPlayer/main/packaging/windows/install.ps1 | iex
+   irm https://github.com/Zyksa/ZkIptvPlayer/raw/main/install.ps1 | iex
    ```
 
-ZkPlayer s'ouvre dans votre navigateur. Les fois suivantes, utilisez son raccourci, sur le Bureau ou dans le menu Démarrer.
+C'est tout : la commande installe ZkPlayer, et VLC s'il vous manque. ZkPlayer s'ouvre dans votre navigateur. Les fois suivantes, utilisez son raccourci, sur le Bureau ou dans le menu Démarrer.
+
+> [!WARNING]
+> N'installez pas les fichiers `ZkPlayer.Desktop` de la page des versions : c'est l'ancienne application de bureau. Smart App Control, une protection de Windows 11, peut la bloquer, et elle n'est plus mise à jour depuis la version 2.0.0. La version navigateur, installée par la commande ci-dessus, fonctionne très bien et continue d'évoluer.
 
 <details>
 <summary>Que fait cette commande ?</summary>
 
 <br>
 
-Elle télécharge ZkPlayer depuis [la page des versions](https://github.com/Zyksa/ZkIptvPlayer/releases/latest), vérifie que le fichier est intact, l'installe dans votre dossier utilisateur et crée les raccourcis. Elle ne demande pas les droits d'administrateur. Vous pouvez [lire le script](packaging/windows/install.ps1) avant de le lancer.
+Elle télécharge ZkPlayer depuis [la page des versions](https://github.com/Zyksa/ZkIptvPlayer/releases/latest), vérifie que le fichier est intact, l'installe dans votre dossier utilisateur et crée les raccourcis. Pour cela, elle ne demande pas les droits d'administrateur. Vous pouvez [lire le script](packaging/windows/install.ps1) avant de le lancer.
 
-Elle n'installe pas VLC. S'il manque, elle propose d'ouvrir sa page officielle.
+Si VLC manque, elle l'installe avec `winget`, l'outil d'installation de Windows. Windows vous demande alors votre accord. Si `winget` n'est pas disponible, elle vous donne l'adresse de la page officielle de VLC.
 
 </details>
 

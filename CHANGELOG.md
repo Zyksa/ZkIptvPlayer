@@ -2,13 +2,14 @@
 
 Toutes les évolutions importantes de ZkPlayer sont répertoriées ici.
 
-## [2.1.0]
+## [À venir]
 
-L'application de bureau s'arrête à la version 2.0.0. ZkPlayer s'ouvre dans votre navigateur et lit les vidéos dans VLC : il n'a plus besoin de FFmpeg ni d'un lecteur à part. Si vous utilisiez l'application, [l'aide](https://github.com/Zyksa/ZkIptvPlayer/blob/main/docs/AIDE.md#quitter-lapplication-de-bureau) explique comment reprendre vos favoris et votre historique.
+L'application de bureau s'arrête à la version 2.0.0. ZkPlayer s'ouvre dans votre navigateur et lit les vidéos dans VLC : il n'a plus besoin de FFmpeg ni de son propre lecteur. Si vous utilisiez l'application, [l'aide](https://github.com/Zyksa/ZkIptvPlayer/blob/main/docs/AIDE.md#quitter-lapplication-de-bureau) explique comment reprendre vos favoris et votre historique.
 
-### Corrections
+### Installation
 
-- La commande d'installation fonctionne aussi dans un terminal ouvert par un programme lancé depuis PowerShell 7.
+- La commande d'installation est plus courte et installe aussi VLC, s'il manque.
+- Elle fonctionne aussi dans un terminal ouvert par un programme lancé depuis PowerShell 7.
 
 ## [2.0.0] - 2026-12-26
 

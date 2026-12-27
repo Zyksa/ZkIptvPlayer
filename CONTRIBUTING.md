@@ -87,12 +87,12 @@ La commande construit l'interface, la remplit avec un catalogue inventé ([showc
 
 ## Publier une version
 
-1. Écrivez la section `## [x.y.z]` de [CHANGELOG.md](CHANGELOG.md). Elle devient le texte de la version sur GitHub.
+1. Dans [CHANGELOG.md](CHANGELOG.md), donnez à la section `## [À venir]` le titre `## [x.y.z]`. Elle devient le texte de la version sur GitHub.
 2. Fusionnez dans `main` et attendez que l'intégration continue réussisse.
 3. Sur `main`, lancez `npm run release:bump -- x.y.z` : la version est écrite dans `package.json` et `package-lock.json`, enregistrée et étiquetée, sans rien envoyer. Le script affiche les deux commandes `git push` à lancer. Si les fichiers portent déjà le bon numéro, il indique la commande `git tag`.
 4. L'étiquette lance [release.yml](.github/workflows/release.yml), qui refait toutes les vérifications puis prépare un brouillon avec l'archive et ses empreintes.
 5. Relisez le brouillon créé sur GitHub, puis publiez-le. La commande d'installation ne trouve que les versions publiées.
 
-Le brouillon contient aussi `latest.json`, copie de [desktop-latest.json](packaging/desktop-latest.json) : l'ancienne application de bureau y lit que la 2.0.0 est sa dernière version.
+Le brouillon contient aussi `latest.json`, copie de [desktop-latest.json](packaging/desktop-latest.json) : l'ancienne application de bureau cherche ce fichier dans la dernière version. Les versions 1 y trouvent la 2.0.0, la dernière à exister.
 
-Le script d'installation est lu sur `main` : une modification de `packaging/windows/install.ps1` vaut pour tout le monde dès sa fusion, avant toute version.
+Le script d'installation est lu sur `main` : une modification de `packaging/windows/install.ps1`, ou de `install.ps1` qui l'appelle, vaut pour tout le monde dès sa fusion, avant toute version.

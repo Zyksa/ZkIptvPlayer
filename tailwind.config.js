@@ -42,20 +42,17 @@ export default {
         panel: 'var(--radius-panel)',
       },
       spacing: {
-        titlebar: 'var(--titlebar-height)',
         topbar: 'var(--topbar-height)',
         toolbar: 'var(--toolbar-height)',
         tabbar: 'var(--tabbar-height)',
         sidebar: 'var(--sidebar-width)',
         rail: 'var(--rail-width)',
-        'inset-top': 'var(--inset-top)',
         'inset-bottom': 'var(--inset-bottom)',
       },
       zIndex: {
         bar: 'var(--z-bar)',
         dialog: 'var(--z-dialog)',
         toast: 'var(--z-toast)',
-        titlebar: 'var(--z-titlebar)',
       },
       transitionDuration: {
         fast: 'var(--time-fast)',

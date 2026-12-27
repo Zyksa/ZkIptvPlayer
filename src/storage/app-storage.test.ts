@@ -288,7 +288,7 @@ describe('preferences', () => {
   it('replaces each invalid field by its default', () => {
     const storage = start()
     const defaults = storage.loadPreferences()
-    browser.local.setItem('zkplayer.prefs', JSON.stringify({ layout: 'list', speed: 3, volume: 4, seekStep: 30, sort: { movie: 'recent', live: 'x' } }))
+    browser.local.setItem('zkplayer.prefs', JSON.stringify({ layout: 'list', bufferLevel: 3, showEpg: 'no', seekStep: 30, sort: { movie: 'recent', live: 'x' } }))
     expect(storage.loadPreferences()).toEqual({ ...defaults, layout: 'list', seekStep: 30, sort: { ...defaults.sort, movie: 'recent' } })
   })
 })

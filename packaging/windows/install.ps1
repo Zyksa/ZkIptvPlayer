@@ -1,5 +1,5 @@
-# Installs or updates ZkPlayer (web version) for the current user, without administrator rights:
-#   irm https://raw.githubusercontent.com/Zyksa/ZkIptvPlayer/main/packaging/windows/install.ps1 | iex
+# Installs or updates ZkPlayer for the current user, without administrator rights, then VLC when it is missing:
+#   irm https://github.com/Zyksa/ZkIptvPlayer/raw/main/install.ps1 | iex
 #
 # This file must stay in ASCII, hence the HTML entities in the messages: PowerShell 5.1 reads a file
 # without byte order mark as ANSI, and `iex` fails on a text that starts with one.
@@ -14,7 +14,7 @@ param(
     [string]$UninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ZkPlayer',
     [int]$Port = 14300,
     [string]$ReleasesUrl = 'https://github.com/Zyksa/ZkIptvPlayer/releases',
-    # Asks nothing and opens nothing.
+    # Does not install VLC and opens nothing.
     [switch]$Quiet
 )
 
@@ -231,6 +231,20 @@ param(
         return $false
     }
 
+    # With winget, the tool of Windows, which checks what it downloads. Windows asks for the administrator rights.
+    function Install-Vlc {
+        $winget = Get-Command 'winget.exe' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($winget) {
+            Write-Message 'Installation de VLC, qui lit les vid&eacute;os. Acceptez la demande de Windows...'
+            $arguments = 'install --id VideoLAN.VLC --exact --source winget'
+            # ZkPlayer is installed: a failure here must not say otherwise.
+            try { Start-Process -FilePath $winget.Source -ArgumentList $arguments -NoNewWindow -Wait } catch { }
+        }
+        if (-not (Test-Vlc)) {
+            Write-Message 'VLC manque encore, et ZkPlayer en a besoin pour lire les vid&eacute;os. Installez-le depuis https://www.videolan.org/vlc/' 'Yellow'
+        }
+    }
+
     $temporary = @()
     $failed = $false
     try {
@@ -309,10 +323,7 @@ param(
         Write-Message "ZkPlayer $($expected.Version) est install&eacute;. Pour l'ouvrir : le raccourci ZkPlayer, sur le Bureau ou dans le menu D&eacute;marrer." 'Green'
 
         if (-not $Quiet) {
-            if (-not (Test-Vlc)) {
-                Write-Message 'VLC est introuvable. ZkPlayer en a besoin pour lire les vid&eacute;os.' 'Yellow'
-                if ((Read-Host '  Ouvrir la page officielle de VLC ? (O/N)') -match '^\s*o') { Start-Process 'https://www.videolan.org/vlc/' }
-            }
+            if (-not (Test-Vlc)) { Install-Vlc }
             if ($Port -ne 14300) { $env:PORT = $Port }
             Start-Process -FilePath (Join-Path $InstallDir 'ZkPlayer.cmd') -ArgumentList '--window' -WorkingDirectory $env:USERPROFILE -WindowStyle Minimized
         }

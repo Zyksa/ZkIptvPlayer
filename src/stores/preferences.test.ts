@@ -9,11 +9,11 @@ beforeEach(() => {
 })
 
 it('keeps every setting for the next start', () => {
-  usePreferencesStore().update({ bufferLevel: 'long', volume: 0.4, layout: 'list' })
+  usePreferencesStore().update({ bufferLevel: 'long', seekStep: 30, layout: 'list' })
   usePreferencesStore().setSort('movie', 'rating')
   setActivePinia(createPinia())
   const { values } = usePreferencesStore()
-  expect(values).toMatchObject({ bufferLevel: 'long', volume: 0.4, layout: 'list', audioBoost: false })
+  expect(values).toMatchObject({ bufferLevel: 'long', seekStep: 30, layout: 'list', showEpg: true })
   expect(values.sort).toEqual({ live: 'name_asc', movie: 'rating', series: 'name_asc' })
 })
 

@@ -159,7 +159,7 @@ describe('migration of an Xtream session', () => {
   it('converts the settings, and never replaces the current ones', () => {
     saveMixedAccounts()
     const { storage } = open()
-    expect(storage.loadPreferences()).toMatchObject({ hardwareDecoding: false, autoPlayNext: false, bufferLevel: 'long', audioBoost: false, seekStep: 10 })
+    expect(storage.loadPreferences()).toMatchObject({ hardwareDecoding: false, autoPlayNext: false, bufferLevel: 'long', seekStep: 10 })
 
     storage.savePreferences({ ...storage.loadPreferences(), layout: 'list', bufferLevel: 'short' })
     saveV1(browser.local, { settings: { bufferSizeMb: 256 } })

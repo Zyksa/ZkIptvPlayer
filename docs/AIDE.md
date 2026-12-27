@@ -59,13 +59,15 @@ npm run web
 
 ## Quitter l'application de bureau
 
-ZkPlayer a existé en application, avec son propre lecteur. Elle s'arrête à la version 2.0.0 et ne reçoit plus de corrections. Pour passer à la version qui s'ouvre dans le navigateur sans perdre vos favoris, vos dossiers et votre historique :
+ZkPlayer a existé en application, avec son propre lecteur. Smart App Control, une protection de Windows 11, peut la bloquer. Elle s'arrête à la version 2.0.0 et ne reçoit plus de corrections. Pour passer à la version qui s'ouvre dans le navigateur sans perdre vos favoris, vos dossiers et votre historique :
 
-1. Dans l'application, ouvrez **Réglages**, **Mises à jour**, et installez la version 2.0.0 si elle vous est proposée.
-2. Dans **Réglages**, **Données**, choisissez « Exporter mes données ».
-3. Installez [ZkPlayer](../README.md#installation) et connectez-vous avec le même compte.
-4. Dans **Réglages**, **Données**, choisissez « Importer mes données » et ouvrez le fichier exporté.
-5. Désinstallez « ZkPlayer Desktop » depuis les applications installées de Windows.
+1. Ouvrez l'application. Si elle propose la version 2.0.0, acceptez : les versions précédentes ne savent pas exporter vos données.
+2. Dans l'application, ouvrez **Réglages**, **Données**, et choisissez « Exporter mes données ».
+3. Installez [ZkPlayer](../README.md#installation) et connectez-vous avec le même compte. Sous Linux, suivez [Linux et macOS](#linux-et-macos).
+4. Dans le navigateur, ouvrez **Réglages**, **Données**, choisissez « Importer mes données » et ouvrez le fichier exporté.
+5. Avec plusieurs comptes, recommencez les étapes 2 à 4 pour chacun : un fichier ne contient que le compte ouvert.
+6. Quand tout est dans le navigateur, retirez votre mot de passe de l'application : **Réglages**, **Données**, « Se déconnecter et effacer mes données », pour chaque compte.
+7. Désinstallez « ZkPlayer Desktop » depuis les applications installées de Windows.
 
 ## Demander de l'aide
 

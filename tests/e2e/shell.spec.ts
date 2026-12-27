@@ -82,6 +82,16 @@ test.beforeEach(async ({ page }) => {
   page.on('framenavigated', (frame) => expect.soft(frame.url(), 'address').not.toMatch(secret))
 })
 
+/** The screens without any frame: their content is in the middle of the window. */
+async function expectCentered(page: Page) {
+  const window = page.viewportSize()!
+  const main = (await page.getByRole('main').boundingBox())!
+  const logo = (await page.getByRole('main').locator('img').boundingBox())!
+  expect(main.height).toBe(window.height)
+  expect(Math.abs(logo.x + logo.width / 2 - window.width / 2)).toBeLessThan(10)
+  expect(logo.y).toBeGreaterThan(window.height / 5)
+}
+
 test.describe('first launch', () => {
   test('one paste and Enter lead to the catalog', async ({ page, app }) => {
     await page.goto('/')
@@ -258,6 +268,7 @@ test.describe('next launches', () => {
     app.provider.setFailure('demo-wait', 'silent')
     await page.reload()
     await expect(page.getByText('Restauration de votre session').first()).toBeVisible()
+    await expectCentered(page)
     await expect(page.getByText('Le serveur met du temps à répondre.')).toBeVisible({ timeout: 10_000 })
     await page.getByRole('button', { name: 'Annuler' }).click()
     await expect(page.getByLabel('Identifiant')).toHaveValue('demo-wait')
@@ -375,6 +386,7 @@ test.describe('accounts', () => {
     await accountMenu(page, 'demo-quit').click()
     await page.getByRole('menuitem', { name: 'Quitter ZkPlayer' }).click()
     await expect(page.getByText('ZkPlayer est arrêté', { exact: true })).toBeVisible()
+    await expectCentered(page)
   })
 })
 

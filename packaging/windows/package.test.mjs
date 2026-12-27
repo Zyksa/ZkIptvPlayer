@@ -25,6 +25,7 @@ const ARCHIVE = join(resolve(ROOT, process.env.ZKPLAYER_PACKAGE_DIR ?? 'dist-web
 if (!existsSync(ARCHIVE)) throw new Error(`${ARCHIVE} est introuvable. Lancez d'abord : node scripts/package-web.mjs`)
 
 const INSTALL = join(ROOT, 'packaging/windows/install.ps1')
+const SHORT_INSTALL = join(ROOT, 'install.ps1')
 const UNINSTALL = join(ROOT, 'packaging/windows/uninstall.ps1')
 const SYSTEM32 = join(process.env.SystemRoot, 'System32')
 const POWERSHELL = join(SYSTEM32, 'WindowsPowerShell', 'v1.0', 'powershell.exe')
@@ -137,7 +138,7 @@ test('node.exe keeps the valid signature of the OpenJS Foundation', async () => 
 
 test('the scripts only hold ASCII characters', () => {
   // PowerShell 5.1 reads a file without byte order mark as ANSI, and `irm | iex` fails on one with it.
-  for (const file of [INSTALL, UNINSTALL]) assert.doesNotMatch(readFileSync(file, 'latin1'), /[^\x00-\x7f]/, file)
+  for (const file of [INSTALL, SHORT_INSTALL, UNINSTALL]) assert.doesNotMatch(readFileSync(file, 'latin1'), /[^\x00-\x7f]/, file)
 })
 
 test('the launcher starts the server without Node in PATH, and closes when ZkPlayer quits', async (t) => {
@@ -485,6 +486,34 @@ test('install.ps1 downloads the latest release when it runs from memory', async 
   const missing = await place.runInstall({ ReleasesUrl: `${url}/releases` })
   assert.equal(missing.code, 1)
   assert.match(missing.output, /Internet|GitHub/)
+})
+
+test('the short address runs the real installer', () => {
+  const [, path] = /^Invoke-RestMethod https:\/\/raw\.githubusercontent\.com\/Zyksa\/ZkIptvPlayer\/main\/(\S+) \| Invoke-Expression$/m.exec(readFileSync(SHORT_INSTALL, 'utf8'))
+  assert.equal(join(ROOT, path), INSTALL)
+  assert.match(readFileSync(join(ROOT, 'README.md'), 'utf8'), /irm https:\/\/github\.com\/Zyksa\/ZkIptvPlayer\/raw\/main\/install\.ps1 \| iex/)
+})
+
+test('install.ps1 installs VLC when it is missing, and says so when it cannot', async () => {
+  // Only the functions of the script, with a pretended winget.
+  const run = async (winget, start) => (await powershell(`
+    $ast = [Management.Automation.Language.Parser]::ParseFile(${quote(INSTALL)}, [ref]$null, [ref]$null)
+    . ([scriptblock]::Create((($ast.FindAll({ $args[0] -is [Management.Automation.Language.FunctionDefinitionAst] }, $true) | ForEach-Object { $_.Extent.Text }) -join [Environment]::NewLine)))
+    $ErrorActionPreference = 'Stop'
+    $script:hasVlc = $false
+    function Test-Vlc { $script:hasVlc }
+    function Get-Command { ${winget} }
+    function Start-Process { param($FilePath, $ArgumentList, [switch]$NoNewWindow, [switch]$Wait) "started: $FilePath $ArgumentList"; ${start} }
+    Install-Vlc
+    'the installation goes on'`)).output
+  const found = "[pscustomobject]@{ Source = 'winget.exe' }"
+
+  const installed = await run(found, '$script:hasVlc = $true')
+  assert.match(installed, /started: winget\.exe install --id VideoLAN\.VLC --exact --source winget/)
+  assert.doesNotMatch(installed, /VLC manque encore/)
+  for (const output of [await run('', ''), await run(found, ''), await run(found, "throw 'refused'")]) {
+    assert.match(output, /VLC manque encore[^]*https:\/\/www\.videolan\.org\/vlc\/[^]*the installation goes on/)
+  }
 })
 
 test('install.ps1 and uninstall.ps1 declare and remove the application in Windows', async () => {
