@@ -279,7 +279,9 @@ describe('startServer', () => {
   it('answers 404 for a missing file rather than caching the page in its place', async () => {
     const { url } = await start()
     expect((await fetch(`${url}/assets/old.js`)).status).toBe(404)
-    expect((await fetch(`${url}/..%5c..%5cpackage.json`)).status).toBe(403)
+    expect((await fetch(`${url}/..%2f..%2fpackage.json`)).status).toBe(403)
+    // A backslash only separates folders on Windows. Elsewhere, this is the name of a missing file.
+    expect((await fetch(`${url}/..%5c..%5cpackage.json`)).status).toBe(process.platform === 'win32' ? 403 : 404)
     expect((await fetch(url, { method: 'POST' })).status).toBe(405)
   })
 
