@@ -13,7 +13,7 @@
 Sur certains PC sous Windows 11, une protection nommée Smart App Control refuse les fichiers `.bat`, `.cmd`, `.ps1` et les raccourcis téléchargés, quel que soit leur auteur ([liste de Microsoft](https://support.microsoft.com/fr-fr/topic/smart-app-control-has-blocked-an-app-with-a-dangerous-file-extension-60343058-66f2-4548-b978-e484e13abe89)). C'est pour cela que l'installation passe par une commande : elle crée les fichiers sur votre ordinateur au lieu de vous faire ouvrir un fichier téléchargé.
 
 - **Vous avez utilisé l'archive ZIP.** Supprimez le dossier extrait et reprenez à l'étape « Débloquer », [plus bas](#installer-sans-la-commande). Si Windows refuse encore, utilisez la commande du [guide d'installation](../README.md#installation).
-- **La commande est bloquée elle aussi.** [Signalez-le](https://github.com/Zyksa/ZkIptvPlayer/issues/new/choose) avec le message affiché. Nous n'avons pas encore pu l'essayer sur un PC où Smart App Control est actif.
+- **La commande est bloquée elle aussi.** [Signalez-le](https://github.com/Zyksa/ZkIptvPlayer/issues/new/choose) avec le message affiché.
 
 Gardez les protections de Windows et votre antivirus activés. Rien dans ce guide ne demande de les couper.
 

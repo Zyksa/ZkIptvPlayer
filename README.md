@@ -54,7 +54,7 @@ Gratuit, en français, sans publicité et sans compte à créer.
 
 ## Installation
 
-Il vous faut un PC sous Windows 11 en 64 bits. Windows 10 devrait convenir aussi, sans que nous l'ayons essayé.
+Il vous faut un PC sous Windows 10 ou 11, en 64 bits.
 
 1. Installez [VLC](https://www.videolan.org/vlc/), si vous ne l'avez pas déjà.
 2. Faites un clic droit sur le bouton Démarrer et choisissez **Terminal** ou **Windows PowerShell**.
