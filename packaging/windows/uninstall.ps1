@@ -2,7 +2,8 @@
 # ASCII only, for the reason given in install.ps1.
 [CmdletBinding()]
 param(
-    [string]$InstallDir = (Split-Path -Parent $PSScriptRoot),
+    # Empty: the folder this script is in.
+    [string]$InstallDir = '',
     [string]$DesktopDir = ([Environment]::GetFolderPath('Desktop')),
     [string]$StartMenuDir = ([Environment]::GetFolderPath('Programs')),
     [string]$UninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ZkPlayer',
@@ -11,6 +12,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# Not a default value above: with -File, PowerShell 5.1 only knows $PSScriptRoot from here on.
+if (-not $InstallDir) { $InstallDir = Split-Path -Parent $PSScriptRoot }
 # This script is in `app`: last, so that Windows can start it again after a failure.
 $entries = 'runtime', 'ZkPlayer.cmd', 'LISEZ-MOI.txt', 'LICENSE', 'app'
 

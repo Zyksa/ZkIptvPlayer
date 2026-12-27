@@ -229,6 +229,21 @@ test('uninstall.ps1 stops ZkPlayer and removes the empty folder', async () => {
   assert.deepEqual(place.siblings(), [])
 })
 
+test('uninstall.ps1 finds its own folder when Windows runs it', async () => {
+  const place = await createPlace('application installée')
+  assert.equal((await place.runInstall()).code, 0)
+  // As in the command that install.ps1 declares: -File, and no -InstallDir.
+  const script = join(place.install, 'app', 'uninstall.ps1')
+  const child = spawn(POWERSHELL, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '-Quiet',
+    '-DesktopDir', place.desktop, '-StartMenuDir', place.startMenu, '-UninstallKey', '', '-Port', String(place.port)], { env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+  children.add(child)
+  let output = ''
+  for (const stream of [child.stdout, child.stderr]) stream.on('data', (text) => { output += text })
+  assert.deepEqual(await once(child, 'close'), [0, null], output)
+  assert.deepEqual(place.siblings(), [])
+  assert.deepEqual(readdirSync(place.desktop), [])
+})
+
 test('install.ps1 refuses an altered archive and keeps the installed version', async () => {
   const place = await createPlace('archive modifiée')
   assert.equal((await place.runInstall()).code, 0)
