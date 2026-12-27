@@ -1,29 +1,4 @@
 /* Layout of the gallery itself. Nothing here belongs to the application. */
-.demo-titlebar {
-  position: fixed;
-  z-index: var(--z-titlebar);
-  inset: 0 0 auto;
-  display: flex;
-  align-items: center;
-  height: var(--titlebar-height);
-  padding-left: 0.75rem;
-  background-color: rgb(var(--c-well));
-  font-size: 13px;
-}
-
-.demo-titlebar button {
-  width: 46px;
-  height: 100%;
-}
-
-.demo-titlebar button:focus-visible {
-  outline-offset: -3px;
-}
-
-.demo-page {
-  padding-top: var(--inset-top);
-}
-
 .demo-section {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

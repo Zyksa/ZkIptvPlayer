@@ -59,7 +59,6 @@ import { accountInitials, accountName, accountOrigin } from '@/components/shell/
 import { formatMoment, useAnnouncedUpdate, useCatalogUpdate } from '@/components/shell/catalog-update'
 import { askSignOut } from '@/components/shell/sign-out'
 import { errorMessage } from '@/domain/messages'
-import { getPlatform } from '@/platform'
 import { useSessionStore } from '@/stores/session'
 import { UiBanner, UiButton, UiSwitch, useToast } from '@/ui'
 import ConnectionDialog from './ConnectionDialog.vue'
@@ -111,10 +110,9 @@ const updateCatalog = useAnnouncedUpdate()
 
 // ---------------------------------------------------------------- "Rester connecté"
 
-const place = getPlatform().mode === 'web' ? 'dans ce navigateur' : 'sur cet ordinateur'
 const secret = computed(() => (props.account.kind === 'xtream' ? 'mot de passe' : 'lien de playlist'))
 const rememberHelp = computed(() => (props.account.remember
-  ? `Votre ${secret.value} est enregistré ${place}, en clair. Désactivez sur un ordinateur partagé.`
+  ? `Votre ${secret.value} est enregistré dans ce navigateur, en clair. Désactivez sur un ordinateur partagé.`
   : `Votre ${secret.value} n'est pas enregistré. Il faudra le saisir à la prochaine ouverture.`))
 
 /** Draws the switch again after a refusal: it has already moved. */

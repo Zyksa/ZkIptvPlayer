@@ -185,23 +185,6 @@ describe('play', () => {
     expect(page.useHistoryStore().lastEpisode('7')?.key).toBe('episode:7:3')
   })
 
-  it('knows the next episode of the player window even when the list comes late', async () => {
-    platform.vlc = null
-    const playback = page.usePlaybackStore()
-    let answer = (_: ReturnType<typeof seriesDetail>) => {}
-    sources.seriesDetail.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
-    const slow = playback.play(episode(2))
-    await vi.advanceTimersByTimeAsync(6_000)
-    await slow
-    const { current } = playback
-    expect(current?.next).toBeNull()
-    answer(seriesDetail(12))
-    await vi.advanceTimersByTimeAsync(0)
-    expect(playback.current?.next?.key).toBe('episode:7:3')
-    // The same object: another one would start the video again.
-    expect(playback.current).toBe(current)
-  })
-
   it('queues one version of each episode', async () => {
     const detail = seriesDetail(3)
     detail.seasons[0].episodes = detail.seasons[0].episodes.flatMap((entry) =>
@@ -212,8 +195,7 @@ describe('play', () => {
     expect(page.usePlaybackStore().current?.next?.key).toBe('episode:7:2VOSTFR')
   })
 
-  it.each([true, false])('resumes at its position an episode put back online with another id (VLC: %s)', async (hasVlc) => {
-    if (!hasVlc) platform.vlc = null
+  it('resumes at its position an episode put back online with another id', async () => {
     const old: SavedMedia = { ...episode(2), key: 'episode:7:old', id: 'old' }
     const history = page.useHistoryStore()
     history.recordStart(old)
@@ -221,7 +203,7 @@ describe('play', () => {
     const playback = page.usePlaybackStore()
     await playback.play(old)
     expect(playback.current).toMatchObject({ media: { key: 'episode:7:2' }, next: { key: 'episode:7:3' }, position: 600 })
-    if (hasVlc) expect(vlc.requests[0]).toMatchObject({ startAt: 600, queue: expect.arrayContaining([expect.objectContaining({ key: 'episode:7:12' })]) })
+    expect(vlc.requests[0]).toMatchObject({ startAt: 600, queue: expect.arrayContaining([expect.objectContaining({ key: 'episode:7:12' })]) })
   })
 
   it('goes on with the following episode when the one to resume was removed', async () => {
@@ -448,20 +430,4 @@ describe('following VLC', () => {
     await page.usePlaybackStore().syncVlc()
     expect(sessionStorage.getItem('zkplayer.queues')).toBeNull()
   })
-})
-
-it('on desktop, only says what to play', async () => {
-  platform.vlc = null
-  const playback = page.usePlaybackStore()
-  await playback.play(episode(1), { startAt: 90 })
-  expect(playback.current).toMatchObject({ media: { key: 'episode:7:1' }, position: 90, next: { key: 'episode:7:2' } })
-  expect(playback.openingKey).toBeNull()
-  const history = page.useHistoryStore()
-  history.recordStart(episode(1))
-  history.recordProgress(episode(1), 2_600, 2_700)
-  expect(history.lastEpisode('7')?.key).toBe('episode:7:2')
-  await playback.playNext()
-  expect(playback.current?.media.key).toBe('episode:7:2')
-  await playback.stop()
-  expect(playback.current).toBeNull()
 })

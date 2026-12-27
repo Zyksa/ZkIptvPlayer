@@ -117,7 +117,7 @@
           v-if="!isUnreachable"
           v-model="remember"
           label="Rester connecté sur cet ordinateur"
-          :help="`Vos identifiants sont enregistrés ${isWeb ? 'dans ce navigateur' : 'sur cet ordinateur'}, en clair. Sur un ordinateur partagé, décochez et pensez à vous déconnecter.`"
+          help="Vos identifiants sont enregistrés dans ce navigateur, en clair. Sur un ordinateur partagé, décochez et pensez à vous déconnecter."
           :disabled="isBusy"
         />
 
@@ -139,7 +139,7 @@
       </nav>
 
       <footer class="connect-footer">
-        <VlcLine v-if="isWeb" />
+        <VlcLine />
         <p>ZkPlayer ne fournit aucune chaîne ni aucun film.</p>
       </footer>
     </div>
@@ -156,7 +156,6 @@ import SavedAccounts from '@/components/connection/SavedAccounts.vue'
 import VlcLine from '@/components/connection/VlcLine.vue'
 import { useConnectionForm, type ConnectionField, type ConnectionMode } from '@/components/connection/use-connection-form'
 import GlobalBanner from '@/components/shell/GlobalBanner.vue'
-import { getPlatform } from '@/platform'
 import { enterApp, goBack } from '@/router'
 import { useSessionStore } from '@/stores/session'
 import { UiButton, UiCheckbox, UiField, UiPasswordField } from '@/ui'
@@ -172,7 +171,6 @@ const router = useRouter()
 const session = useSessionStore()
 const form = useConnectionForm()
 const { mode, values, remember, errors, formError, understood } = form
-const isWeb = getPlatform().mode === 'web'
 
 const isBusy = computed(() => session.phase === 'connecting')
 const canReturn = computed(() => session.phase === 'ready' || (isBusy.value && wasOpen.value))

@@ -199,8 +199,7 @@ export const usePlaybackStore = defineStore('playback', () => {
     }
 
     try {
-      const remote = vlc()
-      if (remote) current.value = opening
+      current.value = opening
       const playables = await listPlayables(account, media, outdated)
       if (outdated()) return
       const items = playables.map((playable) => playable.media)
@@ -210,19 +209,13 @@ export const usePlaybackStore = defineStore('playback', () => {
       opening = { ...opening, media: first, position: startAt, next: items[1] ?? null }
       current.value = opening
 
-      if (!remote) {
-        rememberQueue(account.id, items)
-        requestedKey.value = null
-        return
-      }
-
       const { autoPlayNext, hardwareDecoding, bufferLevel } = preferences.values
       const queue = buildVlcQueue(account, autoPlayNext ? playables : playables.slice(0, 1))
       const session = await enqueue(async () => {
         if (outdated()) return null
         // Written first: the page may be closed before VLC has finished opening.
         rememberQueue(account.id, items)
-        const answer = await remote.play({
+        const answer = await vlc().play({
           scope: account.id,
           kind: isLive ? 'live' : 'vod',
           queue,
@@ -267,11 +260,9 @@ export const usePlaybackStore = defineStore('playback', () => {
   }
 
   async function send(command: VlcCommand): Promise<void> {
-    const remote = vlc()
-    if (!remote) return
     const mine = generation
     try {
-      const session = await enqueue(() => remote.command(command))
+      const session = await enqueue(() => vlc().command(command))
       if (session) recordVlcSession(session)
       // Of several quick commands, only the last answer tells where VLC is now.
       if (pendingOrders === 0 && mine === generation) present(session)
@@ -281,7 +272,7 @@ export const usePlaybackStore = defineStore('playback', () => {
   }
 
   async function playNext(): Promise<void> {
-    if (vlc() && shown?.hasNext && isActive(shown)) return send({ type: 'next' })
+    if (shown?.hasNext && isActive(shown)) return send({ type: 'next' })
     const next = current.value?.next
     if (next) await play(next)
   }
@@ -322,15 +313,14 @@ export const usePlaybackStore = defineStore('playback', () => {
   /** Also dismisses a failure. */
   async function stop(): Promise<void> {
     generation += 1
-    const running = vlc() !== null && (openingKey.value !== null || (shown !== null && isActive(shown)))
+    const running = openingKey.value !== null || (shown !== null && isActive(shown))
     lastRequest = null
     error.value = null
     forgetCurrent()
-    const remote = running ? vlc() : null
-    if (!remote) return
+    if (!running) return
     // Refused when nothing is open any more. If VLC does go on playing, the next reading shows it.
     await enqueue(async () => {
-      const session = await remote.command({ type: 'stop' })
+      const session = await vlc().command({ type: 'stop' })
       if (session) recordVlcSession(session)
     }).catch(() => {})
   }
@@ -338,16 +328,10 @@ export const usePlaybackStore = defineStore('playback', () => {
   /** Reads the state of VLC, saves what was played and refreshes `current`. Never throws. */
   async function syncVlc(): Promise<void> {
     if (!activeAccount.value) forgetOrphanQueues()
-    let remote
-    try {
-      remote = vlc()
-    } catch {
-      return
-    }
-    if (!remote || pendingOrders > 0) return
+    if (pendingOrders > 0) return
     const startedIn = orders
     try {
-      const session = await remote.status()
+      const session = await vlc().status()
       if (startedIn !== orders || pendingOrders > 0) return
       if (session) recordVlcSession(session)
       // The list of episodes is being fetched: what VLC still plays is about to be replaced.

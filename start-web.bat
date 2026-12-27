@@ -4,7 +4,7 @@ rem to install needs neither Node.js nor a build.
 setlocal
 chcp 65001 >nul
 cd /d "%~dp0"
-title ZkPlayer (mode web)
+title ZkPlayer
 
 where node >nul 2>nul
 if errorlevel 1 (

@@ -18,7 +18,7 @@
         <DataSection />
         <UpdateSection />
         <DiagnosticSection :account="session.account" />
-        <QuitSection v-if="canQuit" />
+        <QuitSection />
       </div>
     </div>
   </div>
@@ -38,13 +38,11 @@ import SettingsNav from '@/components/settings/SettingsNav.vue'
 import UpdateSection from '@/components/settings/UpdateSection.vue'
 import { accountName } from '@/components/shell/account-text'
 import { useScrollMemory } from '@/composables/useScrollMemory'
-import { getPlatform } from '@/platform'
 import { useSessionStore } from '@/stores/session'
 import { UiButton, UiState } from '@/ui'
 
 const session = useSessionStore()
 const router = useRouter()
-const canQuit = getPlatform().vlc !== null
 
 const sections = [
   { id: 'compte', label: 'Compte' },
@@ -53,7 +51,7 @@ const sections = [
   { id: 'donnees', label: 'Données' },
   { id: 'mises-a-jour', label: 'Mises à jour' },
   { id: 'diagnostic', label: 'Diagnostic' },
-  ...(canQuit ? [{ id: 'quitter', label: 'Quitter' }] : []),
+  { id: 'quitter', label: 'Quitter' },
 ]
 
 /** Another account means another catalog: its home page. A failure leads to the connection page by itself. */

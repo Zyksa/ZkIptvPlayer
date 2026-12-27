@@ -4,7 +4,7 @@ import { computed, onScopeDispose, shallowReactive } from 'vue'
 export interface BannerAction {
   label: string
   run?: () => void
-  /** Page outside the application: the action becomes a link. Web mode only: on desktop, call `openExternal` from `run`. */
+  /** Page outside the application: the action becomes a link. */
   href?: string
   loading?: boolean
 }

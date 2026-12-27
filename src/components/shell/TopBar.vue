@@ -13,8 +13,7 @@
 import { ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, Maximize, Minimize } from 'lucide-vue-next'
-import { getPlatform } from '@/platform'
-import { useFullscreen } from '@/player/useFullscreen'
+import { useFullscreen } from '@/composables/useFullscreen'
 import { canGoBack, goBack } from '@/router'
 import { UiIconButton } from '@/ui'
 import SearchBox from './SearchBox.vue'
@@ -25,8 +24,7 @@ const route = useRoute()
 const router = useRouter()
 const search = useTemplateRef('search')
 const { isFullscreen, toggle } = useFullscreen()
-// The desktop application has this button in its title bar.
-const canGoFullscreen = getPlatform().mode === 'web' && document.fullscreenEnabled
+const canGoFullscreen = document.fullscreenEnabled
 
 const canReturn = ref(false)
 watch(() => route.fullPath, () => { canReturn.value = canGoBack() || route.meta.parent !== undefined }, { immediate: true })

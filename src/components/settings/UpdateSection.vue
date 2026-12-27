@@ -3,7 +3,7 @@
     <SettingRow :label="`ZkPlayer ${version}`">
       <template #note><p class="setting-help" role="status">{{ result.text }}</p></template>
       <a v-if="result.url" class="ui-button" data-variant="secondary" data-size="md" :href="result.url" target="_blank" rel="noopener noreferrer">Voir la nouvelle version</a>
-      <UiButton :loading="result.isChecking" :disabled="result.isInstalling" @click="check">{{ result.isChecking ? 'Vérification…' : 'Vérifier maintenant' }}</UiButton>
+      <UiButton :loading="result.isChecking" @click="check">{{ result.isChecking ? 'Vérification…' : 'Vérifier maintenant' }}</UiButton>
     </SettingRow>
     <UiSwitch
       :model-value="preferences.values.checkUpdates"

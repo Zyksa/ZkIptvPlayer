@@ -101,16 +101,13 @@ function useStorageBanner() {
   })
 }
 
-/** Web mode. The desktop application updates itself. */
 function useUpdateBanner() {
-  const remote = getPlatform().vlc
-  if (!remote) return
   const preferences = usePreferencesStore()
   const release = shallowRef<{ version: string; url: string } | null>(null)
   watch(() => preferences.values.checkUpdates, async (isWanted) => {
     release.value = null
     if (!isWanted) return
-    const info = await remote.serverInfo().catch(() => null)
+    const info = await getPlatform().vlc.serverInfo().catch(() => null)
     if (info?.latestVersion && info.releaseUrl && isNewerVersion(info.latestVersion, info.version)) {
       release.value = { version: info.latestVersion, url: info.releaseUrl }
     }

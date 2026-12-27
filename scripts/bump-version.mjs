@@ -12,9 +12,6 @@ const VERSION_FILES = {
   'package.json': [VERSION],
   // The version of the project appears twice, before the versions of its dependencies.
   'package-lock.json': [VERSION, /(?<="packages": \{\s+"": \{[^}]*?)"version": "[^"]+"/],
-  'src-tauri/tauri.conf.json': [VERSION],
-  'src-tauri/Cargo.toml': [/(?<=^version = )"[^"]+"/m],
-  'src-tauri/Cargo.lock': [/(?<=name = "zkplayer-desktop"\r?\nversion = )"[^"]+"/],
 }
 
 function fail(message) {
@@ -55,7 +52,7 @@ const contents = Object.entries(VERSION_FILES).map(([file, patterns]) => {
   let text = readFileSync(file, 'utf8')
   for (const pattern of patterns) {
     if (!pattern.test(text)) fail(`Version introuvable dans ${file}.`)
-    text = text.replace(pattern, (match) => (match.startsWith('"version"') ? `"version": "${version}"` : `"${version}"`))
+    text = text.replace(pattern, `"version": "${version}"`)
   }
   return { file, text }
 })

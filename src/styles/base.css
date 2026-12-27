@@ -19,8 +19,7 @@ h3 {
 
 /* Text can be copied everywhere, except on controls. */
 button,
-[role='tab'],
-[data-tauri-drag-region] {
+[role='tab'] {
   user-select: none;
 }
 

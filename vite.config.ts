@@ -31,20 +31,10 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
-  build: {
-    // Only hls.js is larger than the default limit, and it loads on demand.
-    chunkSizeWarningLimit: 600,
-  },
-  // Vite options tailored for Tauri development
-  clearScreen: false,
   server: {
     port: 1420,
     strictPort: true,
     // Loopback only: the dev server also exposes the relay and "open in VLC".
     host: '127.0.0.1',
-    watch: {
-      // Ignore src-tauri so Vite watcher doesn't lock target build files on Windows
-      ignored: ['**/src-tauri/**'],
-    },
   },
 })

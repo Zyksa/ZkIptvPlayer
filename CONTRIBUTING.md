@@ -33,20 +33,20 @@ Sous Windows, `start-web.bat` installe les dépendances puis lance `npm run web`
 
 ## Organisation
 
-ZkPlayer a deux modes, avec la même interface Vue 3 :
+ZkPlayer a trois parties :
 
-- **navigateur**, le mode principal : `server/`, un serveur Node sans dépendance, lit les catalogues, que le navigateur ne peut pas lire lui-même, et pilote VLC par son interface HTTP ;
-- **bureau**, expérimental : `src-tauri/`, une application Tauri 2 dont le relais local utilise FFmpeg.
+- **l'interface**, en Vue 3, s'affiche dans le navigateur et garde les données de l'utilisateur ;
+- **le serveur local**, `server/`, en Node et sans dépendance, lit les catalogues, que le navigateur ne peut pas lire lui-même, et pilote VLC par son interface HTTP ;
+- **VLC** lit les vidéos. ZkPlayer ne contient aucun lecteur.
 
 | Dossier | Contenu |
 |---|---|
-| `src/contracts/` | Types partagés par l'interface, le serveur et l'application de bureau |
+| `src/contracts/` | Types partagés par l'interface et le serveur |
 | `src/domain/` | Analyse des playlists et des réponses, recherche, messages d'erreur. Sans Vue ni réseau |
 | `src/storage/` | Données de l'utilisateur, une clé par compte, et reprise des données de la version 1 |
 | `src/provider/`, `src/workers/` | Téléchargement et analyse du catalogue, hors du fil principal |
-| `src/platform/` | Ce qui diffère entre le navigateur et le bureau |
+| `src/platform/` | Appels au serveur local |
 | `src/stores/`, `src/views/`, `src/components/`, `src/ui/` | État, écrans et composants |
-| `src/player/` | Lecteur intégré de l'application de bureau |
 | `packaging/windows/` | Lanceur, installation et désinstallation |
 | `tests/` | Faux fournisseur, VLC simulé et tests dans le navigateur |
 | `demo/` | Galeries de composants, pour le développement seulement |
@@ -68,14 +68,6 @@ npm run package:web                # écrit dist-web/
 npm run test:package               # lanceur, installation, désinstallation, dans un dossier temporaire
 ```
 
-Pour l'application de bureau, dans `src-tauri/`, après `npm run build:web` :
-
-```bash
-cargo fmt --all -- --check
-cargo clippy --locked --all-targets -- -D warnings
-cargo test --locked --all-targets
-```
-
 L'intégration continue relance tout cela sous Windows et Ubuntu.
 
 Quelques règles :
@@ -93,30 +85,14 @@ npm run screenshots
 
 La commande construit l'interface, la remplit avec un catalogue inventé ([showcase.mjs](tests/fixtures/showcase.mjs)) et réécrit `docs/images/`. `npm run screenshots -- --only home,series` en refait une partie. N'ajoutez ni marque, ni logo de chaîne, ni affiche réelle.
 
-## Application de bureau
-
-Il faut en plus [Rust](https://www.rust-lang.org/tools/install) et les [outils demandés par Tauri](https://v2.tauri.app/start/prerequisites/). Sous Debian et Ubuntu :
-
-```bash
-sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
-  librsvg2-dev build-essential \
-  gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad \
-  gstreamer1.0-plugins-ugly gstreamer1.0-libav
-```
-
-```bash
-npm run tauri dev                  # développement
-npm run build:tauri                # installeurs, dans src-tauri/target/release/bundle/
-```
-
-`npm run build:tauri:signed` signe en plus les installeurs pour la mise à jour automatique. La clé se lit dans `src-tauri/tauri.key`, ignoré par Git, ou dans les variables de [.env.example](.env.example). Cette signature sert à l'application pour vérifier ses mises à jour : Windows ne la connaît pas.
-
 ## Publier une version
 
-1. Écrivez la section `## [x.y.z]` de [CHANGELOG.md](CHANGELOG.md). Elle devient le texte de la version sur GitHub et dans l'application de bureau.
+1. Écrivez la section `## [x.y.z]` de [CHANGELOG.md](CHANGELOG.md). Elle devient le texte de la version sur GitHub.
 2. Fusionnez dans `main` et attendez que l'intégration continue réussisse.
-3. Sur `main`, lancez `npm run release:bump -- x.y.z` : la version est écrite dans les cinq fichiers, enregistrée et étiquetée, sans rien envoyer. Le script affiche les deux commandes `git push` à lancer. Si les fichiers portent déjà le bon numéro, il indique la commande `git tag`.
-4. L'étiquette lance [release.yml](.github/workflows/release.yml). Approuvez l'environnement `release` pour signer l'application de bureau. Si elle échoue, la version navigateur est préparée quand même.
+3. Sur `main`, lancez `npm run release:bump -- x.y.z` : la version est écrite dans `package.json` et `package-lock.json`, enregistrée et étiquetée, sans rien envoyer. Le script affiche les deux commandes `git push` à lancer. Si les fichiers portent déjà le bon numéro, il indique la commande `git tag`.
+4. L'étiquette lance [release.yml](.github/workflows/release.yml), qui refait toutes les vérifications puis prépare un brouillon avec l'archive et ses empreintes.
 5. Relisez le brouillon créé sur GitHub, puis publiez-le. La commande d'installation ne trouve que les versions publiées.
+
+Le brouillon contient aussi `latest.json`, copie de [desktop-latest.json](packaging/desktop-latest.json) : l'ancienne application de bureau y lit que la 2.0.0 est sa dernière version.
 
 Le script d'installation est lu sur `main` : une modification de `packaging/windows/install.ps1` vaut pour tout le monde dès sa fusion, avant toute version.

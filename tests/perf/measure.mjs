@@ -1,5 +1,5 @@
 // @ts-check
-// Measures the web mode against its objectives, in a real browser. Build first:
+// Measures ZkPlayer against its objectives, in a real browser. Build first:
 //   npm run build:web && npm run test:perf
 //   node tests/perf/measure.mjs --dist dist-perf --runs 9
 //

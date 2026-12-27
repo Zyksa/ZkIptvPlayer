@@ -266,7 +266,7 @@
   }
 
   .series .detail-poster {
-    height: clamp(6rem, calc(100dvh - var(--inset-top) - var(--inset-bottom) - 27rem), 22.5rem);
+    height: clamp(6rem, calc(100dvh - var(--inset-bottom) - 27rem), 22.5rem);
   }
 
   .series .detail-title {

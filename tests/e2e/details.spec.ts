@@ -1,5 +1,4 @@
 import type { Page } from '@playwright/test'
-import { openFakeDesktop } from '../fixtures/fake-tauri'
 import { expect, test } from './fixtures'
 import {
   EPISODE_SECONDS, LONG_SERIES, SIZES, callStore, episode, expectAccessible, expectNoOverflow, expectOnScreen, follow, heading, media,
@@ -269,24 +268,6 @@ test.describe('series page', () => {
       await expectAccessible(page)
     })
   }
-
-  test('has followed playback when the player of the desktop application is closed', async ({ page, app }) => {
-    await openFakeDesktop(page)
-    await signIn(page, app.provider.url, 'demo-desktop')
-    await openLongSeries(page, '?saison=5')
-    await callStore(page, 'playback', 'play', episode(5, 50), {})
-    const player = page.getByRole('group', { name: 'Commandes de lecture' })
-    await expect(player).toBeVisible()
-    await expect.poll(() => page.evaluate(() => (document.querySelector('video')?.currentTime ?? 0) > 0)).toBe(true)
-    await callStore(page, 'playback', 'playNext')
-    await expect(heading(page)).toHaveText(/S6 É1|Série sans fin/)
-    await page.waitForTimeout(1_500)
-    await page.goBack()
-    await expect(player).toHaveCount(0)
-    await expect(action(page, 'Lire S6 É1')).toBeVisible()
-    await expect(season(page, 6)).toHaveAttribute('aria-selected', 'true')
-    await expectOnScreen(row(page, 'S6 É1'))
-  })
 
   test('works with the keyboard alone', async ({ page, app }) => {
     await signIn(page, app.provider.url, 'demo-keys')

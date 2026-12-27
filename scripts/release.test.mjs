@@ -3,8 +3,7 @@
 
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { after, test } from 'node:test'
@@ -21,13 +20,13 @@ const runScript = (name, args, options = {}) => {
 
 // --- bump-version.mjs ---
 
-const VERSION_FILES = ['package.json', 'package-lock.json', 'src-tauri/tauri.conf.json', 'src-tauri/Cargo.toml', 'src-tauri/Cargo.lock']
+const VERSION_FILES = ['package.json', 'package-lock.json']
 
 /** A repository with the real version files, and a bare remote that must never receive anything. */
 function createRepository(name) {
   const dir = join(work, name)
   const remote = `${dir}-remote`
-  mkdirSync(join(dir, 'src-tauri'), { recursive: true })
+  mkdirSync(dir)
   for (const file of VERSION_FILES) writeFileSync(join(dir, file), readFileSync(join(ROOT, file)))
   writeFileSync(join(dir, 'CHANGELOG.md'), '# Changelog\n\n## [99.0.1]\n\n- Test.\n\n## [99.1.0]\n\n- Test.\n')
   const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
@@ -38,11 +37,7 @@ function createRepository(name) {
   }
   git('remote', 'add', 'origin', remote)
   const bump = (...args) => runScript('bump-version.mjs', args, { cwd: dir })
-  const versions = () => VERSION_FILES.map((file) => {
-    const text = readFileSync(join(dir, file), 'utf8')
-    if (file.endsWith('.json')) return JSON.parse(text).version
-    return /name = "zkplayer-desktop"\r?\nversion = "([^"]+)"/.exec(text)?.[1]
-  })
+  const versions = () => VERSION_FILES.map((file) => JSON.parse(readFileSync(join(dir, file), 'utf8')).version)
   for (const file of VERSION_FILES) {
     const path = join(dir, file)
     const current = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version
@@ -53,11 +48,11 @@ function createRepository(name) {
   return { dir, remote, git, bump, versions }
 }
 
-test('bump-version writes the same version in the five files, commits and tags locally', () => {
+test('bump-version writes the same version in both files, commits and tags locally', () => {
   const { git, bump, versions, remote } = createRepository('patch')
   const { code, output } = bump('patch')
   assert.equal(code, 0, output)
-  assert.deepEqual(versions(), Array(5).fill('99.0.1'))
+  assert.deepEqual(versions(), Array(2).fill('99.0.1'))
   assert.equal(git('status', '--porcelain'), '')
   assert.equal(git('rev-parse', 'v99.0.1'), git('rev-parse', 'HEAD'))
   assert.match(output, /git push origin main/)
@@ -68,10 +63,10 @@ test('bump-version writes the same version in the five files, commits and tags l
 test('bump-version accepts minor and an explicit number', () => {
   const minor = createRepository('minor')
   assert.equal(minor.bump('minor').code, 0)
-  assert.deepEqual(minor.versions(), Array(5).fill('99.1.0'))
+  assert.deepEqual(minor.versions(), Array(2).fill('99.1.0'))
   const explicit = createRepository('explicit')
   assert.equal(explicit.bump('99.1.0').code, 0)
-  assert.deepEqual(explicit.versions(), Array(5).fill('99.1.0'))
+  assert.deepEqual(explicit.versions(), Array(2).fill('99.1.0'))
 })
 
 test('bump-version commits the changelog written for the release', () => {
@@ -88,7 +83,7 @@ test('bump-version changes nothing in a dry run', () => {
   const { code, output } = bump('patch', '--dry-run')
   assert.equal(code, 0, output)
   assert.match(output, /99\.0\.1/)
-  assert.deepEqual(versions(), Array(5).fill('99.0.0'))
+  assert.deepEqual(versions(), Array(2).fill('99.0.0'))
   assert.equal(git('rev-parse', 'HEAD'), head)
   assert.equal(git('tag'), '')
 })
@@ -110,124 +105,11 @@ test('bump-version refuses, without changing anything', async (t) => {
       const { code, output } = repository.bump(...args)
       assert.equal(code, 1)
       assert.match(output, expected)
-      assert.deepEqual(repository.versions(), Array(5).fill('99.0.0'))
+      assert.deepEqual(repository.versions(), Array(2).fill('99.0.0'))
       assert.equal(repository.git('rev-parse', 'HEAD'), head)
       assert.equal(repository.git('show-ref', '--heads', '--tags'), tags)
     })
   }
-})
-
-// --- sign-bundle.mjs and generate-latest-json.mjs ---
-
-const { version, productName } = JSON.parse(readFileSync(join(ROOT, 'src-tauri/tauri.conf.json'), 'utf8'))
-const PASSWORD = 'a "password" with %PATH% & $HOME'
-
-const asset = (suffix) => `${productName.replaceAll(' ', '.')}_${version}_${suffix}`
-const BUNDLES = ['x64-setup.exe', 'amd64.AppImage', 'amd64.deb']
-
-function createBundles(name) {
-  const dir = join(work, name)
-  for (const suffix of BUNDLES) {
-    mkdirSync(join(dir, suffix), { recursive: true })
-    writeFileSync(join(dir, suffix, `${productName}_${version}_${suffix}`), `fake ${suffix}`)
-  }
-  return dir
-}
-
-const signingEnv = (extra) => {
-  const env = { ...process.env, ...extra }
-  for (const [key, value] of Object.entries(extra)) if (value === undefined) delete env[key]
-  return env
-}
-
-const cli = createRequire(import.meta.url).resolve('@tauri-apps/cli/tauri.js')
-const generateKey = (name, password) => {
-  const path = join(work, name)
-  execFileSync(process.execPath, [cli, 'signer', 'generate', '--ci', '-p', password, '-w', path], { stdio: 'ignore' })
-  return path
-}
-const keyPath = generateKey('test.key', PASSWORD)
-
-test('sign-bundle signs each installer, and latest.json has one entry per format', () => {
-  const bundles = createBundles('bundles')
-  const out = join(work, 'signed')
-  const signed = runScript('sign-bundle.mjs', [bundles, out], {
-    env: signingEnv({ TAURI_SIGNING_PRIVATE_KEY: readFileSync(keyPath, 'utf8'), TAURI_SIGNING_PRIVATE_KEY_PASSWORD: PASSWORD }),
-  })
-  assert.equal(signed.code, 0, signed.output)
-  assert.ok(!signed.output.includes(PASSWORD))
-  assert.deepEqual(readdirSync(out).sort(), BUNDLES.flatMap((suffix) => [asset(suffix), `${asset(suffix)}.sig`]).sort())
-
-  const changelog = join(work, 'CHANGELOG.md')
-  writeFileSync(changelog, `## [${version}]\n\n- Notes.\n`)
-  const generated = runScript('generate-latest-json.mjs', [out, changelog])
-  assert.equal(generated.code, 0, generated.output)
-  const latest = JSON.parse(readFileSync(join(out, 'latest.json'), 'utf8'))
-  assert.equal(latest.version, `v${version}`)
-  assert.equal(latest.notes, '- Notes.')
-  assert.deepEqual(
-    Object.fromEntries(Object.entries(latest.platforms).map(([key, { url }]) => [key, url.split('/').at(-1)])),
-    {
-      'windows-x86_64-nsis': asset('x64-setup.exe'),
-      'windows-x86_64': asset('x64-setup.exe'),
-      'linux-x86_64-appimage': asset('amd64.AppImage'),
-      'linux-x86_64': asset('amd64.AppImage'),
-      'linux-x86_64-deb': asset('amd64.deb'),
-    },
-  )
-  assert.equal(latest.platforms['linux-x86_64-deb'].signature, readFileSync(join(out, `${asset('amd64.deb')}.sig`), 'utf8'))
-})
-
-test('sign-bundle signs with a key that has no password', async (t) => {
-  const bundles = createBundles('no-password')
-  const key = readFileSync(generateKey('no-password.key', ''), 'utf8')
-  // GitHub gives an empty text for a secret that does not exist.
-  for (const [name, password] of [['empty', ''], ['absent', undefined]]) {
-    await t.test(`${name} variable`, () => {
-      const out = join(work, `no-password-${name}`)
-      const { code, output } = runScript('sign-bundle.mjs', [bundles, out], {
-        env: signingEnv({ TAURI_SIGNING_PRIVATE_KEY: key, TAURI_SIGNING_PRIVATE_KEY_PASSWORD: password }),
-        timeout: 60_000,
-      })
-      assert.equal(code, 0, output)
-      assert.match(output, /sans mot de passe/)
-      assert.deepEqual(readdirSync(out).sort(), BUNDLES.flatMap((suffix) => [asset(suffix), `${asset(suffix)}.sig`]).sort())
-    })
-  }
-})
-
-test('sign-bundle refuses a forgotten password, a missing key and an empty folder', () => {
-  const bundles = createBundles('refused')
-  const key = readFileSync(keyPath, 'utf8')
-  const out = join(work, 'refused-out')
-  const forgotten = join(work, 'forgotten-out')
-  const noPassword = runScript('sign-bundle.mjs', [bundles, forgotten], {
-    env: signingEnv({ TAURI_SIGNING_PRIVATE_KEY: key, TAURI_SIGNING_PRIVATE_KEY_PASSWORD: '' }),
-    timeout: 60_000,
-  })
-  assert.equal(noPassword.code, 1)
-  assert.ok(!readdirSync(forgotten).some((name) => name.endsWith('.sig')))
-
-  const noKey = runScript('sign-bundle.mjs', [bundles, out], { env: signingEnv({ TAURI_SIGNING_PRIVATE_KEY: undefined, TAURI_SIGNING_PRIVATE_KEY_PATH: undefined, TAURI_SIGNING_PRIVATE_KEY_PASSWORD: PASSWORD }) })
-  assert.equal(noKey.code, 1)
-  assert.match(noKey.output, /TAURI_SIGNING_PRIVATE_KEY/)
-
-  const empty = join(work, 'no-bundle')
-  mkdirSync(empty)
-  const nothing = runScript('sign-bundle.mjs', [empty, out], { env: signingEnv({ TAURI_SIGNING_PRIVATE_KEY: key, TAURI_SIGNING_PRIVATE_KEY_PASSWORD: PASSWORD }) })
-  assert.equal(nothing.code, 1)
-  assert.match(nothing.output, /Aucun installeur/)
-  assert.ok(!existsSync(out))
-})
-
-test('generate-latest-json refuses an incomplete set of installers', () => {
-  const dir = join(work, 'incomplete')
-  mkdirSync(dir)
-  for (const suffix of BUNDLES.slice(0, 2)) for (const extension of ['', '.sig']) writeFileSync(join(dir, asset(suffix) + extension), 'x')
-  const { code, output } = runScript('generate-latest-json.mjs', [dir], { cwd: ROOT })
-  assert.equal(code, 1)
-  assert.match(output, /amd64\.deb/)
-  assert.ok(!existsSync(join(dir, 'latest.json')))
 })
 
 // --- release-notes.mjs and package-web.mjs ---

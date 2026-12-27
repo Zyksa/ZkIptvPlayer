@@ -49,11 +49,8 @@
 </template>
 
 <script setup lang="ts">
-// Why not `showModal()`: see modal-layers.ts. What it means for the shell:
-//   - the title bar carries `data-ui-persistent`, and <html> carries
-//     `data-platform="desktop"`, which makes dialogs start below it;
-//   - a shortcut listening on `window` ignores events already handled
-//     (`event.defaultPrevented`) and checks `hasOpenDialog()`.
+// Why not `showModal()`: see modal-layers.ts. So a shortcut listening on `window`
+// ignores events already handled (`event.defaultPrevented`) and checks `hasOpenDialog()`.
 import { nextTick, onBeforeUnmount, onUpdated, ref, useId, useTemplateRef, watch } from 'vue'
 import { X } from 'lucide-vue-next'
 import UiIconButton from './UiIconButton.vue'

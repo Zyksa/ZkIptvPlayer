@@ -33,7 +33,6 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { LogOut, Power, RotateCw, Settings, Users } from 'lucide-vue-next'
-import { getPlatform } from '@/platform'
 import { usePlaybackStore } from '@/stores/playback'
 import { useSessionStore } from '@/stores/session'
 import { UiButton, UiDialog, UiMenu, useToast, type MenuItem } from '@/ui'
@@ -69,7 +68,7 @@ const items = computed<MenuItem[]>(() => [
   { id: 'switch', label: 'Changer de compte', icon: Users },
   { id: 'settings', label: 'Réglages', icon: Settings },
   { id: 'sign-out', label: 'Se déconnecter', icon: LogOut, separated: true },
-  ...(getPlatform().vlc ? [{ id: 'quit', label: 'Quitter ZkPlayer', icon: Power }] : []),
+  { id: 'quit', label: 'Quitter ZkPlayer', icon: Power },
 ])
 
 function choose(id: string) {

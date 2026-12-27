@@ -7,7 +7,7 @@ import UiDialog from './UiDialog.vue'
 import UiMenu from './UiMenu.vue'
 import { hasOpenDialog } from './modal-layers'
 
-/** A desktop shell in miniature: a title bar, a screen, and two dialogs that can stack. */
+/** The application in miniature: a notification, a screen, and two dialogs that can stack. */
 const Shell = defineComponent({
   components: { UiButton, UiDialog, UiMenu },
   props: { dismissible: { type: Boolean, default: true } },

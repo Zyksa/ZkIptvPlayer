@@ -1,10 +1,9 @@
 // Keeps everything behind an open dialog out of reach.
 //
 // `showModal()` would do it for free, but it makes the whole document inert
-// with no exception: the desktop title bar could no longer move or close the
-// window, and the "Annuler" of a notification could not be clicked. So the
-// dialog is not modal for the browser. This module sets `inert` on everything
-// else, minus the elements marked `data-ui-persistent`.
+// with no exception: the "Annuler" of a notification could not be clicked. So
+// the dialog is not modal for the browser. This module sets `inert` on
+// everything else, minus the elements marked `data-ui-persistent`.
 
 export interface ModalLayer {
   element: HTMLElement

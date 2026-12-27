@@ -1,5 +1,5 @@
 // @ts-check
-// ZkPlayer — web mode local server.
+// Local server of ZkPlayer.
 //
 // Serves the built Vue app (dist/) on http://localhost:14300, and the routes of
 // api.mjs that do what a browser cannot: read the catalogs of IPTV providers,

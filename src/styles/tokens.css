@@ -71,7 +71,6 @@
   --ease-settle: cubic-bezier(0.2, 0, 0, 1);
 
   /* Frame, for the shell */
-  --titlebar-height: 36px;
   --topbar-height: 3.5rem;
   --toolbar-height: 3rem;
   --tabbar-height: 3.5rem;
@@ -80,28 +79,22 @@
   --page-margin: 1rem;
 
   /*
-   * Space the shell keeps for itself. Dialogs, menus and notifications stay
-   * inside. The top one is the desktop title bar; the shell raises the bottom
-   * one when it shows the tab bar or the playback bar.
+   * Space the shell keeps for itself at the bottom, when it shows the tab bar
+   * or the playback bar. Notifications stay above.
    */
-  --inset-top: 0px;
   --inset-bottom: 0px;
 
   /* Layers */
   --z-bar: 10;
   --z-dialog: 100;
   --z-toast: 300;
-  --z-titlebar: 400;
+  --z-skip-link: 400;
 }
 
 @media (min-width: 640px) {
   :root {
     --page-margin: 1.5rem;
   }
-}
-
-:root[data-platform='desktop'] {
-  --inset-top: var(--titlebar-height);
 }
 
 /* "Affichage agrandi" */

@@ -64,7 +64,7 @@ async function packageWeb(outDir) {
     execFileSync(process.execPath, [vite, 'build', '--outDir', join(root, 'app/dist'), '--emptyOutDir'], { cwd: ROOT, stdio: 'inherit' })
     copyServer(join(root, 'app/server'))
     writeFileSync(join(root, 'app/version.json'), JSON.stringify({ version }) + '\n')
-    copyFileSync(join(ROOT, 'src-tauri/icons/icon.ico'), join(root, 'app/zkplayer.ico'))
+    copyFileSync(join(ROOT, 'packaging/windows/zkplayer.ico'), join(root, 'app/zkplayer.ico'))
     copyFileSync(join(ROOT, 'packaging/windows/uninstall.ps1'), join(root, 'app/uninstall.ps1'))
 
     copyFileSync(nodeArchive, join(work, 'node.zip'))

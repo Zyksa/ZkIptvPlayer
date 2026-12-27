@@ -1,4 +1,4 @@
-// Web mode. Same shapes in the JSON exchanged with the local server.
+// Same shapes in the JSON exchanged with the local server.
 import type { MediaKey } from './media'
 
 export interface VlcCheck { installed: boolean; version: string | null }

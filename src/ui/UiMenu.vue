@@ -134,8 +134,7 @@ function place() {
   placedAt = anchor
   const margin = 8
   const gap = 4
-  const top = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--inset-top')) || 0
-  const above = anchor.top - top - gap - margin
+  const above = anchor.top - gap - margin
   const below = window.innerHeight - anchor.bottom - gap - margin
   const { offsetWidth: width, scrollHeight: height } = menu
   const upwards = below < height && above > below

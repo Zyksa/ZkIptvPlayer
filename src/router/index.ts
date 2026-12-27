@@ -3,8 +3,6 @@ import {
 } from 'vue-router'
 import { forgetTabMemory } from '@/composables/tab-memory'
 import type { SectionKind } from '@/contracts'
-import { getPlatform } from '@/platform'
-import { usePlaybackStore } from '@/stores/playback'
 import { useSessionStore } from '@/stores/session'
 import { readFavoritesQuery, readSearchQuery, readSeason, readSectionQuery } from './links'
 
@@ -39,17 +37,13 @@ const loadScreens = {
   settings: () => import('@/views/SettingsView.vue'),
 }
 
-/** Kept apart: only the desktop application has it. */
-export const loadPlayer = () => import('@/views/PlayerView.vue')
-
 /**
  * Call it after the first screen, before the catalog is requested: browsers only open six connections
  * to the local server, and a screen asked for during a large download would stay empty until its end.
  */
 export function preloadScreens(): void {
-  const loaders = [...Object.values(loadScreens), ...(getPlatform().capabilities.inAppPlayer ? [loadPlayer] : [])]
   // A failure here is not one yet: opening the screen will ask again.
-  for (const load of loaders) load().catch(() => undefined)
+  for (const load of Object.values(loadScreens)) load().catch(() => undefined)
 }
 
 const catalogProps = ({ query }: RouteLocationNormalized) => readSectionQuery(query)
@@ -92,7 +86,6 @@ const routes: RouteRecordRaw[] = [
         ],
       },
       { path: 'reglages', name: 'settings', component: loadScreens.settings, meta: { title: 'Réglages', parent: 'home' } },
-      { path: 'lecture', name: 'player', component: loadPlayer, meta: { title: 'Lecture', parent: 'home' } },
     ],
   },
   { path: '/:unknown(.*)*', redirect: { name: 'home' } },
@@ -110,11 +103,7 @@ export function createAppRouter(): Router {
     const session = useSessionStore()
     // The opening screen hides everything until `openFirstScreen`.
     if (session.phase === 'starting') return true
-    if (session.phase === 'ready') {
-      const hasPlayer = getPlatform().capabilities.inAppPlayer && usePlaybackStore().current !== null
-      return to.name !== 'player' || hasPlayer ? true : { name: 'home', replace: true }
-    }
-    if (to.meta.isPublic) return true
+    if (session.phase === 'ready' || to.meta.isPublic) return true
     rememberIntended(to)
     return { name: 'connect', replace: true }
   })
@@ -123,7 +112,7 @@ export function createAppRouter(): Router {
 }
 
 function rememberIntended(to: RouteLocationNormalized) {
-  if (hasSignedOut || to.name === 'home' || to.name === 'player') return
+  if (hasSignedOut || to.name === 'home') return
   intended = { path: to.fullPath, accountId: useSessionStore().account?.id ?? null }
 }
 
@@ -141,7 +130,7 @@ export async function openFirstScreen(router: Router): Promise<void> {
   await router.isReady()
   const current = router.currentRoute.value
   if (useSessionStore().phase === 'ready') {
-    if (current.name === 'connect' || current.name === 'player') await router.replace({ name: 'home' })
+    if (current.name === 'connect') await router.replace({ name: 'home' })
   } else if (!current.meta.isPublic) {
     rememberIntended(current)
     await router.replace({ name: 'connect' })

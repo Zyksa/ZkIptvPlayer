@@ -4,7 +4,7 @@
 
 N'ouvrez pas de demande publique. Utilisez le [signalement privé de GitHub](https://github.com/Zyksa/ZkIptvPlayer/security/advisories/new) : seuls les responsables du projet le lisent. Il faut un compte GitHub.
 
-Indiquez la version de ZkPlayer, le mode utilisé (navigateur ou application de bureau) et les étapes pour reproduire le problème. Remplacez l'adresse, l'identifiant et le mot de passe de votre fournisseur par des valeurs inventées.
+Indiquez la version de ZkPlayer et les étapes pour reproduire le problème. Remplacez l'adresse, l'identifiant et le mot de passe de votre fournisseur par des valeurs inventées.
 
 ZkPlayer est un projet bénévole, sans délai de réponse garanti. Seule la dernière version publiée reçoit des corrections.
 
@@ -22,8 +22,6 @@ L'empreinte détecte un fichier abîmé. Pour savoir en plus si le fichier a bie
 gh attestation verify .\ZkPlayer-web-2.0.0-windows-x64.zip --repo Zyksa/ZkIptvPlayer
 ```
 
-L'installeur de l'application de bureau ne porte pas de signature Windows. Les mises à jour qu'elle télécharge sont vérifiées avec la clé publique du projet, [tauri.key.pub](src-tauri/tauri.key.pub).
-
 ## Ce que ZkPlayer protège, et ce qu'il ne protège pas
 
 - Le serveur local n'écoute que sur `127.0.0.1` et `::1`, les adresses internes de l'ordinateur. Il refuse les autres appareils du réseau et les demandes venues d'autres sites ouverts dans le navigateur.
@@ -33,5 +31,4 @@ L'installeur de l'application de bureau ne porte pas de signature Windows. Les m
 - ZkPlayer commande VLC avec un mot de passe tiré au hasard à chaque lancement de VLC. Il figure sur la ligne de commande de VLC, que les programmes de votre session peuvent lire.
 - Les réponses du fournisseur sont vérifiées avant d'être utilisées.
 - Les identifiants enregistrés ne sont pas chiffrés. Un programme lancé dans votre session Windows peut les lire. Voir [CONFIDENTIALITE.md](CONFIDENTIALITE.md).
-- La signature d'une mise à jour de l'application de bureau garantit son origine, pas son numéro de version. Quelqu'un qui contrôlerait les fichiers publiés pourrait proposer une ancienne version signée comme si elle était nouvelle.
 - Beaucoup de fournisseurs n'offrent que du `http://`, sans chiffrement. ZkPlayer ne peut pas y remédier.

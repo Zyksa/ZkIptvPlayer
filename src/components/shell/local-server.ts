@@ -9,20 +9,18 @@ const DOUBT_MS = 1_500
 const stopped = ref(false)
 const quit = ref(false)
 
-/** Web mode: the small server behind the page does not answer any more. */
+/** The small server behind the page does not answer any more. */
 export const isServerStopped = readonly(stopped)
 /** The user chose "Quitter ZkPlayer". */
 export const hasQuit = readonly(quit)
 
 export async function quitServer(): Promise<void> {
-  await getPlatform().vlc?.quitServer()
+  await getPlatform().vlc.quitServer()
   quit.value = true
 }
 
 /** Once, in the root component. `onReturn` runs when the server answers again. */
 export function trackLocalServer(onReturn: () => void): void {
-  const remote = getPlatform().vlc
-  if (!remote) return
   let failures = 0
   let isOver = false
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -31,7 +29,7 @@ export function trackLocalServer(onReturn: () => void): void {
     clearTimeout(timer)
     if (isOver || quit.value) return
     try {
-      await remote!.status()
+      await getPlatform().vlc.status()
       failures = 0
       if (stopped.value) {
         stopped.value = false

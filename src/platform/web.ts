@@ -94,14 +94,7 @@ export function createWebPlatform({ origin = '' } = {}): Platform {
   }
 
   return {
-    mode: 'web',
-    capabilities: { inAppPlayer: false, vlcRemote: true, windowControls: false, ffmpeg: false, selfUpdate: false },
     fetchBytes,
-    async openExternal(url) {
-      if (!/^https?:\/\//i.test(url)) throw new AppError('invalid_url')
-      window.open(url, '_blank', 'noopener,noreferrer')
-    },
     vlc,
-    desktop: null,
   }
 }

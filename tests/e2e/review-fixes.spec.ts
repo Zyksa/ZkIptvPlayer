@@ -1,7 +1,6 @@
 // Small things that were wrong once, on screens that have their own tests elsewhere.
 import type { Page } from '@playwright/test'
 import { PASSWORD } from '../fixtures/fake-provider.mjs'
-import { openFakeDesktop } from '../fixtures/fake-tauri'
 import { expect, test } from './fixtures'
 import {
   LONG_SERIES, callStore, episode, expectAccessible, expectNoOverflow, expectOnScreen, follow, heading, media, navigation, signIn, toast, undo, watchConsole,
@@ -187,17 +186,6 @@ test('a card of "Reprendre" puts its series in the favourites and in a folder, a
   await expect(main(page).getByRole('listitem').first()).toContainText('Reste 35 min')
   await follow(page, '/ma-liste/favoris')
   await expect(main(page).getByRole('link', { name: LONG_SERIES.title })).toBeVisible()
-})
-
-test('in the player, the heart is about the episode, and the file has its extension', async ({ page, app }) => {
-  await openFakeDesktop(page)
-  await signIn(page, app.provider.url, 'demo-episode-heart')
-  await callStore(page, 'playback', 'play', { ...firstEpisode, ext: 'mkv' }, {})
-  await expect(page.locator('.player-subtitle')).toContainText(/^S1 É1, .+, \.mkv$/)
-  const heart = main(page).getByRole('button', { name: 'Ajouter aux favoris' })
-  await heart.click()
-  await expect(heart).toHaveAttribute('aria-pressed', 'true')
-  await expect.poll(() => page.evaluate(() => JSON.stringify(localStorage))).toContain(`episode:${LONG_SERIES.id}:`)
 })
 
 test('"Précédent" closes the menu and the dialogs of the screen it leaves', async ({ page, app }) => {

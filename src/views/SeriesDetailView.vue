@@ -212,7 +212,6 @@ function chooseSeason(number: string) {
 watch(() => target.value?.episode.season, (next, previous) => {
   if (next === undefined || previous === undefined || props.season !== previous) return
   hasMovedOn.value = true
-  // Behind the player of the desktop application, the address is not the one of this page.
   if (router.currentRoute.value.name === 'series-detail') void router.replace(detailRoute({ kind: 'series', id: props.id }))
 })
 

@@ -31,7 +31,6 @@ body:
         - Dans le navigateur, installé avec la commande
         - Dans le navigateur, avec l'archive ZIP
         - Dans le navigateur, depuis le code source
-        - Application de bureau (expérimentale)
         - Je n'arrive pas à l'installer
     validations:
       required: true

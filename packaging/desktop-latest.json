@@ -1,0 +1,27 @@
+{
+  "version": "v2.0.0",
+  "notes": "Dernière version de l'application de bureau. ZkPlayer continue dans votre navigateur, avec VLC : https://github.com/Zyksa/ZkIptvPlayer",
+  "pub_date": "2026-12-27T09:29:24.563Z",
+  "platforms": {
+    "windows-x86_64-nsis": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRNVRVYjV3cnpKQjA3ZkdQdWZjbjJjdXdOM0htcndlTU1GMW1KZHU5VDM1bTZ0TEVVdWR6a2hjRjQ4VDlRL0ExQWJOYUcraTl2UHd6V2FDVUtremlFYVF3VUJzQ3ZUaVE0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzYzNzYzCWZpbGU6WmtQbGF5ZXIuRGVza3RvcF8yLjAuMF94NjQtc2V0dXAuZXhlCkdtOFFvRFp2Z2UzZG9BWGhZUDg1dWV3U1BQa1dQeklSQjVIZmxnNkJWNzBEZFYzVG0vR0taQmhHNFVBNWJpOXVvN3M3TS9rMDhha0JhSnZyNkUwNENnPT0K",
+      "url": "https://github.com/Zyksa/ZkIptvPlayer/releases/download/v2.0.0/ZkPlayer.Desktop_2.0.0_x64-setup.exe"
+    },
+    "windows-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRNVRVYjV3cnpKQjA3ZkdQdWZjbjJjdXdOM0htcndlTU1GMW1KZHU5VDM1bTZ0TEVVdWR6a2hjRjQ4VDlRL0ExQWJOYUcraTl2UHd6V2FDVUtremlFYVF3VUJzQ3ZUaVE0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzYzNzYzCWZpbGU6WmtQbGF5ZXIuRGVza3RvcF8yLjAuMF94NjQtc2V0dXAuZXhlCkdtOFFvRFp2Z2UzZG9BWGhZUDg1dWV3U1BQa1dQeklSQjVIZmxnNkJWNzBEZFYzVG0vR0taQmhHNFVBNWJpOXVvN3M3TS9rMDhha0JhSnZyNkUwNENnPT0K",
+      "url": "https://github.com/Zyksa/ZkIptvPlayer/releases/download/v2.0.0/ZkPlayer.Desktop_2.0.0_x64-setup.exe"
+    },
+    "linux-x86_64-appimage": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRNVRVYjV3cnpKQjFuUWxmTzhnWVVpNmo1YmRITVRNQzhsaW1RV2VsM00vUDBERzRsL2NPZU9lY1hMRGlOekdsODFVbkdESjZzZkdiMVNXaGQzWlJtZ3UzRlBETis3cndFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzYzNzY0CWZpbGU6WmtQbGF5ZXIuRGVza3RvcF8yLjAuMF9hbWQ2NC5BcHBJbWFnZQpBUXlhWjZqc0tjNXdCS25USUl5ZUtPdWdRMzUwQy8xSUVCMUZYWUJoditRNDlkczhxdGhpQjJVWDNVMDVLd1JxUEd6dWx4cWFseHI5QTF4QVRTa09EZz09Cg==",
+      "url": "https://github.com/Zyksa/ZkIptvPlayer/releases/download/v2.0.0/ZkPlayer.Desktop_2.0.0_amd64.AppImage"
+    },
+    "linux-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRNVRVYjV3cnpKQjFuUWxmTzhnWVVpNmo1YmRITVRNQzhsaW1RV2VsM00vUDBERzRsL2NPZU9lY1hMRGlOekdsODFVbkdESjZzZkdiMVNXaGQzWlJtZ3UzRlBETis3cndFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzYzNzY0CWZpbGU6WmtQbGF5ZXIuRGVza3RvcF8yLjAuMF9hbWQ2NC5BcHBJbWFnZQpBUXlhWjZqc0tjNXdCS25USUl5ZUtPdWdRMzUwQy8xSUVCMUZYWUJoditRNDlkczhxdGhpQjJVWDNVMDVLd1JxUEd6dWx4cWFseHI5QTF4QVRTa09EZz09Cg==",
+      "url": "https://github.com/Zyksa/ZkIptvPlayer/releases/download/v2.0.0/ZkPlayer.Desktop_2.0.0_amd64.AppImage"
+    },
+    "linux-x86_64-deb": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRNVRVYjV3cnpKQjU4WU5GTDFWazhDTnZZdVZuc2luT2wzSFM2TENoTlFCQUY3UmpkR0lValpFa0crSnBRZUpZcjRNZUlCZFgwYjZEbGV1RUY2eG40NjZvdWZQRUNmQXdVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzYzNzY0CWZpbGU6WmtQbGF5ZXIuRGVza3RvcF8yLjAuMF9hbWQ2NC5kZWIKa0traGZDSGJnVEhEYzAyMlpDUGRONlJhVEJQYmZEblo4Y1ZuS0VTeTM3RkpVSjVkT0VoWVl5ZGloZDBRaW5JWVIzRkpNUGlCb2V2cnBSUkxMcDlVQ3c9PQo=",
+      "url": "https://github.com/Zyksa/ZkIptvPlayer/releases/download/v2.0.0/ZkPlayer.Desktop_2.0.0_amd64.deb"
+    }
+  }
+}

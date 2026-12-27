@@ -58,7 +58,7 @@
 
     <footer class="home-foot">
       <span>ZkPlayer {{ version }}</span>
-      <a :href="AUTHOR_SITE" target="_blank" rel="noopener noreferrer" @click.prevent="getPlatform().openExternal(AUTHOR_SITE)">Développé par Zyksa</a>
+      <a :href="AUTHOR_SITE" target="_blank" rel="noopener noreferrer">Développé par Zyksa</a>
     </footer>
   </div>
 </template>
@@ -77,7 +77,6 @@ import { useScrollMemory } from '@/composables/useScrollMemory'
 import type { CatalogItem, SectionKind } from '@/contracts'
 import { errorMessage } from '@/domain/messages'
 import { isHidden } from '@/domain/search'
-import { getPlatform } from '@/platform'
 import { detailRoute, sectionRoute } from '@/router/links'
 import { useCatalogStore } from '@/stores/catalog'
 import { useHistoryStore } from '@/stores/history'

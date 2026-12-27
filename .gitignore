@@ -4,9 +4,6 @@ node_modules/
 
 # Build outputs
 dist/
-src-tauri/target/
-src-tauri/gen/
-src-tauri/WixTools/
 *.log
 
 # Vite / Vue
@@ -38,23 +35,15 @@ pnpm-debug.log*
 # Environment
 .env
 .env.*
-!.env.example
 
 # Test coverage
 coverage/
 
-# Tauri signing keys (private)
+# Private keys
 *.pem
 *.key
-src-tauri/*.key
-src-tauri/*.pem
 
-# Bundle artifacts (optionally keep for CI, but ignore locally)
-src-tauri/target/release/bundle/
-
-# FFmpeg binary is downloaded at runtime, not committed
-src-tauri/resources/ffmpeg.exe
-src-tauri/resources/
+# Archives
 *.zip
 
 # Local agents and test output

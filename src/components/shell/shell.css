@@ -6,104 +6,6 @@
   overflow: hidden;
 }
 
-/* ---- Title bar of the desktop window ---- */
-
-.titlebar {
-  position: relative;
-  z-index: var(--z-titlebar);
-  display: grid;
-  flex: none;
-  grid-template-columns: 1fr minmax(0, auto) 1fr;
-  align-items: center;
-  height: var(--titlebar-height);
-  background-color: rgb(var(--c-well));
-  font-size: 0.8125rem;
-  user-select: none;
-  /* Windows moves the window by itself; elsewhere the data-tauri-drag-region attribute does it. */
-  -webkit-app-region: drag;
-  app-region: drag;
-}
-
-.titlebar-name {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding-left: 0.75rem;
-  font-weight: 600;
-}
-
-.titlebar-name img {
-  /* Without it, the column is measured as if the logo had no width. */
-  max-width: none;
-}
-
-.titlebar-playing {
-  padding-inline: 0.75rem;
-  overflow: hidden;
-  color: rgb(var(--c-muted));
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* The player writes the title just below. This one takes over when its bars go away. */
-body:has(.player:not([data-hidden])) .titlebar-playing {
-  opacity: 0;
-}
-
-.titlebar-status {
-  position: absolute;
-  right: 13rem;
-  color: rgb(var(--c-muted));
-}
-
-.titlebar-buttons {
-  display: flex;
-  justify-self: end;
-  height: 100%;
-  -webkit-app-region: no-drag;
-  app-region: no-drag;
-}
-
-.titlebar-button {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 100%;
-  color: rgb(var(--c-muted));
-}
-
-.titlebar-button svg {
-  width: 15px;
-  height: 15px;
-}
-
-.titlebar-button:hover {
-  background-color: rgb(var(--c-lift));
-  color: rgb(var(--c-ink));
-}
-
-.titlebar-button[data-close]:hover {
-  background-color: rgb(var(--c-danger-fill));
-  color: #fff;
-}
-
-.titlebar-button:focus-visible {
-  outline-offset: -3px;
-}
-
-/* ---- Opening and stopped screens ---- */
-
-.splash {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  overflow-y: auto;
-}
-
-/* ---- Frame ---- */
-
 .shell {
   display: flex;
   flex: 1;
@@ -155,12 +57,6 @@ body:has(.player:not([data-hidden])) .titlebar-playing {
 
 .shell-bottom {
   flex: none;
-}
-
-.shell-player {
-  position: fixed;
-  inset: var(--inset-top) 0 0;
-  background-color: #000;
 }
 
 /* Margins of a screen. A screen with its own full-width bars sets them itself. */

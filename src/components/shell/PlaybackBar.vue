@@ -43,7 +43,7 @@
 </template>
 
 <script setup lang="ts">
-// Web mode: what VLC is playing, and the remote control that goes with it.
+// What VLC is playing, and the remote control that goes with it.
 import '@/components/media/media.css'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { Pause, Play, Redo2, RotateCw, SkipBack, SkipForward, Square, Undo2, X } from 'lucide-vue-next'

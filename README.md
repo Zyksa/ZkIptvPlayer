@@ -133,11 +133,11 @@ Un message vous prévient quand une nouvelle version existe : relancez alors la 
 </details>
 
 <details>
-<summary><b>Existe-t-il une application sans navigateur ?</b></summary>
+<summary><b>J'utilisais l'application de bureau. Que faire ?</b></summary>
 
 <br>
 
-Oui, une [application Windows expérimentale](docs/AIDE.md#lapplication-de-bureau), avec son propre lecteur. Elle est moins éprouvée : la version décrite ici reste celle que nous conseillons.
+Elle s'arrête à la version 2.0.0 : ZkPlayer continue dans le navigateur, avec VLC. Installez cette version, puis [reprenez vos favoris et votre historique](docs/AIDE.md#quitter-lapplication-de-bureau).
 
 </details>
 

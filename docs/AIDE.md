@@ -5,7 +5,7 @@
 - [Installer sans la commande](#installer-sans-la-commande)
 - [Mettre à jour ou désinstaller](#mettre-à-jour-ou-désinstaller)
 - [Linux et macOS](#linux-et-macos)
-- [L'application de bureau](#lapplication-de-bureau)
+- [Quitter l'application de bureau](#quitter-lapplication-de-bureau)
 - [Demander de l'aide](#demander-de-laide)
 
 ## Windows bloque le lancement
@@ -57,18 +57,15 @@ npm ci
 npm run web
 ```
 
-## L'application de bureau
+## Quitter l'application de bureau
 
-ZkPlayer existe aussi en application Windows, avec son propre lecteur. Elle est expérimentale : préférez la version qui s'ouvre dans le navigateur.
+ZkPlayer a existé en application, avec son propre lecteur. Elle s'arrête à la version 2.0.0 et ne reçoit plus de corrections. Pour passer à la version qui s'ouvre dans le navigateur sans perdre vos favoris, vos dossiers et votre historique :
 
-L'installeur `ZkPlayer.Desktop_<version>_x64-setup.exe`, sur [la page des versions](https://github.com/Zyksa/ZkIptvPlayer/releases/latest), n'est pas signé, car un certificat de signature est payant. Windows ne peut donc pas vérifier qui l'a publié :
-
-- le plus souvent, il affiche un avertissement qui parle d'un éditeur inconnu ;
-- si Smart App Control est actif, il refuse de l'ouvrir. Utilisez alors la version navigateur.
-
-Au premier lancement, l'application propose de télécharger FFmpeg (environ 120 Mo), nécessaire pour lire beaucoup de vidéos. Elle a ses propres favoris, séparés de ceux du navigateur ; l'export et l'import, dans **Réglages**, **Données**, passent de l'une à l'autre.
-
-Une version Linux (`.AppImage` et `.deb`) est proposée sans garantie. Il n'y en a pas pour macOS.
+1. Dans l'application, ouvrez **Réglages**, **Mises à jour**, et installez la version 2.0.0 si elle vous est proposée.
+2. Dans **Réglages**, **Données**, choisissez « Exporter mes données ».
+3. Installez [ZkPlayer](../README.md#installation) et connectez-vous avec le même compte.
+4. Dans **Réglages**, **Données**, choisissez « Importer mes données » et ouvrez le fichier exporté.
+5. Désinstallez « ZkPlayer Desktop » depuis les applications installées de Windows.
 
 ## Demander de l'aide
 

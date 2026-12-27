@@ -1,15 +1,11 @@
-import type { DesktopStream, DesktopStreamRequest, DesktopStreamStatus, FfmpegStatus } from './desktop'
 import type { VlcCheck, VlcCommand, VlcPlayRequest, VlcPlayResponse, VlcSession } from './vlc'
 
 export interface FetchOptions { signal?: AbortSignal }
+/** What the interface asks of the local server and of the browser. */
 export interface Platform {
-  mode: 'web' | 'desktop'
-  capabilities: { inAppPlayer: boolean; vlcRemote: boolean; windowControls: boolean; ffmpeg: boolean; selfUpdate: boolean }
   /** Throws AppError. No overall limit: 15 s to connect, 20 s without any data. */
   fetchBytes(url: string, options?: FetchOptions): Promise<ArrayBuffer>
-  openExternal(url: string): Promise<void>
-  vlc: VlcRemote | null
-  desktop: DesktopBridge | null
+  vlc: VlcRemote
 }
 export interface VlcRemote {
   check(): Promise<VlcCheck>
@@ -18,18 +14,4 @@ export interface VlcRemote {
   command(command: VlcCommand): Promise<VlcSession | null>
   serverInfo(): Promise<{ version: string; latestVersion: string | null; releaseUrl: string | null }>
   quitServer(): Promise<void>
-}
-export interface DesktopBridge {
-  openStream(request: DesktopStreamRequest): Promise<DesktopStream>
-  streamStatus(sessionId: string): Promise<DesktopStreamStatus>
-  closeStream(sessionId: string): Promise<void>
-  openInVlc(url: string, startAt: number): Promise<void>
-  ffmpegStatus(): Promise<FfmpegStatus>
-  ensureFfmpeg(): Promise<void>
-  window: {
-    minimize(): Promise<void>; toggleMaximize(): Promise<void>; close(): Promise<void>
-    setFullscreen(value: boolean): Promise<void>; isFullscreen(): Promise<boolean>
-    onCloseRequested(handler: () => void): Promise<() => void>
-    onResized(handler: () => void): Promise<() => void>
-  }
 }

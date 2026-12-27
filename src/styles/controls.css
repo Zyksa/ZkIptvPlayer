@@ -546,8 +546,8 @@ textarea.ui-field-control {
 
 .ui-skip-link {
   position: fixed;
-  z-index: var(--z-titlebar);
-  top: calc(var(--inset-top) + 0.5rem);
+  z-index: var(--z-skip-link);
+  top: 0.5rem;
   left: 0.5rem;
   padding: 0.625rem 1rem;
   border-radius: var(--radius-control);

@@ -1,13 +1,6 @@
 <template>
   <a href="#contenu" class="ui-skip-link">Aller au contenu</a>
 
-  <header v-if="desktop" class="demo-titlebar" data-ui-persistent>
-    <img src="/logo.svg" alt="" class="mr-2 h-4 w-4">
-    <span class="flex-1 truncate">ZkPlayer</span>
-    <button type="button" aria-label="Réduire" @click="useToast().show({ message: 'La fenêtre serait réduite' })"><Minus class="mx-auto h-4 w-4" aria-hidden="true" /></button>
-    <button type="button" aria-label="Fermer la fenêtre" @click="useToast().show({ message: 'La fenêtre serait fermée' })"><X class="mx-auto h-4 w-4" aria-hidden="true" /></button>
-  </header>
-
   <main id="contenu" class="demo-page pb-32" tabindex="-1">
     <section class="demo-section">
       <div class="demo-row justify-between">
@@ -20,7 +13,6 @@
       </p>
       <div class="demo-grid">
         <UiSwitch v-model="large" label="Affichage agrandi" help="Tout s'agrandit de 25 %, texte et boutons compris." />
-        <UiSwitch v-model="desktop" label="Mode bureau" help="Ajoute la barre de titre, qui reste utilisable quand une fenêtre est ouverte." />
       </div>
     </section>
 
@@ -297,8 +289,8 @@
 <script setup lang="ts">
 import { computed, ref, watchEffect } from 'vue'
 import {
-  Check, CircleUser, Clapperboard, Film, Heart, House, LayoutGrid, List, LogOut, Minus, Play, RefreshCw, Search,
-  Settings, Settings2, SkipForward, Star, Tv, Users, X,
+  Check, CircleUser, Clapperboard, Film, Heart, House, LayoutGrid, List, LogOut, Play, RefreshCw, Search,
+  Settings, Settings2, SkipForward, Star, Tv, Users,
 } from 'lucide-vue-next'
 import {
   UiBadge, UiBanner, UiButton, UiCheckbox, UiDialog, UiField, UiIconButton, UiMenu, UiPasswordField, UiProgress,
@@ -306,10 +298,8 @@ import {
 } from '@/ui'
 
 const large = ref(false)
-const desktop = ref(false)
 watchEffect(() => {
   document.documentElement.dataset.scale = large.value ? 'large' : 'normal'
-  document.documentElement.dataset.platform = desktop.value ? 'desktop' : 'web'
 })
 
 const navigation = [

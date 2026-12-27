@@ -3,7 +3,6 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import type { AccountData, SavedMedia } from '../../src/contracts'
 import { PASSWORD } from '../fixtures/fake-provider.mjs'
-import { openFakeDesktop } from '../fixtures/fake-tauri'
 import { expect, test } from './fixtures'
 
 const link = (server: string, username: string, password = PASSWORD) => `${server}/get.php?username=${username}&password=${password}&type=m3u_plus`
@@ -492,29 +491,4 @@ test.describe('finding a setting', () => {
     await page.keyboard.press('Space')
     await expect(chain).not.toBeChecked()
   })
-})
-
-test('on the desktop, only what exists there is shown', async ({ page, app }) => {
-  const desktop = await openFakeDesktop(page)
-  desktop.ffmpeg.available = false
-  await signIn(page, app.provider.url, 'demo-desktop')
-  await page.goto('/#/reglages')
-  await expect(section(page, 'Diagnostic')).toContainText('application de bureau')
-  await expect(page.getByText('Votre mot de passe est enregistré sur cet ordinateur, en clair.')).toBeVisible()
-  await expect(names(page).getByRole('button', { name: 'Quitter' })).toHaveCount(0)
-  await expect(page.getByRole('main')).not.toContainText('VLC')
-
-  // Still possible after "Plus tard".
-  await page.getByRole('button', { name: 'Plus tard' }).click()
-  await expect(section(page, 'Diagnostic')).toContainText(/FFmpeg\s*Absent/)
-  await section(page, 'Diagnostic').getByRole('button', { name: 'Préparer le lecteur' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Continuer en arrière-plan' }).click()
-  await expect(section(page, 'Diagnostic')).toContainText('Installation en cours')
-  desktop.finishFfmpeg()
-  await expect(section(page, 'Diagnostic')).toContainText(/FFmpeg\s*Prêt, version/)
-
-  desktop.update = { version: '9.2.0', body: '- Une nouveauté' }
-  await section(page, 'Mises à jour').getByRole('button', { name: 'Vérifier maintenant' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Plus tard' }).click()
-  await expect(section(page, 'Mises à jour')).toContainText('La version 9.2.0 est disponible.')
 })

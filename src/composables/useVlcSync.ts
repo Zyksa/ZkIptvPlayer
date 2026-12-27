@@ -8,7 +8,7 @@ const OPENING_MS = 1_000
 
 /**
  * Follows what VLC plays. The local server keeps every position, so a tab that slept behind
- * VLC catches up on its return. To be called once, by the root component. No effect on desktop.
+ * VLC catches up on its return. To be called once, by the root component.
  */
 export function useVlcSync(): void {
   const playback = usePlaybackStore()
