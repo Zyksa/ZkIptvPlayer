@@ -24,9 +24,9 @@
           v-if="data && section.error && !session.error"
           kind="error"
           compact
-          :title="data.categories.length > 0
-            ? `L'actualisation ${text.of} a échoué. Liste du ${formatMoment(data.fetchedAt)}.`
-            : `Les dossiers ${text.of} n'ont pas pu être chargés.`"
+          :title="section.error.detail === 'no folders'
+            ? `Les dossiers ${text.of} n'ont pas pu être chargés.`
+            : `L'actualisation ${text.of} a échoué. Liste du ${formatMoment(data.fetchedAt)}.`"
           :retrying="isAsked || section.refreshing"
           @retry="update"
         />
@@ -109,15 +109,16 @@ const sort = computed<SortOption>({
 // ---------------------------------------------------------------- folder
 
 const hasFolders = computed(() => !!data.value && data.value.categories.length > 0)
+/** The one of the address. Everything is shown while the folders are missing: there would be no way out of one. */
 const folder = computed({
-  get: () => props.folder ?? null,
+  get: () => (data.value?.foldersMissing ? null : props.folder ?? null),
   set: (id) => { void router.replace(sectionRoute(props.kind, { folder: id ?? undefined, sort: props.sort })) },
 })
 watch(() => props.folder, (id) => rememberFolder(props.kind, id), { immediate: true })
 const folderName = computed(() => data.value?.categories.find(({ id }) => id === props.folder)?.name)
 
 /** The address can name a folder that the provider removed. The catalog being downloaded may still bring it. */
-const isUnknownFolder = computed(() => !!data.value && props.folder !== undefined && folderName.value === undefined)
+const isUnknownFolder = computed(() => !!data.value && folder.value !== null && folderName.value === undefined)
 watch(() => isUnknownFolder.value && !section.value.refreshing && router.currentRoute.value.name === SECTION_ROUTES[props.kind], (isGone) => {
   if (!isGone) return
   folder.value = null

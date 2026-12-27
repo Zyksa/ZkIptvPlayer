@@ -56,9 +56,17 @@ fn playlist_folder() -> Option<PathBuf> {
 }
 
 /// For the start and the end of the app, when a file did not reach the end of its lifetime.
+/// The most recent ones stay: another window of the app may have just given them to VLC.
 pub fn remove_playlists() {
-    if let Some(folder) = playlist_folder() {
-        let _ = fs::remove_dir_all(folder);
+    let files = playlist_folder().and_then(|folder| fs::read_dir(folder).ok());
+    for file in files.into_iter().flatten().flatten() {
+        let age = file.metadata().and_then(|data| data.modified()).ok();
+        let is_recent = age
+            .and_then(|at| at.elapsed().ok())
+            .is_some_and(|age| age < READING_TIME);
+        if !is_recent {
+            let _ = fs::remove_file(file.path());
+        }
     }
 }
 

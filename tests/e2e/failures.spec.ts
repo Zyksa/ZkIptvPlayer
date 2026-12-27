@@ -72,6 +72,12 @@ test.describe('the provider', () => {
     await page.reload()
     await expect(notice).toBeVisible()
     await expect(main(page).getByRole('button', { name: 'Réessayer' })).toBeVisible()
+    // The folder of the address is neither shown nor said to be gone: it comes back with the others.
+    await follow(page, '/films?dossier=3')
+    await expect(notice).toBeVisible()
+    await expect(main(page).getByText(/^6\s500 films$/)).toBeVisible()
+    await expect(page.getByText("Ce dossier n'existe plus")).toHaveCount(0)
+    await expect(page).toHaveURL(/dossier=3$/)
     await follow(page, '/series')
     await expect(main(page).getByRole('button', { name: /^Policier/ })).toBeVisible()
   })

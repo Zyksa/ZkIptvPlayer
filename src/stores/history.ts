@@ -112,7 +112,7 @@ export function recordVlcSession(session: VlcSession): void {
   })
   writeSyncPoint(scope, {
     session: session.id,
-    at: fresh.reduce((latest, entry) => Math.max(latest, entry.updatedAt), wentBack ? 0 : point.at),
+    at: fresh.reduce((latest, entry) => Math.max(latest, entry.updatedAt), point.at),
     started: started ? currentKey : point.started,
   })
 }

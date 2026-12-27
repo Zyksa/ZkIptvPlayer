@@ -5,7 +5,7 @@ import { buildSection } from '@/domain/section'
 import { parseCategories, parseJson, parseLiveStreams, parseMovies, parseSeriesList } from '@/domain/xtream-schema'
 import { createCatalogCache, type CatalogDriver } from '@/storage/catalog-cache'
 import { createProblemReporter } from '@/storage/problems'
-import type { CatalogAnswer, CatalogRequest, Numbered, SectionOutcome } from './protocol'
+import type { CatalogAnswer, CatalogRequest, Numbered } from './protocol'
 
 /**
  * Entries per message. The page rebuilds each message in one go: 200,000 entries at once would freeze it
@@ -38,11 +38,12 @@ export function createCatalogEngine(post: (answer: Numbered<CatalogAnswer>) => v
       case 'parse_section': {
         const { kind, secrets } = request
         const items = PARSERS[kind](parseJson(decode(request.streams)), secrets)
-        if (items.length === 0 && request.refuseEmpty) return 'empty' satisfies SectionOutcome
+        if (items.length === 0 && request.refuseEmpty) return false
         const received = readCategories(request.categories)
         const categories = received ?? indexes[kind]?.section.categories ?? []
-        publish(id, [buildSection({ kind, items, categories })])
-        return (received || categories.length > 0 ? 'complete' : 'no_folders') satisfies SectionOutcome
+        const foldersMissing = !received && categories.length === 0 && items.length > 0
+        publish(id, [{ ...buildSection({ kind, items, categories }), ...(foldersMissing ? { foldersMissing } : {}) }])
+        return true
       }
       case 'parse_playlist': {
         const { live, movie, series } = parseM3u(decode(request.bytes), { secrets: request.secrets })

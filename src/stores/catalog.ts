@@ -117,7 +117,8 @@ export const useCatalogStore = defineStore('catalog', () => {
 
   function publish(opened: Opened, section: CatalogSection) {
     if (opened !== current) return
-    Object.assign(sections[section.kind], { status: 'ready', refreshing: false, error: null, data: markRaw(section) })
+    const error = section.foldersMissing ? new AppError('http', 'no folders') : null
+    Object.assign(sections[section.kind], { status: 'ready', refreshing: false, error, data: markRaw(section) })
   }
 
   /** Asked again after the write: the user may have signed out during it. */
@@ -149,7 +150,7 @@ export const useCatalogStore = defineStore('catalog', () => {
     const { data } = sections[kind]
     const age = data ? Date.now() - data.fetchedAt : Infinity
     // A date in the future comes from a clock that was wrong.
-    return age > MAX_AGE_MS || age < 0
+    return age > MAX_AGE_MS || age < 0 || data?.foldersMissing === true
   }))
 
   watch(serverReturns, async () => {
@@ -213,19 +214,17 @@ export const useCatalogStore = defineStore('catalog', () => {
       // Most often a passing failure of the server. Asked twice in a row, the user means it.
       refuseEmpty: Boolean(sections[kind].data?.items.length) && !(isAsked && opened.emptied.has(kind)),
     }
-    const outcome = await opened.worker.parseSection(kind, bytes, options, (section) => {
+    const isAccepted = await opened.worker.parseSection(kind, bytes, options, (section) => {
       // A series may have new episodes.
       for (const key of opened.details.keys()) if (key.startsWith(`${kind}:`)) opened.details.delete(key)
       publish(opened, section)
     })
-    if (outcome === 'empty') {
+    if (!isAccepted) {
       if (isAsked) opened.emptied.add(kind)
       throw new AppError('http', 'empty list')
     }
     opened.emptied.delete(kind)
-    if (outcome === 'complete') return void saveSections(opened, [kind])
-    // Not kept, so that the next start asks for the folders again. The download itself did not fail.
-    if (opened === current) sections[kind].error = new AppError('http', 'no folders')
+    void saveSections(opened, [kind])
   }
 
   async function downloadPlaylist(opened: Opened) {

@@ -4,9 +4,10 @@ import { foldText } from './text'
 // The same episode is often listed several times, once per language or per quality.
 const VERSION = /(?<![\p{L}\p{N}])(?:vf[fqi]?|vostfr|vost|vo|multi|truefrench|french|sd|hd|fhd|uhd|4k|\d{3,4}p)(?![\p{L}\p{N}])/giu
 
+// "Finale, partie 1" and "Finale, partie 2" are two episodes, even under the same number.
+const PART = /(?<![\p{L}\p{N}])(?:partie|part|pt)[ .]*(\d{1,2}|i{1,3})(?![\p{L}\p{N}])/iu
+
 interface Name {
-  /** What is left of the title without its version. Empty when it only gave the number of the episode. */
-  subject: string
   version: Set<string>
   language: 'dubbed' | 'original' | undefined
 }
@@ -15,7 +16,6 @@ function nameOf(title: string): Name {
   const version = new Set(title.toLowerCase().match(VERSION))
   const has = (word: RegExp) => [...version].some((tag) => word.test(tag))
   return {
-    subject: foldText(title.replace(VERSION, ' ')).replace(/^episode \d+$/, ''),
     version,
     language: has(/^vo/) ? 'original' : has(/^vf|french/) ? 'dubbed' : undefined,
   }
@@ -45,35 +45,43 @@ export function findEpisode(episodes: readonly CatalogEpisode[], media: SavedMed
   return sameNumber.find(({ title }) => title === media.title) ?? sameVersion(sameNumber, media.title)
 }
 
-function splitBy(episodes: readonly CatalogEpisode[], field: 'season' | 'number'): CatalogEpisode[][] {
-  const parts = new Map<number, CatalogEpisode[]>()
+function splitBy(episodes: readonly CatalogEpisode[], keyOf: (episode: CatalogEpisode) => unknown): CatalogEpisode[][] {
+  const groups = new Map<unknown, CatalogEpisode[]>()
   for (const episode of episodes) {
-    const part = parts.get(episode[field])
-    if (part) part.push(episode)
-    else parts.set(episode[field], [episode])
+    const key = keyOf(episode)
+    const group = groups.get(key)
+    if (group) group.push(episode)
+    else groups.set(key, [episode])
   }
-  return [...parts.values()]
+  return [...groups.values()]
+}
+
+function partOf({ title }: CatalogEpisode): number {
+  const part = PART.exec(title)?.[1]
+  return part === undefined ? 0 : Number(part) || part.length
+}
+
+/** Without a useful number, only titles that differ by a known version are one episode. */
+function groupUnnumbered(season: readonly CatalogEpisode[]): CatalogEpisode[][] {
+  const subjectOf = ({ title }: CatalogEpisode) => foldText(title.replace(VERSION, ' '))
+  const versionOf = ({ title }: CatalogEpisode) => [...nameOf(title).version].sort().join()
+  const groups: CatalogEpisode[][] = []
+  for (const episode of season) {
+    const last = groups.at(-1)
+    const isVersion = last && subjectOf(last[0]) === subjectOf(episode) && last.every((known) => versionOf(known) !== versionOf(episode))
+    if (isVersion) last.push(episode)
+    else groups.push([episode])
+  }
+  return groups
 }
 
 /** The list in order, with the versions of an episode together. */
 function groupVersions(episodes: readonly CatalogEpisode[]): CatalogEpisode[][] {
-  return splitBy(episodes, 'season').flatMap((season) => {
-    const numbers = splitBy(season, 'number')
-    // Some providers give the same number to a whole season: there, only the order of the list counts.
-    if (numbers.length === 1) return season.map((episode) => [episode])
-    return numbers.flatMap((entries) => {
-      if (entries.length === 1) return [entries]
-      // One number for "Finale, partie 1" and "Finale, partie 2": two episodes, not two versions of one.
-      const groups: { name: Name; versions: CatalogEpisode[] }[] = []
-      for (const episode of entries) {
-        const name = nameOf(episode.title)
-        const group = groups.find((known) => known.name.subject === name.subject)
-          ?? groups.find((known) => !known.name.subject || !name.subject || speaksAnother(known.name, name))
-        if (group) group.versions.push(episode)
-        else groups.push({ name, versions: [episode] })
-      }
-      return groups.map(({ versions }) => versions)
-    })
+  return splitBy(episodes, ({ season }) => season).flatMap((season) => {
+    const numbers = splitBy(season, ({ number }) => number)
+    // Some providers give the same number to a whole season: there, the order of the list counts.
+    if (numbers.length === 1) return groupUnnumbered(season)
+    return numbers.flatMap((versions) => (versions.length === 1 ? [versions] : splitBy(versions, partOf)))
   })
 }
 

@@ -16,7 +16,7 @@ const openLongSeries = (page: Page, query = '') => follow(page, `/series/${LONG_
 async function watchEpisode(page: Page, app: { vlc: { advance(seconds: number): void; closeWindow(): void } }, media: ReturnType<typeof episode>, seconds: number, label: string) {
   await openLongSeries(page)
   await callStore(page, 'playback', 'play', media, {})
-  await expect(page.getByRole('region', { name: /lecture/i })).toBeVisible()
+  await expect(page.getByRole('region', { name: /lecture/i })).toContainText('Lecture dans VLC')
   app.vlc.advance(seconds)
   await expect(action(page, label)).toBeVisible()
   app.vlc.closeWindow()

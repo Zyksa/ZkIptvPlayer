@@ -62,6 +62,8 @@ export interface CatalogSection {
   fetchedAt: number
   /** M3U, section "series" uniquement : épisodes par identifiant de série. */
   m3uEpisodes?: Record<string, CatalogEpisode[]>
+  /** Le fournisseur n'a pas donné ses dossiers, et aucun n'était connu. À redemander. */
+  foldersMissing?: true
 }
 
 export interface MediaDetailBase {

@@ -313,6 +313,7 @@ test.describe('data', () => {
   test('exports without anything private, erases, then restores', async ({ page, app }) => {
     const username = 'demo-export'
     await openSettings(page, app.provider.url, username)
+    await expect(mainNavigation(page).getByRole('link', { name: 'Films' })).toContainText(/6\s500/)
     await withStores(page, ({ library, history, catalog }) => {
       const [first, second] = catalog.sections.movie.data!.items.filter(({ poster }) => poster)
       const save = ({ id, poster }: { id: string; poster?: string }) => ({ key: `movie:${id}`, kind: 'movie', id, title: `Film ${id}`, poster })

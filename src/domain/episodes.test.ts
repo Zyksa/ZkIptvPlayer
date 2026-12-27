@@ -30,8 +30,20 @@ describe('nextEpisode', () => {
   })
 
   it('takes the first version when the title does not tell, or when this one stops', () => {
-    expect(chain(list('1-1 Le départ', '1-1 Le départ (HD)', '1-2 Le phare', '1-2 Le phare (4K)'), '1-1 Le départ')).toEqual(['1-1 Le départ', '1-2 Le phare'])
+    expect(chain(list('1-1 A', '1-1 B', '1-2 C', '1-2 D'), '1-1 B')).toEqual(['1-1 B', '1-2 C'])
     expect(chain(list('1-1 VF', '1-1 VOSTFR', '1-2 VOSTFR'), '1-1 VF')).toEqual(['1-1 VF', '1-2 VOSTFR'])
+  })
+
+  it.each([
+    [['1-1 FR', '1-1 EN', '1-2 FR', '1-2 EN'], ['1-1 FR', '1-2 FR']],
+    [['1-1 720p HDTV x264-LOL', '1-1 1080p WEB-DL H264-NTb', '1-2 720p HDTV x264-LOL', '1-2 1080p WEB-DL H264-NTb'], ['1-1 720p HDTV x264-LOL', '1-2 720p HDTV x264-LOL']],
+    [['1-1 Le départ', '1-1 The departure VOSTFR', '1-2 Le phare', '1-2 The lighthouse VOSTFR'], ['1-1 Le départ', '1-2 Le phare']],
+  ])('never plays an episode twice, whatever its versions are called: %j', (titles, expected) => {
+    expect(chain(list(...titles), titles[0])).toEqual(expected)
+  })
+
+  it('knows the versions of a season with a single episode', () => {
+    expect(chain(list('1-1 VF', '1-1 VOSTFR', '2-1 VF', '2-1 VOSTFR', '2-2 VF', '2-2 VOSTFR'), '1-1 VOSTFR')).toEqual(['1-1 VOSTFR', '2-1 VOSTFR', '2-2 VOSTFR'])
   })
 
   it('comes back to the language that was started, when an episode only exists in another one', () => {
@@ -52,6 +64,8 @@ describe('nextEpisode', () => {
     const both = list('1-9', '1-10 Partie 1 VF', '1-10 Partie 2 VF', '1-10 Partie 1 VOSTFR', '1-10 Partie 2 VOSTFR')
     expect(chain(both, '1-10 Partie 1 VOSTFR')).toEqual(['1-10 Partie 1 VOSTFR', '1-10 Partie 2 VOSTFR'])
     expect(chain(both, '1-10 Partie 1 VF')).toEqual(['1-10 Partie 1 VF', '1-10 Partie 2 VF'])
+    const translated = list('1-9', '1-10 Partie 1 VF', '1-10 Partie 2 VF', '1-10 Part I VOSTFR', '1-10 Part II VOSTFR')
+    expect(chain(translated, '1-10 Part I VOSTFR')).toEqual(['1-10 Part I VOSTFR', '1-10 Part II VOSTFR'])
   })
 
   it('follows the order of the list in a season where every episode has the same number', () => {

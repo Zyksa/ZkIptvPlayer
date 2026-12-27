@@ -2,22 +2,22 @@ import {
   AppError,
   type CatalogEpisode, type CatalogItem, type CatalogSection, type MediaKey, type SearchQuery, type SearchResult, type SectionKind,
 } from '@/contracts'
-import type { CatalogAnswer, CatalogRequest, CatalogResult, Numbered, SectionOutcome } from './protocol'
+import type { CatalogAnswer, CatalogRequest, Numbered } from './protocol'
 
 export type SectionHandler = (section: CatalogSection) => void
 
 /** One Worker, for the catalog of one account. Byte buffers are transferred: the caller loses them. */
 export interface CatalogWorker {
   /**
-   * `onSection` comes first; the promise resolves once the section can be searched too. Without `onSection`
-   * and with `empty` when the list is empty and `refuseEmpty` is set.
+   * `onSection` comes first; the promise resolves once the section can be searched too. It resolves to false
+   * when the list is empty and `refuseEmpty` is set: nothing was changed then.
    */
   parseSection(
     kind: SectionKind,
     bytes: { categories: ArrayBuffer | null; streams: ArrayBuffer },
     options: { secrets: string[]; refuseEmpty: boolean },
     onSection: SectionHandler,
-  ): Promise<SectionOutcome>
+  ): Promise<boolean>
   parsePlaylist(bytes: ArrayBuffer, secrets: string[]): Promise<Record<SectionKind, CatalogSection>>
   /** Resolves once all the sections found went through `onSection`. */
   readCache(accountId: string, onSection: SectionHandler): Promise<void>
@@ -29,7 +29,7 @@ export interface CatalogWorker {
 }
 
 interface Pending {
-  resolve(result: CatalogResult): void
+  resolve(result: SearchResult | boolean | null): void
   reject(error: AppError): void
   onSection?: SectionHandler
   items: CatalogItem[]
@@ -83,7 +83,7 @@ export function createCatalogWorker(): CatalogWorker {
   worker.onmessageerror = () => stop(new AppError('unknown', 'unreadable worker answer'))
 
   function ask(request: CatalogRequest, transfer: Transferable[] = [], onSection?: SectionHandler) {
-    return new Promise<CatalogResult>((resolve, reject) => {
+    return new Promise<SearchResult | boolean | null>((resolve, reject) => {
       if (stopped) return reject(stopped)
       const id = ++lastId
       pending.set(id, { resolve, reject, onSection, items: [], episodes: {} })
@@ -94,7 +94,7 @@ export function createCatalogWorker(): CatalogWorker {
   return {
     async parseSection(kind, { categories, streams }, options, onSection) {
       const transfer = categories ? [categories, streams] : [streams]
-      return await ask({ type: 'parse_section', kind, categories, streams, ...options }, transfer, onSection) as SectionOutcome
+      return await ask({ type: 'parse_section', kind, categories, streams, ...options }, transfer, onSection) === true
     },
     async parsePlaylist(bytes, secrets) {
       const sections: Partial<Record<SectionKind, CatalogSection>> = {}

@@ -80,6 +80,7 @@ test.describe('home', () => {
       }
       await createFolder(page, 'Самые любимые фильмы и сериалы на вечер с друзьями')
       await callStore(page, 'playback', 'play', film, {})
+      await expect(page.getByText('Lecture dans VLC')).toBeVisible()
       app.vlc.advance(760)
       await follow(page, '/')
       await expect(main(page).getByRole('region', { name: 'Reprendre' })).toContainText(/Reste 32 min/)

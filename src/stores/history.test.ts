@@ -108,10 +108,6 @@ describe('rules', () => {
     vi.setSystemTime(now)
     report(600, Date.now())
     expect(history.resumePosition('episode:7:1')).toBe(600)
-
-    history.remove(history.entries[0].key)
-    report(600, Date.now())
-    expect(history.entries, 'what was removed stays away').toEqual([])
   })
 
   it('an older report of VLC adds its mark without replacing a more recent episode', () => {

@@ -183,11 +183,11 @@ describe('updates', () => {
     expect(catalog.sections.movie).toMatchObject({ status: 'ready', error: { detail: 'no folders' }, data: { categories: [] } })
     expect(catalog.sections.series).toMatchObject({ status: 'ready', error: { detail: 'no folders' }, data: { categories: [] } })
     expect(catalog.sections.movie.data!.items).toHaveLength(6_500)
-    await vi.waitFor(() => expect(browser.catalogs.values.size).toBe(1))
-    expect([...browser.catalogs.values.keys()], 'asked again at the next start').toEqual([expect.stringMatching(/\/live$/)])
+    await vi.waitFor(() => expect(browser.catalogs.values.size).toBe(3))
 
     environment.platform = app.platform
-    await catalog.refresh()
+    await catalog.refreshStale()
+    expect(app.actions('demo-folders').filter((action) => action === 'get_live_streams'), 'only what is missing').toHaveLength(1)
     const { categories } = catalog.sections.movie.data!
     expect(categories.length).toBeGreaterThan(0)
     expect(catalog.sections.movie.error).toBeNull()

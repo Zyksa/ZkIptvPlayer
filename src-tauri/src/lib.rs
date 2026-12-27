@@ -80,6 +80,8 @@ pub fn run() {
             tauri::async_runtime::block_on(async {
                 let _ = tokio::time::timeout(Duration::from_secs(2), player.close_current()).await;
             });
+            // The app can be opened again during the wait.
+            tauri_plugin_single_instance::destroy(app);
             external::wait_for_vlc();
             external::remove_playlists();
         }
