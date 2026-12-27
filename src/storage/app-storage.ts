@@ -1,9 +1,9 @@
 import { AppError } from '@/contracts'
 import type { Account, AccountData, AccountDraft, AppStorage, Preferences } from '@/contracts'
 import { hashText } from '@/domain/ids'
-import { cleanData, emptyData, isFields, limitData, MAX_FAVORITES, mergeData, parseJson } from './account-data'
+import { cleanData, emptyData, isFields, limitData, MAX_FAVORITES, mergeData, parseJson, withoutPosters } from './account-data'
 import {
-  cleanAccountsFile, createAccount, identifiersOf, identityOf, patchAccount, sameSource, secretsOf, toPublicAccount, withoutSecrets,
+  cleanAccountsFile, createAccount, identityOf, patchAccount, sameSource, secretsOf, toPublicAccount, withoutSecrets,
   type AccountsFile, type StoredAccount,
 } from './accounts'
 import type { ManagedCatalogCache } from './catalog-cache'
@@ -97,7 +97,7 @@ export function createAppStorage({ local, session, catalogs, now, createId }: Ap
   }
 
   function writeData(account: StoredAccount, data: AccountData, maxFavorites: number): boolean {
-    const clean = limitData(cleanData(data, secretsOf(account)), maxFavorites)
+    const clean = limitData(cleanData(data, secretsOf(account), now()), maxFavorites)
     favoriteCounts.set(account.id, clean.favorites.length)
     return dataArea(account.id).write(dataKey(account.id), JSON.stringify(clean))
   }
@@ -306,9 +306,7 @@ export function createAppStorage({ local, session, catalogs, now, createId }: Ap
     loadPreferences: () => cleanPreferences(parseJson(local.read(PREFERENCES))),
     savePreferences,
     exportData(id) {
-      const account = findStored(id)
-      // Pictures often come from the server of the provider: their address would give it away.
-      const data = account ? cleanData(loadData(id), [...secretsOf(account), ...identifiersOf(account)]) : emptyData()
+      const data = findStored(id) ? withoutPosters(loadData(id)) : emptyData()
       return JSON.stringify({ app: EXPORT_APP, schema: 2, exportedAt: new Date(now()).toISOString(), data })
     },
     importData(id, json) {
@@ -320,7 +318,7 @@ export function createAppStorage({ local, session, catalogs, now, createId }: Ap
       if (!isFields(file) || file.app !== EXPORT_APP || file.schema !== 2 || !isFields(file.data)) {
         throw new AppError('unknown', 'not a ZkPlayer export')
       }
-      writeData(account, mergeData(loadData(id), cleanData(file.data)), Infinity)
+      writeData(account, mergeData(loadData(id), cleanData(file.data, [], now())), Infinity)
       return loadData(id)
     },
   }

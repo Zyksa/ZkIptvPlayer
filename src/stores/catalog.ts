@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, markRaw, shallowReactive, shallowRef } from 'vue'
+import { computed, markRaw, shallowReactive, shallowRef, watch } from 'vue'
 import {
   AppError,
   type Account, type CatalogEpisode, type CatalogItem, type CatalogSection, type CatalogSources, type MovieDetail,
@@ -9,6 +9,7 @@ import { accountSecrets } from '@/domain/images'
 import { isHidden } from '@/domain/search'
 import { isInCategory } from '@/domain/section'
 import { getPlatform } from '@/platform'
+import { serverReturns } from '@/platform/server-return'
 import { loadPlaylist, type LoadedPlaylist } from '@/provider/connect'
 import { createLimiter, type Limiter } from '@/provider/limiter'
 import { fetchMovieDetail, fetchSection, fetchSeriesDetail, isRefusal } from '@/provider/xtream'
@@ -52,6 +53,8 @@ interface Opened {
   limit: Limiter
   downloads: Partial<Record<SectionKind, Promise<void>>>
   details: Map<string, MovieDetail | SeriesDetail>
+  /** Sections whose last update asked by the user brought an empty list, which was refused. */
+  emptied: Set<SectionKind>
   timer: ReturnType<typeof setInterval>
   onUpdated: OpenOptions['onUpdated']
 }
@@ -80,6 +83,7 @@ export const useCatalogStore = defineStore('catalog', () => {
       limit: createLimiter(MAX_DOWNLOADS),
       downloads: {},
       details: new Map(),
+      emptied: new Set(),
       // The application can stay open for days.
       timer: setInterval(() => { void refreshStale() }, AGE_CHECK_MS),
       onUpdated,
@@ -139,21 +143,29 @@ export const useCatalogStore = defineStore('catalog', () => {
 
   // ---------------------------------------------------------------- downloading
 
-  const refresh = () => update(KINDS)
+  const refresh = () => update(KINDS, { isAsked: true })
 
   const refreshStale = () => update(KINDS.filter((kind) => {
     const { data } = sections[kind]
-    return !data || Date.now() - data.fetchedAt > MAX_AGE_MS
+    const age = data ? Date.now() - data.fetchedAt : Infinity
+    // A date in the future comes from a clock that was wrong.
+    return age > MAX_AGE_MS || age < 0
   }))
 
-  async function update(kinds: readonly SectionKind[]): Promise<void> {
+  watch(serverReturns, async () => {
+    // The update that failed may still be running for the other sections.
+    await Promise.all(Object.values(current?.downloads ?? {}))
+    void update(KINDS.filter((kind) => sections[kind].error?.code === 'server_stopped'))
+  })
+
+  async function update(kinds: readonly SectionKind[], { isAsked = false } = {}): Promise<void> {
     const opened = current
     if (!opened || kinds.length === 0) return
     const { downloads } = opened
     // A playlist is a single file: its three sections always come together.
     const missing = (opened.account.kind === 'm3u' ? KINDS : kinds).filter((kind) => !downloads[kind])
     if (missing.length > 0) {
-      const started = start(opened, missing)
+      const started = start(opened, missing, isAsked)
       const all = Promise.all(started).then((errors) => {
         for (const kind of missing) delete downloads[kind]
         if (opened !== current) return
@@ -167,7 +179,7 @@ export const useCatalogStore = defineStore('catalog', () => {
   }
 
   /** One promise per download, which gives its error instead of rejecting. */
-  function start(opened: Opened, kinds: readonly SectionKind[]): Promise<AppError | null>[] {
+  function start(opened: Opened, kinds: readonly SectionKind[], isAsked: boolean): Promise<AppError | null>[] {
     for (const kind of kinds) {
       const state = sections[kind]
       if (state.data) state.refreshing = true
@@ -189,14 +201,28 @@ export const useCatalogStore = defineStore('catalog', () => {
       }
     }
     if (opened.account.kind === 'm3u') return [settle(downloadPlaylist(opened), kinds)]
-    return kinds.map((kind) => settle(downloadSection(opened, kind), [kind]))
+    return kinds.map((kind) => settle(downloadSection(opened, kind, isAsked), [kind]))
   }
 
-  async function downloadSection(opened: Opened, kind: SectionKind) {
+  async function downloadSection(opened: Opened, kind: SectionKind, isAsked: boolean) {
     if (opened.account.kind !== 'xtream') return
     const { fetchBytes } = getPlatform()
     const bytes = await fetchSection((url, options) => opened.limit(() => fetchBytes(url, options)), opened.account, kind, opened.abort.signal)
-    await opened.worker.parseSection(kind, bytes, accountSecrets(opened.account), (section) => publish(opened, section))
+    const options = {
+      secrets: accountSecrets(opened.account),
+      // Most often a passing failure of the server. Asked twice in a row, the user means it.
+      refuseEmpty: Boolean(sections[kind].data?.items.length) && !(isAsked && opened.emptied.has(kind)),
+    }
+    const isAccepted = await opened.worker.parseSection(kind, bytes, options, (section) => {
+      // A series may have new episodes.
+      for (const key of opened.details.keys()) if (key.startsWith(`${kind}:`)) opened.details.delete(key)
+      publish(opened, section)
+    })
+    if (!isAccepted) {
+      if (isAsked) opened.emptied.add(kind)
+      throw new AppError('http', 'empty list')
+    }
+    opened.emptied.delete(kind)
     void saveSections(opened, [kind])
   }
 
@@ -236,6 +262,9 @@ export const useCatalogStore = defineStore('catalog', () => {
     return sections[kind].data?.categories.filter(({ id }) => !hidden.has(id)) ?? []
   })
   const categories = { live: categoriesOf('live'), movie: categoriesOf('movie'), series: categoriesOf('series') }
+
+  const ratedOf = (kind: SectionKind) => computed(() => sections[kind].data?.items.some(({ rating }) => rating !== undefined) ?? false)
+  const rated = { live: ratedOf('live'), movie: ratedOf('movie'), series: ratedOf('series') }
 
   const orders = new WeakMap<CatalogSection, Partial<Record<SortOption, Uint32Array>>>()
   const lists = new WeakMap<CatalogSection, Map<string, readonly CatalogItem[]>>()
@@ -332,6 +361,7 @@ export const useCatalogStore = defineStore('catalog', () => {
   return {
     sections,
     visibleCategories: (kind: SectionKind) => categories[kind].value,
+    hasRatings: (kind: SectionKind) => rated[kind].value,
     refresh, itemById, list, search, movieDetail, seriesDetail,
     // For the session store and the TV guide only.
     account, open, close, refreshStale,
@@ -348,6 +378,9 @@ function orderBy({ items, orderByName }: CatalogSection, sort: SortOption): Uint
   if (sort === 'name_desc') return orderByName.slice().reverse()
 
   const count = orderByName.length
+  // A playlist has no dates, but new entries are added at its end.
+  if (sort === 'recent' && !items.some(({ addedAt }) => addedAt !== undefined)) return Uint32Array.from(items, (_, i) => count - 1 - i)
+
   const keys = new Float64Array(count)
   for (let rank = 0; rank < count; rank++) {
     const item = items[orderByName[rank]]

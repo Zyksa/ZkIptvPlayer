@@ -2,6 +2,7 @@ import { computed, onScopeDispose, ref, shallowRef, watch, type ComputedRef, typ
 import { AppError, type CatalogItem, type MovieDetail, type SavedMedia, type SeriesDetail } from '@/contracts'
 import { mediaKey } from '@/domain/ids'
 import { toSavedMedia } from '@/domain/media'
+import { serverReturns } from '@/platform/server-return'
 import { useCatalogStore } from '@/stores/catalog'
 import { useHistoryStore } from '@/stores/history'
 import { useLibraryStore } from '@/stores/library'
@@ -75,12 +76,16 @@ export function useMediaDetail<K extends keyof Details>(kind: K, id: () => strin
       const failure = cause instanceof AppError ? cause : new AppError('unknown')
       // "cancelled" without a new request: the account is being closed, or opened again.
       if (mine.signal.aborted || failure.code === 'cancelled') return
-      error.value = failure
+      // A detail already on screen was only being updated.
+      if (!detail.value) error.value = failure
     }
     isRetrying.value = false
   }
 
-  watch([id, source], ([wanted, from], [previous] = [undefined, null]) => {
+  watch([id, source, () => section.data], ([wanted, from, data], [previous, previousFrom, previousData] = [undefined, null, null]) => {
+    const isUpdated = data !== null && previousData !== null && data !== previousData
+    // The catalog only arrives: the request does not depend on it.
+    if (wanted === previous && from === previousFrom && !isUpdated) return
     if (wanted !== previous) {
       detail.value = null
       error.value = null
@@ -89,6 +94,9 @@ export function useMediaDetail<K extends keyof Details>(kind: K, id: () => strin
     if (from === null) request?.abort()
     else void load(wanted)
   }, { immediate: true })
+  watch(serverReturns, () => {
+    if (error.value?.code === 'server_stopped' && source.value !== null) void load(id())
+  })
   onScopeDispose(() => request?.abort())
 
   /** A playlist that never came has no other source. */

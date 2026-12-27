@@ -13,7 +13,19 @@
     >
       <template #leading><ListFilter /></template>
     </UiField>
-    <div ref="scroller" class="category-list-scroller">
+    <!-- Always in sight: a section opens again on the folder it was left on, which can be far down the list. -->
+    <CategoryRow
+      v-if="!filter.trim()"
+      ref="all"
+      class="category-list-all"
+      name="Tous"
+      :count="total"
+      :is-current="modelValue === null"
+      visibility="all"
+      @choose="choose(null)"
+      @keydown.down.prevent="collection?.focusItem(0)"
+    />
+    <div ref="scroller" class="category-list-scroller" @keydown.up.capture="onUp">
       <VirtualCollection
         v-slot="{ item, tabindex }"
         ref="collection"
@@ -63,7 +75,7 @@ import CategoryRow from './CategoryRow.vue'
 import VirtualCollection from './VirtualCollection.vue'
 import type { CollectionSizing } from './collection-layout'
 
-type FolderRow = { type: 'all' | 'visible' | 'hidden'; key: string; id: string | null; name: string; count: number }
+type FolderRow = { type: 'visible' | 'hidden'; key: string; id: string; name: string; count: number }
 type Row = FolderRow | { type: 'toggle'; key: string }
 
 const props = defineProps<{ kind: SectionKind; modelValue: string | null }>()
@@ -79,6 +91,7 @@ const toast = useToast()
 
 const scroller = useTemplateRef('scroller')
 const collection = useTemplateRef('collection')
+const all = useTemplateRef('all')
 provideScrollContainer(scroller)
 
 const filter = ref('')
@@ -99,13 +112,12 @@ const shownVisible = computed(() => visible.value.filter(matches.value))
 const shownHidden = computed(() => hidden.value.filter(matches.value))
 const hasMatch = computed(() => shownVisible.value.length + shownHidden.value.length > 0)
 
+/** The order does not matter for a count: this list is the one most often already built. */
+const total = computed(() => catalog.list(props.kind, null, 'name_asc').length)
 const rows = computed<Row[]>(() => {
   const toRow = (type: 'visible' | 'hidden') => ({ id, name, count }: { id: string; name: string; count: number }): FolderRow =>
     ({ type, key: `${type}:${id}`, id, name, count })
-  // The order does not matter for a count: this list is the one most often already built.
-  const total = () => catalog.list(props.kind, null, 'name_asc').length
   return [
-    ...(filter.value.trim() ? [] : [{ type: 'all' as const, key: 'all', id: null, name: 'Tous', count: total() }]),
     ...shownVisible.value.map(toRow('visible')),
     ...(shownHidden.value.length > 0 ? [{ type: 'toggle' as const, key: 'toggle' }] : []),
     ...(showHidden.value ? shownHidden.value.map(toRow('hidden')) : []),
@@ -118,11 +130,17 @@ function choose(id: string | null) {
 }
 
 function setHidden({ id, name }: FolderRow, isHidden: boolean) {
-  if (id === null) return
   const { kind } = props
-  library.setCategoryHidden(kind, id, isHidden)
-  toast.undo(`${isHidden ? 'Dossier masqué' : 'Dossier réaffiché'} : ${name}`, () => library.setCategoryHidden(kind, id, !isHidden))
+  toast.undo(`${isHidden ? 'Dossier masqué' : 'Dossier réaffiché'} : ${name}`, library.setCategoryHidden(kind, id, isHidden).undo)
   if (isHidden && props.modelValue === id) emit('update:modelValue', null)
+}
+
+/** The arrow keys go through "Tous" and the folders as through a single list. */
+function onUp(event: KeyboardEvent) {
+  if (!all.value || !(event.target as HTMLElement).closest('[data-index="0"]')) return
+  event.preventDefault()
+  event.stopPropagation()
+  ;(all.value.$el as HTMLElement).querySelector('button')?.focus()
 }
 
 function showCurrent() {

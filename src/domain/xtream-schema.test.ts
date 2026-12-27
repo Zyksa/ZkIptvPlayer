@@ -106,7 +106,22 @@ describe('lists', () => {
 
   it('reports an account refused between two requests', () => {
     expect(codeOf(() => parseMovies({ user_info: { auth: 1, status: 'Expired' } }, []))).toBe('expired')
-    expect(codeOf(() => parseMovies({ user_info: { auth: 1, status: 'Active' } }, []))).toBe('not_iptv')
+  })
+
+  it('takes the status of a working account for an empty list', () => {
+    expect(parseSeriesList({ user_info: { auth: 1, status: 'Active' } }, [])).toEqual([])
+    expect(parseCategories({ user_info: { auth: 1, status: 'Active' } })).toEqual([])
+  })
+
+  it('decodes the HTML entities of every text shown', () => {
+    const text = 'Tom &amp; Jerry &lt;&#39;&#039;&#x27;&apos;&quot;&gt; &amp;lt; &nbsp; R&B; AT&T'
+    const clean = 'Tom & Jerry <\'\'\'\'"> &lt; &nbsp; R&B; AT&T'
+    expect(parseMovies([{ stream_id: 1, name: text }], [])[0].title).toBe(clean)
+    expect(parseCategories([{ category_id: 1, category_name: text }])[0].name).toBe(clean)
+    const detail = parseSeriesDetail({ info: { plot: text, genre: text }, seasons: [{ season_number: 1, name: text }], episodes: { 1: [{ id: 1, title: text, info: { plot: text } }] } }, [])
+    expect(detail).toMatchObject({ plot: clean, genre: clean, seasons: [{ name: clean, episodes: [{ title: clean, plot: clean }] }] })
+    const listing = { title: base64(text), description: base64(text), start_timestamp: 1, stop_timestamp: 2 }
+    expect(parseShortEpg({ epg_listings: [listing] })[0]).toMatchObject({ title: clean, description: clean })
   })
 })
 
@@ -115,6 +130,19 @@ describe('details', () => {
     expect(parseMovieDetail({ info: [], movie_data: [] }, [])).toEqual({})
     expect(parseMovieDetail([], [])).toEqual({})
     expect(codeOf(() => parseMovieDetail('x', []))).toBe('not_iptv')
+  })
+
+  it.each([
+    ['0000-00-00', undefined], ['0000-00-00 00:00:00', undefined], ['2004-02-31', undefined], ['2004-13-01', undefined], ['31/02/2004', undefined], ['00/00/0000', undefined], ['N/A', undefined], ['0', undefined],
+    ['2004-02-29', '2004-02-29'], ['2004-02-29 00:00:00', '2004-02-29 00:00:00'], ['29/02/2004', '29/02/2004'], ['02/29/2004', '02/29/2004'], ['2004', '2004'], ['3 mars 1980', '3 mars 1980'],
+  ])('reads the release date %s as %s', (written, expected) => {
+    expect(parseMovieDetail({ info: { releasedate: written } }, []).releaseDate).toBe(expected)
+  })
+
+  it('looks further when a date is impossible, and keeps its year when there is one', () => {
+    expect(parseMovieDetail({ info: { releaseDate: '0000-00-00', release_date: '2004-02-29' } }, [])).toMatchObject({ releaseDate: '2004-02-29', year: 2004 })
+    expect(parseMovieDetail({ info: { releaseDate: '2004-00-00' } }, [])).toEqual({ year: 2004 })
+    expect(parseSeriesList([{ series_id: 1, name: 'A', releaseDate: '0000-00-00' }], [])[0].year).toBeUndefined()
   })
 
   it('falls back on the written duration', () => {

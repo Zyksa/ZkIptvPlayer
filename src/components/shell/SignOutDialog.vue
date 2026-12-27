@@ -22,13 +22,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useSessionStore } from '@/stores/session'
 import { UiButton, UiCheckbox, UiDialog } from '@/ui'
 import { signOutDialog } from './sign-out'
 
 const { isOpen, erase } = signOutDialog
 const session = useSessionStore()
+const route = useRoute()
+watch(() => route.fullPath, () => { isOpen.value = false })
 const isPlaylist = computed(() => session.account?.kind === 'm3u')
 
 function confirm() {

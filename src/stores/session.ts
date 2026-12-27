@@ -2,10 +2,11 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import { AppError, type Account, type AccountDraft, type AccountStatus, type SessionStore } from '@/contracts'
 import { getPlatform } from '@/platform'
-import { connect, explainRefusal, reconnect, type Connection } from '@/provider/connect'
+import { connect, reconnect, type Connection } from '@/provider/connect'
 import { fetchAccountStatus, isRefusal } from '@/provider/xtream'
 import { getStorage } from '@/storage'
 import { useCatalogStore } from './catalog'
+import { forgetOrphanQueues } from './play-queues'
 
 /**
  * With `phase: 'signed_out'`, `account` is the account that could not be opened, to fill the form in again;
@@ -131,9 +132,10 @@ export const useSessionStore = defineStore('session', () => {
         providerError.value = null
       } catch (cause) {
         if (signal.aborted) return
-        const reason = explainRefusal(cause)
-        if (isRefusal(reason)) return eject(reason as AppError)
-        providerError.value = reason instanceof AppError ? reason : new AppError('unknown')
+        const reason = cause instanceof AppError ? cause : new AppError('unknown')
+        // A bare HTTP 403 is no refusal: this account did work, and busy servers answer that too.
+        if (isRefusal(reason)) return eject(reason)
+        providerError.value = reason
       }
     }
     await (everything ? catalog.refresh() : catalog.refreshStale())
@@ -149,7 +151,10 @@ export const useSessionStore = defineStore('session', () => {
     try {
       connection = await open()
       if (signal.aborted) throw new AppError('cancelled')
-      enter(await save(connection.draft), connection)
+      const saved = await save(connection.draft)
+      // Signed out, or another account opened, during the write.
+      if (signal.aborted && account.value?.id !== saved.id) throw new AppError('cancelled')
+      enter(saved, connection)
       return true
     } catch (cause) {
       connection?.playlist?.worker.dispose()
@@ -230,6 +235,7 @@ export const useSessionStore = defineStore('session', () => {
       storage.setActiveAccount(null)
       const erased = eraseData ? storage.deleteAccount(id) : storage.forgetSecrets(id)
       accounts.value = storage.listAccounts()
+      forgetOrphanQueues()
       await erased
     }
   }
@@ -239,6 +245,7 @@ export const useSessionStore = defineStore('session', () => {
     const { storage } = getStorage()
     const erased = storage.deleteAccount(accountId)
     accounts.value = storage.listAccounts()
+    forgetOrphanQueues()
     await erased
   }
 

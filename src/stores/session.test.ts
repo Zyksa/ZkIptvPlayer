@@ -12,6 +12,7 @@ vi.mock('@/platform', () => ({ getPlatform: () => environment.platform }))
 vi.mock('@/storage', async (original) => ({ ...await original<object>(), getStorage: () => environment.storage }))
 
 import { useCatalogStore } from './catalog'
+import { rememberQueue } from './play-queues'
 import { useSessionStore } from './session'
 
 let app: TestPlatform
@@ -210,6 +211,15 @@ describe('next start', () => {
     expect(session).toMatchObject({ phase: 'ready', account: { id } })
   })
 
+  it.each([401, 403])('keeps the catalog on screen when the server only answers HTTP %i', async (status) => {
+    await signInOnce(app.xtream(`demo-http${status}`))
+    environment.platform = { ...app.platform, fetchBytes: () => Promise.reject(new AppError('http', '', status)) }
+    await session.start()
+    await vi.waitFor(() => expect(session.error?.code).toBe('http'))
+    expect(session.phase).toBe('ready')
+    expect(count('movie')).toBe(6_500)
+  })
+
   it('opens a remembered playlist link as a playlist, never through the API', async () => {
     const { id } = storage().saveAccount(app.link('demo-v1'), { remember: true })
     storage().setActiveAccount(id)
@@ -261,7 +271,45 @@ describe('several accounts', () => {
   })
 })
 
+describe('forgetting an account', () => {
+  it.each(['signOut', 'removeAccount'] as const)('%s also forgets what was handed to VLC', async (way) => {
+    vi.stubGlobal('window', { localStorage: browser.local, sessionStorage: browser.session })
+    await session.signIn(app.playlist('demo-queue'), { remember: true })
+    const { id } = session.account!
+    rememberQueue(id, [{ key: 'movie:1', kind: 'movie', id: '1', title: 'Titre regardé' }])
+    if (way === 'removeAccount') await session.signIn(app.playlist('demo-queue2'), { remember: true })
+    expect(browser.local.dump()).toContain('Titre regardé')
+    await (way === 'signOut' ? session.signOut({ eraseData: true }) : session.removeAccount(id))
+    expect(browser.local.dump()).not.toContain('Titre regardé')
+    vi.unstubAllGlobals()
+  })
+})
+
 describe('editing the connection', () => {
+  it('does not open the account again when it is signed out during the save', async () => {
+    await session.signIn(app.playlist('demo-late'), { remember: true })
+    await kept(3)
+    const { catalogs } = environment.storage as LocalStorage
+    const remove = catalogs.delete
+    const waiting: (() => void)[] = []
+    const isRemoving = new Promise<void>((started) => {
+      catalogs.delete = async (id) => {
+        started()
+        await new Promise<void>((resolve) => { waiting.push(resolve) })
+        return remove(id)
+      }
+    })
+    const work = session.editConnection({ kind: 'm3u', url: `${app.provider.url}/playlist/demo-late2.m3u?token=t2` })
+    await isRemoving
+    const out = session.signOut({ eraseData: false })
+    for (const release of waiting) release()
+    expect(await work).toBe(false)
+    await out
+    expect(session).toMatchObject({ phase: 'signed_out', account: null })
+    expect(count('movie')).toBeUndefined()
+    expect(FakeWorker.running).toBe(0)
+  })
+
   it('keeps the account and its catalog when the new connection fails', async () => {
     await session.signIn(app.xtream('demo-edit'), { remember: true })
     await settled()

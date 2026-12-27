@@ -87,6 +87,13 @@ export function parseXtreamStreamUrl(
   }
 }
 
+/** Login and password of a playlist address of the form /playlist/<user>/<password>/<type>, without any parameter. */
+export function playlistPathAccess(url: string): { username: string; password: string } | null {
+  // The type is a fixed word: "/playlist/films/action/2024" names folders, not a login.
+  const found = /\/playlist\/([^/]+)\/([^/]+)\/(?:m3u\w*|ts|hls|mpegts)\/?$/i.exec(pathOf(url))
+  return found && { username: safeDecode(found[1]), password: safeDecode(found[2]) }
+}
+
 export function m3uSeriesId(seriesTitle: string): string {
   return `s${hashText(normalizeTitle(seriesTitle))}`
 }

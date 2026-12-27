@@ -7,6 +7,7 @@ export const SECTION_ROUTES = { live: 'live', movie: 'movies', series: 'series' 
 /** Tab of the search page. "folders" are the folders of the provider. */
 export type SearchType = SectionKind | 'folders'
 const SEARCH_WORDS: Record<SearchType, string> = { live: 'tv', movie: 'films', series: 'series', folders: 'dossiers' }
+const FAVORITE_WORDS: Record<MediaKind, string> = { live: 'tv', movie: 'films', series: 'series', episode: 'episodes' }
 
 const SORTS: readonly SortOption[] = ['name_asc', 'name_desc', 'rating', 'recent']
 
@@ -33,8 +34,15 @@ export function detailRoute(
 }
 
 /** `folder` only means something together with `type`: two sections can use the same folder id. */
-export function searchRoute(text: string, { type, folder }: { type?: SearchType; folder?: string } = {}): RouteLocationRaw {
-  return { name: 'search', query: { q: text || undefined, type: type && SEARCH_WORDS[type], dans: folder } }
+export function searchRoute(
+  text: string, { type, folder, sort }: { type?: SearchType; folder?: string; sort?: SortOption } = {},
+): RouteLocationRaw {
+  return { name: 'search', query: { q: text || undefined, type: type && SEARCH_WORDS[type], dans: folder, tri: sort } }
+}
+
+/** Favourites, of one kind or of all of them. */
+export function favoritesRoute(kind?: MediaKind): RouteLocationRaw {
+  return { name: 'favorites', query: { type: kind && FAVORITE_WORDS[kind] } }
 }
 
 /** One of the user's own folders. */
@@ -42,15 +50,23 @@ export function folderRoute(id: string): RouteLocationRaw {
   return { name: 'folder', params: { id } }
 }
 
-export function readSectionQuery(query: LocationQuery): { folder?: string; sort?: SortOption } {
-  return { folder: queryText(query, 'dossier'), sort: SORTS.find((sort) => sort === queryText(query, 'tri')) }
+const readSort = (query: LocationQuery) => SORTS.find((sort) => sort === queryText(query, 'tri'))
+
+/** What the word after `?type=` stands for. */
+function readType<T extends string>(query: LocationQuery, words: Record<T, string>): T | undefined {
+  const word = queryText(query, 'type')
+  return (Object.keys(words) as T[]).find((type) => words[type] === word)
 }
 
-export function readSearchQuery(query: LocationQuery): { text: string; type?: SearchType; folder?: string } {
-  const word = queryText(query, 'type')
-  const type = (Object.keys(SEARCH_WORDS) as SearchType[]).find((candidate) => SEARCH_WORDS[candidate] === word)
-  return { text: queryText(query, 'q') ?? '', type, folder: queryText(query, 'dans') }
+export function readSectionQuery(query: LocationQuery): { folder?: string; sort?: SortOption } {
+  return { folder: queryText(query, 'dossier'), sort: readSort(query) }
 }
+
+export function readSearchQuery(query: LocationQuery): { text: string; type?: SearchType; folder?: string; sort?: SortOption } {
+  return { text: queryText(query, 'q') ?? '', type: readType(query, SEARCH_WORDS), folder: queryText(query, 'dans'), sort: readSort(query) }
+}
+
+export const readFavoritesQuery = (query: LocationQuery): { kind?: MediaKind } => ({ kind: readType(query, FAVORITE_WORDS) })
 
 export function readSeason(query: LocationQuery): number | undefined {
   const text = queryText(query, 'saison')

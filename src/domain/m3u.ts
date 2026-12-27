@@ -2,6 +2,7 @@ import { AppError, type CatalogEpisode, type CatalogItem, type CatalogSection, t
 import { m3uItemId, m3uSeriesId } from './ids'
 import { containsSecret } from './images'
 import { cleanEpisodeTitle, findEpisodeMarker } from './media'
+import { playlistKind } from './playlist-kind'
 import { addCategory, buildSection } from './section'
 import { cleanLine, webUrl, yearInTitle } from './text'
 
@@ -17,10 +18,6 @@ const UNTITLED = 'Sans titre'
 const MAX_URL_LENGTH = 4_096
 
 const STREAM_URL = /^(?:https?|rtmp|rtsp|udp|rtp|mms):\/\/[^\s/]/i
-const VIDEO_FILE = /^(?:mp4|mkv|avi|mov|webm|m4v|flv|wmv|mpg|mpeg)$/
-const SERIES_GROUP = /(?<!\p{L})(?:s[ée]ries?|saisons?|seasons?|tv shows?)(?!\p{L})/iu
-// "Cinéma" and "UHD" are left out: they name channel groups as often as film groups.
-const MOVIE_GROUP = /(?<!\p{L})(?:vod|films?|movies?|box office)(?!\p{L})/iu
 
 interface Entry {
   title: string
@@ -74,7 +71,7 @@ export function parseM3u(text: string, { fetchedAt = Date.now(), secrets = [] }:
     const path = pathOf(line)
     const title = cleanLine(entry?.title ?? '') || titleFromPath(path)
     const group = groupOf(entry?.group || extGroup || DEFAULT_GROUP)
-    const { kind, marker } = classify(path, title, group.name)
+    const kind = playlistKind(path, title, group.name)
     const ext = extensionOf(path)
     const poster = readPoster(entry?.logo, secrets)
 
@@ -84,6 +81,7 @@ export function parseM3u(text: string, { fetchedAt = Date.now(), secrets = [] }:
     const { id } = content
 
     if (kind === 'series') {
+      const marker = findEpisodeMarker(title)
       const seriesTitle = marker ? marker.before || marker.after || group.name : title
       const seriesId = m3uSeriesId(seriesTitle)
       let series = seriesById.get(seriesId)
@@ -230,26 +228,6 @@ function closingQuote(line: string, from: number): number {
     if (Number.isNaN(next) || next === 32 || next === 9 || next === 44) return quote
   }
   return -1
-}
-
-function classify(path: string, title: string, group: string) {
-  const live = { kind: 'live', marker: null } as const
-  const movie = { kind: 'movie', marker: null } as const
-
-  // The address of an Xtream server says what it is; /<user>/<password>/<id> is a channel.
-  const folder = /\/(live|movie|series)\//i.exec(path)?.[1].toLowerCase()
-  if (folder === 'live' || /^\/+[^/]+\/+[^/]+\/+\d+$/.test(path)) return live
-  if (folder === 'movie') return movie
-  if (folder === 'series') return { kind: 'series', marker: findEpisodeMarker(title) } as const
-
-  const ext = extensionOf(path)
-  if (ext === 'ts') return live
-  // A video file is a film or an episode, and .m3u8 serves both channels and videos: the title decides.
-  const marker = findEpisodeMarker(title)
-  if (marker) return { kind: 'series', marker } as const
-  if (ext === 'm3u8') return live
-  if (SERIES_GROUP.test(group)) return { kind: 'series', marker: null } as const
-  return (ext && VIDEO_FILE.test(ext)) || MOVIE_GROUP.test(group) ? movie : live
 }
 
 /** Path without host, query string or fragment. */

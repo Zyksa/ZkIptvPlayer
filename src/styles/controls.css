@@ -116,19 +116,19 @@
   background-color: rgb(var(--c-well));
 }
 
-.ui-button:is(:disabled, [aria-disabled='true']),
-.ui-icon-button:is(:disabled, [aria-disabled='true']) {
+.ui-button[aria-disabled='true'],
+.ui-icon-button[aria-disabled='true'] {
   cursor: not-allowed;
 }
 
-.ui-button:disabled,
-.ui-button[data-variant]:disabled:hover {
+.ui-button[data-off],
+.ui-button[data-variant][data-off]:hover {
   background-color: rgb(var(--c-panel));
   color: rgb(var(--c-faint));
 }
 
-.ui-icon-button:disabled,
-.ui-icon-button[data-variant]:disabled:hover {
+.ui-icon-button[data-off],
+.ui-icon-button[data-variant][data-off]:hover {
   background-color: transparent;
   color: rgb(var(--c-faint));
   opacity: 0.55;
@@ -523,6 +523,14 @@ textarea.ui-field-control {
 
 .ui-item[aria-current='true'] {
   box-shadow: inset 3px 0 0 rgb(var(--c-mark));
+}
+
+/* High contrast of Windows: the backgrounds and the shadows are gone. */
+@media (forced-colors: active) {
+  .ui-tab[aria-selected='true'],
+  .ui-item:is([aria-current='page'], [aria-current='true']) {
+    border: 2px solid Highlight;
+  }
 }
 
 .ui-tab[aria-selected='true'] .ui-tab-count,

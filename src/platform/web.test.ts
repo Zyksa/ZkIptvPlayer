@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net'
 import { json } from 'node:stream/consumers'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { AppError } from '@/contracts'
+import { serverReturns } from './server-return'
 import { createWebPlatform } from './web'
 
 const closers: (() => void)[] = []
@@ -56,6 +57,25 @@ describe('downloads', () => {
     cut.close()
     expect((await failure(cut.platform.fetchBytes(URL_WITH_PASSWORD))).code).toBe('server_stopped')
     expect((await failure(cut.platform.vlc!.status())).code).toBe('server_stopped')
+  })
+
+  it('tells when the local server answers again', async () => {
+    const { platform, close } = await serve((_, res) => { res.end('{"session":null}') })
+    await platform.vlc!.status()
+    const before = serverReturns.value
+    await platform.vlc!.status()
+    expect(serverReturns.value).toBe(before)
+    close()
+    await failure(platform.vlc!.status())
+    await failure(platform.vlc!.status())
+    const abort = new AbortController()
+    abort.abort()
+    await failure(platform.fetchBytes(URL_WITH_PASSWORD, { signal: abort.signal }))
+    expect(serverReturns.value).toBe(before)
+    const next = await serve((_, res) => { res.end('{"session":null}') })
+    await next.platform.vlc!.status()
+    await next.platform.vlc!.status()
+    expect(serverReturns.value).toBe(before + 1)
   })
 
   it('stops for real when cancelled, before and during the answer', async () => {

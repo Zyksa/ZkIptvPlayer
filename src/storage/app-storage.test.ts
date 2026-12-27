@@ -54,6 +54,30 @@ describe('accounts', () => {
     expect(favoriteKeys(storage.loadData(again.id))).toEqual(['movie:1'])
   })
 
+  it('does not take two playlists of one host for the same account', () => {
+    const storage = start()
+    const open = (url: string) => storage.saveAccount({ kind: 'm3u', url }, remembered).id
+    const ids = [
+      'https://drive.google.com/uc?export=download&id=A', 'https://drive.google.com/uc?export=download&id=B',
+      'https://lists.example/playlist.m3u?liste=films', 'https://lists.example/playlist.m3u?liste=sport',
+    ].map(open)
+    expect(new Set(ids).size).toBe(4)
+    expect(open('https://drive.google.com/uc?export=download&id=A')).toBe(ids[0])
+    storage.forgetSecrets(ids[1])
+    expect(open('https://drive.google.com/uc?export=download&id=B')).toBe(ids[1])
+  })
+
+  it('recognizes a login and a password written in the path of a playlist', () => {
+    const storage = start()
+    const at = (username: string, password: string) => ({ kind: 'm3u', url: `http://tv.example/playlist/${username}/${password}/m3u_plus` }) as const
+    const account = storage.saveAccount(at('marie', PASSWORD), remembered)
+    expect(storage.findAccount(at('marie', 'neuf'))?.id).toBe(account.id)
+    expect(storage.findAccount(at('paul', PASSWORD))).toBeNull()
+    storage.saveData(account.id, withFavorites(movie(1, { poster: `http://tv.example/marie/${PASSWORD}/1.jpg` })))
+    storage.forgetSecrets(account.id)
+    expect(browser.dump()).not.toContain(PASSWORD)
+  })
+
   it('keeps the id and the data when the server or the password changes', () => {
     const storage = start()
     const account = storage.saveAccount(xtream, remembered)
@@ -183,6 +207,58 @@ describe('account data', () => {
     expect(cleanFolderName(`  ${'é'.repeat(80)} `)).toHaveLength(60)
   })
 
+  const range = (length: number) => Array.from({ length }, (_, index) => index)
+  const started = (series: number | string, updatedAt: number): HistoryEntry => ({
+    key: `series:${series}`,
+    media: { key: `episode:${series}:1`, kind: 'episode', id: '1', title: 'Chapitre 1', seriesId: String(series), seriesTitle: 'Les Marées', season: 1, episode: 1 },
+    position: 60, duration: 2700, finished: false, updatedAt,
+  })
+  const channel = (id: number): SavedMedia => ({ key: `live:${id}`, kind: 'live', id: String(id), title: `Chaîne ${id}` })
+  const kinds = (data: AccountData) => ['live', 'movie', 'episode'].map((kind) => data.history.filter((entry) => entry.media.kind === kind).length)
+  const crowded = () => [...range(300).map((index) => played(channel(index), 9_000 + index)), ...range(300).map((index) => played(movie(index), 5_000 + index))]
+
+  it('never drops the last episode of a series for channels or films', () => {
+    const storage = start()
+    const { id } = storage.saveAccount(xtream, remembered)
+    storage.saveData(id, { ...emptyData(), history: [...crowded(), ...range(300).map((index) => started(index, index))] })
+    expect(kinds(storage.loadData(id))).toEqual([50, 200, 300])
+
+    const { id: other } = storage.saveAccount({ ...xtream, username: 'paul' }, remembered)
+    const file = { app: 'zkplayer', schema: 2, data: { ...emptyData(), history: [started('a', 1)] } }
+    storage.saveData(other, { ...emptyData(), history: crowded() })
+    expect(kinds(storage.importData(other, JSON.stringify(file)))).toEqual([50, 200, 1])
+  })
+
+  it('keeps the mark of the last episode as long as its series is in the history', () => {
+    const storage = start()
+    const { id } = storage.saveAccount(xtream, remembered)
+    const mark = (updatedAt: number) => ({ position: 60, duration: 2700, finished: false, updatedAt })
+    storage.saveData(id, {
+      ...emptyData(),
+      history: [started(7, 1)],
+      watched: { 'episode:7:1': mark(1), 'episode:7:0': mark(0), ...Object.fromEntries(range(5_010).map((index) => [`movie:${index}`, mark(index + 2)])) },
+    })
+    const { watched } = storage.loadData(id)
+    expect(watched['episode:7:1']).toEqual(mark(1))
+    expect(watched).not.toHaveProperty(['episode:7:0'])
+    expect(Object.keys(watched)).toHaveLength(5_001)
+  })
+
+  it('fits in the storage of the browser with every list full', () => {
+    const storage = start()
+    const { id } = storage.saveAccount(xtream, remembered)
+    const poster = `https://image.tmdb.org/t/p/w600_and_h900_bestv2/${'a'.repeat(30)}.jpg`
+    const long = (entry: HistoryEntry) => ({ ...entry, media: { ...entry.media, title: 't'.repeat(80), poster } })
+    expect(storage.saveData(id, {
+      ...emptyData(),
+      favorites: range(1_000).map((index) => long(played(movie(index), 1)).media),
+      history: [...crowded(), ...range(3_000).map((index) => started(index, index))].map(long),
+      watched: Object.fromEntries(range(8_000).map((index) => [`episode:123456:${1_000_000 + index}`, { position: 1234.567, duration: 2700, finished: false, updatedAt: 1_790_000_000_000 - index }])),
+    })).toBe(true)
+    expect(kinds(storage.loadData(id))).toEqual([50, 200, 2_000])
+    expect(browser.local.size).toBeLessThan(2_500_000)
+  })
+
   it('never throws on a full or blocked storage, and reports it', () => {
     const { storage, onStorageProblem } = browser.open()
     const problem = vi.fn()
@@ -239,18 +315,18 @@ describe('export and import', () => {
     expect(other.importData(account.id, file)).toEqual(data)
   })
 
-  it('leaves out the pictures that give the server or the login away', () => {
+  it('leaves out every picture, since they often name the provider', () => {
     const storage = start()
     const { id } = storage.saveAccount(xtream, remembered)
     const at = (index: number, poster: string) => ({ ...movie(index), poster })
-    storage.saveData(id, withFavorites(
-      at(1, 'http://tv.example:8080/images/1.jpg'),
-      at(2, 'https://pictures.example/marie/2.jpg'),
-      at(3, 'https://pictures.example/3.jpg'),
-    ))
+    storage.saveData(id, {
+      ...withFavorites(at(1, 'http://images.fournisseur.example/70.png')),
+      folders: [{ id: 'f', name: 'Soirée', items: [at(2, 'http://tv.example:8080/images/2.jpg')], createdAt: 1, updatedAt: 2 }],
+      history: [played(at(3, 'https://pictures.example/marie/3.jpg'), 9)],
+    })
     const file = storage.exportData(id)
-    for (const identifier of ['tv.example', 'marie']) expect(file).not.toContain(identifier)
-    expect(JSON.parse(file).data.favorites).toEqual([movie(1), movie(2), at(3, 'https://pictures.example/3.jpg')])
+    for (const text of ['poster', 'example', 'marie']) expect(file).not.toContain(text)
+    expect(JSON.parse(file).data).toMatchObject({ favorites: [movie(1)], folders: [{ items: [movie(2)] }], history: [{ media: movie(3) }] })
     expect(storage.loadData(id).favorites[0]).toHaveProperty('poster')
   })
 
@@ -267,6 +343,21 @@ describe('export and import', () => {
     expect(favoriteKeys(merged)).toEqual(['movie:1', 'movie:2'])
     expect(merged.folders).toMatchObject([{ id: 'a', items: [{ key: 'movie:1' }, { key: 'movie:2' }] }])
     expect(merged.history.map((entry) => entry.position)).toEqual([90, 70])
+  })
+
+  it('brings the dates of a file back to today, and what it holds loses against a real playback', () => {
+    const now = 1_790_000_000_000
+    const storage = start()
+    const { id } = storage.saveAccount(xtream, remembered)
+    storage.saveData(id, { ...emptyData(), history: [played(movie(1), now, 90)] })
+    const data = {
+      ...emptyData(), history: [played(movie(1), 9e15), played(movie(2), 9e15)], watched: { 'movie:2': { position: 1, duration: 2, finished: false, updatedAt: 9e15 } },
+      folders: [{ id: 'f', name: 'Soirée', items: [], createdAt: 9e15, updatedAt: 9e15 }],
+    }
+    const merged = storage.importData(id, JSON.stringify({ app: 'zkplayer', schema: 2, data }))
+    expect(merged.history).toMatchObject([{ key: 'movie:1', position: 90, updatedAt: now }, { key: 'movie:2', updatedAt: now }])
+    expect(merged.watched['movie:2'].updatedAt).toBe(now)
+    expect(merged.folders[0]).toMatchObject({ createdAt: now, updatedAt: now })
   })
 
   it('refuses a file that is not an export, or larger than 5 MB', () => {

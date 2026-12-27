@@ -1,5 +1,6 @@
 import type { AccountData, AccountDraft, CustomFolder, HistoryEntry, SavedMedia, WatchMark } from '@/contracts'
 import { hashText, m3uItemId, m3uSeriesId, mediaKey } from '@/domain/ids'
+import { decodeEntities } from '@/domain/text'
 import {
   asCount, asInteger, asText, cleanData, cleanFolderName, emptyData, historyKey, isEmptyData, isFields, parseJson,
   type Fields,
@@ -150,7 +151,8 @@ function readMedia(raw: Fields, sessionKind: AccountKind | null): V1Media | null
     : usableUrl ? 'm3u' : url ? sessionKind ?? 'xtream' : 'xtream'
 
   const rawTitle = asText(raw.title) || asText(raw.episodeTitle) || UNTITLED
-  const title = native === 'm3u' ? repairPlaylistTitle(rawTitle) : rawTitle
+  // Decoded like the titles of the current catalog, which the ids of a playlist depend on.
+  const title = decodeEntities(native === 'm3u' ? repairPlaylistTitle(rawTitle) : rawTitle)
   const common = { poster: asText(raw.poster) || asText(raw.icon) || undefined }
   const ext = asText(raw.containerExtension) || stream?.ext
   const media: V1Media = { native, host: stream?.host ?? '', username: stream?.username ?? '' }
@@ -159,7 +161,7 @@ function readMedia(raw: Fields, sessionKind: AccountKind | null): V1Media | null
     const seriesTitle = seriesTitleOf(title)
     const episode = {
       id: episodeId,
-      title: asText(raw.episodeTitle) || title,
+      title: decodeEntities(asText(raw.episodeTitle)) || title,
       seriesTitle,
       season: asInteger(raw.seasonNum),
       episode: asInteger(raw.episodeNum),

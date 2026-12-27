@@ -1,5 +1,6 @@
 import { AppError, type Account, type AccountDraft, type AccountStatus, type CatalogSection, type SectionKind } from '@/contracts'
 import { parsePlaylistUrl, parseServerAddress, parseXtreamLink, type XtreamDraft } from '@/domain/connection-input'
+import { playlistPathAccess } from '@/domain/ids'
 import { accountSecrets } from '@/domain/images'
 import { hostOf, providerOf } from '@/storage/accounts'
 import { createCatalogWorker, type CatalogWorker } from '@/workers/catalog-client'
@@ -137,6 +138,11 @@ function toPlaylist({ server, username, password, label }: XtreamDraft, known?: 
   const address = parseServerAddress(server)
   if (!address) throw new AppError('invalid_url')
   const base = withScheme(address, known && new URL(known.origin).protocol)
+  if (known?.url && playlistPathAccess(known.url)) {
+    const access = [username.trim(), password].map(encodeURIComponent).join('/')
+    const path = new URL(known.url).pathname.replace(/\/playlist\/[^/]+\/[^/]+\//i, () => `/playlist/${access}/`)
+    return { kind: 'm3u', url: new URL(path, base).href, ...(label ? { label } : {}) }
+  }
   let url = new URL(`${base}/get.php?type=m3u_plus&output=ts`)
   if (known?.url && new URL(known.url).searchParams.has('username')) {
     const previous = new URL(known.url)

@@ -20,6 +20,7 @@ import StoppedScreen from '@/components/shell/StoppedScreen.vue'
 import TitleBar from '@/components/shell/TitleBar.vue'
 import { connectStores } from '@/components/shell/connect-stores'
 import { hasQuit, trackLocalServer } from '@/components/shell/local-server'
+import { useLostFocus } from '@/components/shell/lost-focus'
 import { useShellBanners } from '@/components/shell/shell-banners'
 import { checkVlc, trackVlc } from '@/components/shell/vlc-check'
 import { useVlcSync } from '@/composables/useVlcSync'
@@ -38,6 +39,7 @@ const isDesktop = getPlatform().mode === 'desktop'
 
 connectStores()
 useVlcSync()
+useLostFocus()
 useShellBanners()
 trackVlc()
 
@@ -65,8 +67,8 @@ watchEffect(() => {
 /** The first screen is chosen: the session is known, and the address is the right one. */
 const isStarted = ref(false)
 
-watch(() => session.phase, (phase) => {
-  if (isStarted.value && phase === 'signed_out') void leaveApp(router)
+watch(() => session.phase, (phase, previous) => {
+  if (isStarted.value && phase === 'signed_out') void leaveApp(router, previous === 'ready')
 })
 
 onMounted(async () => {

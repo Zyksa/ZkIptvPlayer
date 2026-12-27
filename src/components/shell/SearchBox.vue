@@ -34,6 +34,7 @@ import { useMediaQuery } from '@/composables/useMediaQuery'
 import { goBack } from '@/router'
 import { queryText, searchRoute } from '@/router/links'
 import { UiField } from '@/ui'
+import { focusResults, resultFocus } from './result-focus'
 
 const TYPING_MS = 150
 
@@ -50,6 +51,7 @@ let timer: ReturnType<typeof setTimeout> | undefined
 let written: string | null = null
 
 function schedule() {
+  resultFocus.awaited.value = null
   clearTimeout(timer)
   timer = setTimeout(apply, TYPING_MS)
 }
@@ -80,21 +82,21 @@ function submit() {
   const isPending = timer !== undefined
   if (!isSearchPage.value && !text.value.trim()) openSearch('')
   else apply()
-  if (isSearchPage.value && !isPending) focusResults()
-}
-
-/** The first card, rather than the "Tout voir" link above it. Without any card, the first thing to press. */
-function focusResults() {
-  const control = ':is(a[href], button):not([tabindex="-1"], :disabled)'
-  const first = document.querySelector<HTMLElement>(`[data-search-results] [data-index] ${control}`)
-    ?? document.querySelector<HTMLElement>(`[data-search-results] ${control}`)
-  first?.focus()
+  if (isSearchPage.value && !isPending) toResults()
 }
 
 function onDown(event: KeyboardEvent) {
   if (!isSearchPage.value) return
   event.preventDefault()
-  focusResults()
+  // The last letters may not be searched yet.
+  if (timer !== undefined) apply()
+  toResults()
+}
+
+function toResults() {
+  const wanted = text.value.trim()
+  if (wanted) resultFocus.awaited.value = wanted
+  else focusResults()
 }
 
 function onEscape(event: KeyboardEvent) {
@@ -107,6 +109,7 @@ function onEscape(event: KeyboardEvent) {
 }
 
 watch(() => [route.path, queryText(route.query, 'q')] as const, ([, query]) => {
+  if (!isSearchPage.value) resultFocus.awaited.value = null
   if (!isSearchPage.value) {
     clearTimeout(timer)
     timer = undefined

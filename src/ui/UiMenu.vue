@@ -105,6 +105,8 @@ async function show(focus: 'first' | 'last') {
   document.addEventListener('pointerdown', onOutsidePointer, true)
   window.addEventListener('scroll', onOutsideScroll, true)
   window.addEventListener('resize', close)
+  // "Précédent" of the browser: the screen changes under the menu.
+  window.addEventListener('popstate', close)
 }
 
 function close() {
@@ -119,6 +121,7 @@ function stopListening() {
   document.removeEventListener('pointerdown', onOutsidePointer, true)
   window.removeEventListener('scroll', onOutsideScroll, true)
   window.removeEventListener('resize', close)
+  window.removeEventListener('popstate', close)
 }
 onBeforeUnmount(stopListening)
 

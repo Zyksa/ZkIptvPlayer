@@ -8,14 +8,7 @@
       </p>
       <CategoryPicker v-if="hasFolders && !isWide" v-model="folder" class="catalog-folder-menu" variant="menu" :kind="kind" />
       <div class="catalog-tools">
-        <UiMenu label="Trier" :items="sortItems" align="end" @select="setSort">
-          <template #trigger="{ props: trigger }">
-            <UiButton v-bind="trigger" class="catalog-sort" variant="quiet" title="Trier">
-              <template #icon><ArrowUpDown aria-hidden="true" /></template>
-              <span class="sr-only">Trier : </span><span class="catalog-sort-label">{{ SORT_LABEL[sort] }}</span>
-            </UiButton>
-          </template>
-        </UiMenu>
+        <SortMenu v-model="sort" :options="sorts" />
         <LayoutButton />
       </div>
     </header>
@@ -41,11 +34,11 @@
           :title="`Impossible de charger ${text.browse}`"
           :message="errorMessage(section.error)"
           :retrying="isAsked"
-          @retry="retry"
+          @retry="update"
         />
         <UiState v-else-if="isEmpty" kind="empty" :title="empty.title" :message="empty.message">
           <template #actions>
-            <UiButton v-if="folder !== null" @click="showAll">Voir {{ text.all }}</UiButton>
+            <UiButton v-if="folder !== null" @click="folder = null">Voir {{ text.all }}</UiButton>
             <UiButton v-else-if="total === 0" :loading="isAsked" @click="update">{{ isAsked ? 'Actualisation…' : 'Actualiser le catalogue' }}</UiButton>
           </template>
         </UiState>
@@ -61,22 +54,23 @@
 import './catalog.css'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowUpDown } from 'lucide-vue-next'
 import type { SectionKind, SortOption } from '@/contracts'
 import { CategoryPicker } from '@/components/media'
 import { formatMoment, useCatalogUpdate } from '@/components/shell/catalog-update'
 import { useMediaQuery } from '@/composables/useMediaQuery'
-import { useScrollContainer } from '@/composables/useScrollContainer'
+
 import { useScrollMemory } from '@/composables/useScrollMemory'
 import { errorMessage } from '@/domain/messages'
 import { SECTION_ROUTES, sectionRoute } from '@/router/links'
 import { useCatalogStore } from '@/stores/catalog'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useSessionStore } from '@/stores/session'
-import { UiButton, UiMenu, UiSkeleton, UiState, useToast, type MenuItem } from '@/ui'
+import { UiButton, UiSkeleton, UiState, useToast } from '@/ui'
 import LayoutButton from './LayoutButton.vue'
 import MediaItems from './MediaItems.vue'
-import { KIND_TEXT, countOf, formatCount } from './texts'
+import SortMenu from './SortMenu.vue'
+import { rememberFolder } from './last-folder'
+import { KIND_TEXT, countOf, formatCount, sortsOf } from './texts'
 
 const props = defineProps<{
   kind: SectionKind
@@ -91,7 +85,7 @@ const catalog = useCatalogStore()
 const preferences = usePreferencesStore()
 const session = useSessionStore()
 const toast = useToast()
-const container = useScrollContainer()
+
 const { isAsked, update } = useCatalogUpdate()
 const isWide = useMediaQuery('(min-width: 1100px)')
 
@@ -101,19 +95,14 @@ const data = computed(() => section.value.data)
 
 // ---------------------------------------------------------------- sort
 
-const SORT_LABEL: Record<SortOption, string> = { name_asc: 'Nom A-Z', name_desc: 'Nom Z-A', recent: 'Ajouts récents', rating: 'Note' }
-// Channels have no rating.
-const sorts = computed<SortOption[]>(() => ['name_asc', 'name_desc', 'recent', ...(props.kind === 'live' ? [] : ['rating' as const])])
-const sort = computed<SortOption>(() =>
-  [props.sort, preferences.values.sort[props.kind]].find((wanted) => wanted && sorts.value.includes(wanted)) ?? 'name_asc')
-const sortItems = computed<MenuItem[]>(() => sorts.value.map((id) => ({ id, label: SORT_LABEL[id], kind: 'radio', checked: id === sort.value })))
-
-function setSort(id: string) {
-  const next = sorts.value.find((option) => option === id)
-  if (!next) return
-  preferences.setSort(props.kind, next)
-  void router.replace(sectionRoute(props.kind, { folder: props.folder, sort: next }))
-}
+const sorts = computed(() => sortsOf([props.kind], catalog.hasRatings))
+const sort = computed<SortOption>({
+  get: () => [props.sort, preferences.values.sort[props.kind]].find((wanted) => wanted && sorts.value.includes(wanted)) ?? 'name_asc',
+  set(next) {
+    preferences.setSort(props.kind, next)
+    void router.replace(sectionRoute(props.kind, { folder: props.folder, sort: next }))
+  },
+})
 
 // ---------------------------------------------------------------- folder
 
@@ -122,6 +111,7 @@ const folder = computed({
   get: () => props.folder ?? null,
   set: (id) => { void router.replace(sectionRoute(props.kind, { folder: id ?? undefined, sort: props.sort })) },
 })
+watch(() => props.folder, (id) => rememberFolder(props.kind, id), { immediate: true })
 const folderName = computed(() => data.value?.categories.find(({ id }) => id === props.folder)?.name)
 
 /** The address can name a folder that the provider removed. The catalog being downloaded may still bring it. */
@@ -146,18 +136,6 @@ const empty = computed(() => {
   return { title: `${text.value.none} dans votre abonnement`, message: "Votre fournisseur n'en propose pas, ou pas encore." }
 })
 
-// The button that was pressed goes away with its message.
-const focusScreen = () => container.element.value?.focus({ preventScroll: true })
-
-function showAll() {
-  focusScreen()
-  folder.value = null
-}
-
-function retry() {
-  focusScreen()
-  void update()
-}
 
 /** The title of the screen is announced by the shell when it opens: only what changes next is said here. */
 const announced = ref('')

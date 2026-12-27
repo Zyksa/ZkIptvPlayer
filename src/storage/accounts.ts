@@ -1,6 +1,6 @@
 import { AppError } from '@/contracts'
 import type { Account, AccountDraft } from '@/contracts'
-import { hashText, parseXtreamStreamUrl } from '@/domain/ids'
+import { hashText, parseXtreamStreamUrl, playlistPathAccess } from '@/domain/ids'
 import { asCount, asText, isFields } from './account-data'
 
 /** `identity` recognizes a playlist after a sign-out, when its URL is gone. It never leaves this folder. */
@@ -47,8 +47,11 @@ export function normalizePlaylistUrl(input: string): { url: string; origin: stri
 
 function playlistIdentity(playlistUrl: string): string {
   const url = new URL(playlistUrl)
-  // Every customer of a provider shares the path "/get.php".
-  return hashText(`${hostOf(url)}|${url.pathname}|${url.searchParams.get('username') ?? ''}`)
+  const inPath = playlistPathAccess(playlistUrl)
+  // The password is left out, since it may change.
+  if (inPath) return hashText(`${hostOf(url)}|/playlist|${inPath.username}`)
+  // Every customer of a provider shares the path "/get.php". Without a login, any parameter may tell two playlists apart.
+  return hashText(`${hostOf(url)}|${url.pathname}|${url.searchParams.get('username') || url.search}`)
 }
 
 /** Undefined for a signed-out playlist whose address was never known. */
@@ -67,7 +70,7 @@ export function providerOf(account: Account): Provider | null {
   if (account.kind === 'xtream') return { host: hostOf(new URL(account.server)), username: account.username }
   if (!account.url) return null
   const url = new URL(account.url)
-  const username = url.searchParams.get('username')
+  const username = url.searchParams.get('username') || playlistPathAccess(account.url)?.username
   return username ? { host: hostOf(url), username } : null
 }
 
@@ -77,14 +80,7 @@ export function secretsOf(account: Account): string[] {
   if (!account.url) return []
   const url = new URL(account.url)
   const params = [...url.searchParams].filter(([name]) => /pass|pwd|token|key|auth|secret/i.test(name))
-  return [decode(url.password), ...params.map(([, value]) => value)].filter(Boolean)
-}
-
-/** Server and login: not secret for their owner, but not to be found in a file that may be shared. */
-export function identifiersOf(account: Account): string[] {
-  const { hostname } = new URL(account.kind === 'xtream' ? account.server : account.origin)
-  const username = providerOf(account)?.username
-  return username ? [hostname, username] : [hostname]
+  return [decode(url.password), playlistPathAccess(account.url)?.password ?? '', ...params.map(([, value]) => value)].filter(Boolean)
 }
 
 export function withoutSecrets(account: StoredAccount): StoredAccount {

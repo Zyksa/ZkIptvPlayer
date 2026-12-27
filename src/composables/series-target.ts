@@ -1,7 +1,10 @@
 import type { CatalogEpisode, SavedMedia, SeriesDetail, WatchMark } from '@/contracts'
 import { formatDuration } from '@/domain/duration'
+import { findEpisode, nextEpisode } from '@/domain/episodes'
 import { mediaKey } from '@/domain/ids'
 import { episodeLabel, episodeToSavedMedia } from '@/domain/media'
+
+export { findEpisode }
 
 type Series = Pick<SavedMedia, 'id' | 'title' | 'poster'>
 
@@ -17,18 +20,14 @@ export interface SeriesTarget {
 export interface SeriesProgress {
   /** Episode the history offers. */
   last: SavedMedia | undefined
+  /**
+   * The history has nothing after `last`, seen to the end: see `isLastEpisodeFinished`.
+   * The mark alone does not tell it apart from an old viewing, when the series is watched again.
+   */
+  isLastFinished?: boolean
   mark(key: string): WatchMark | undefined
   resumePosition(key: string): number
 }
-
-/** The episode in the list, even if the provider gave it another id since. */
-export function findEpisode(episodes: readonly CatalogEpisode[], media: SavedMedia): CatalogEpisode | undefined {
-  return episodes.find(({ id }) => id === media.id)
-    ?? episodes.find(({ season, number }) => season === media.season && number === media.episode)
-}
-
-const isAfter = (episode: CatalogEpisode, { season = 0, episode: number = 0 }: SavedMedia) =>
-  episode.season > season || (episode.season === season && episode.number > number)
 
 /**
  * Episode to start: the one left halfway, the one after the last one seen, or the first one.
@@ -36,7 +35,7 @@ const isAfter = (episode: CatalogEpisode, { season = 0, episode: number = 0 }: S
  */
 export function seriesTarget(series: Series, seasons: SeriesDetail['seasons'] | null, progress: SeriesProgress): SeriesTarget | undefined {
   const { last, mark, resumePosition } = progress
-  const isLastSeen = last !== undefined && mark(last.key)?.finished === true
+  const isLastSeen = last !== undefined && (progress.isLastFinished ?? mark(last.key)?.finished === true)
   if (!seasons) return last && !isLastSeen ? { episode: last, startAt: resumePosition(last.key), isOver: false } : undefined
 
   const episodes = seasons.flatMap((season) => season.episodes)
@@ -50,7 +49,7 @@ export function seriesTarget(series: Series, seasons: SeriesDetail['seasons'] | 
     const found = findEpisode(episodes, last)
     if (found && !isLastSeen) return toTarget(found, resumePosition(last.key))
     // The provider may have added it since, or removed the one that was seen.
-    const next = found ? episodes[episodes.indexOf(found) + 1] : episodes.find((episode) => isAfter(episode, last))
+    const next = nextEpisode(episodes, last)
     if (next) return toTarget(next)
   }
   // Season 0 holds the specials.

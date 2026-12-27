@@ -1,15 +1,21 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { activeAccount } from '@/stores/account-data'
+import { createTabMemory } from './tab-memory'
 import { useScrollContainer, type ListPosition } from './useScrollContainer'
 
-interface Saved { top: number; list?: { id: string; position: ListPosition } }
+interface Saved {
+  top: number
+  list?: { id: string; position: ListPosition }
+  /** Address of the link that the keyboard was on: a card, to be found again when coming back from its page. */
+  link?: string
+}
 
 /** What was loaded late may still make the page long enough. After that, the screen stays where it is. */
 const MAX_WAIT_MS = 5_000
 const MAX_SAVED = 100
 const USER_MOVES = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
 
-const memory = new Map<string, Saved>()
+const memory = createTabMemory<Saved>('places', MAX_SAVED)
 
 /**
  * Gives a screen its scroll position back, and goes to the top whenever `key` changes while it is open.
@@ -18,6 +24,7 @@ const memory = new Map<string, Saved>()
  */
 export function useScrollMemory(key: MaybeRefOrGetter<string>): void {
   const container = useScrollContainer()
+  const accountId = activeAccount.value?.id
   // Two accounts can have a folder with the same id.
   const fullKey = computed(() => `${activeAccount.value?.id ?? ''}|${toValue(key)}`)
   /** Set while a position is still to be given back. */
@@ -25,15 +32,26 @@ export function useScrollMemory(key: MaybeRefOrGetter<string>): void {
 
   function save() {
     const element = container.element.value
-    if (!element) return
+    // Closed by a sign-out, or by another account.
+    if (!element || activeAccount.value?.id !== accountId) return
     const saved: Saved = { top: element.scrollTop }
     for (const list of container.lists) {
       const position = list.position()
       if (position) saved.list = { id: list.id, position }
     }
-    memory.delete(fullKey.value)
+    const { activeElement } = document
+    const link = element.contains(activeElement) && activeElement?.matches('a:focus-visible') ? activeElement.getAttribute('href') : null
+    if (link) saved.link = link
     memory.set(fullKey.value, saved)
-    if (memory.size > MAX_SAVED) memory.delete(memory.keys().next().value!)
+  }
+
+  /** The cards are drawn a moment after the scroll. Only when nothing has the focus, or just the whole screen. */
+  function focusLink(element: HTMLElement, link: string, attempts = 10) {
+    const { activeElement } = document
+    if (activeElement && activeElement !== document.body && activeElement !== element) return
+    const target = element.querySelector<HTMLElement>(`a[href="${CSS.escape(link)}"]`)
+    if (target) target.focus({ preventScroll: true })
+    else if (attempts > 0) requestAnimationFrame(() => focusLink(element, link, attempts - 1))
   }
 
   /** `last`: waiting is over, take the closest position. */
@@ -44,6 +62,7 @@ export function useScrollMemory(key: MaybeRefOrGetter<string>): void {
     if (top === null && !last) return false
     if (!list && !last && saved.top > element.scrollHeight - element.clientHeight + 1) return false
     element.scrollTop = top ?? saved.top
+    if (saved.link) focusLink(element, saved.link)
     return true
   }
 
@@ -65,7 +84,15 @@ export function useScrollMemory(key: MaybeRefOrGetter<string>): void {
     for (const type of USER_MOVES) window.addEventListener(type, stop, { capture: true, passive: true })
   }
 
+  /** Left before the position was given back: what was saved is still right. */
+  function leave() {
+    if (stopWaiting) stopWaiting()
+    else save()
+  }
+
   onMounted(async () => {
+    // A reload does not close the screens.
+    window.addEventListener('pagehide', leave)
     const mountedKey = fullKey.value
     const saved = memory.get(mountedKey)
     // The lists know their width since they are mounted, and take their height on the next tick.
@@ -82,8 +109,7 @@ export function useScrollMemory(key: MaybeRefOrGetter<string>): void {
   }, { flush: 'post' })
 
   onBeforeUnmount(() => {
-    // Left before the position was given back: what was saved is still right.
-    if (stopWaiting) stopWaiting()
-    else save()
+    window.removeEventListener('pagehide', leave)
+    leave()
   })
 }

@@ -165,6 +165,18 @@ describe('Play button', () => {
     expect(play).toHaveBeenLastCalledWith(saved, { startAt: 0 })
   })
 
+  it('starts the episode offered by the history, even one already seen, when the series is watched again', async () => {
+    const seriesDetail = vi.fn(async () => ({ seasons: [{ number: 1, episodes: [episode, { ...episode, id: '32', number: 4 }] }] }))
+    useCatalogStore().seriesDetail = seriesDetail
+    useHistoryStore().recordStart(saved)
+    useHistoryStore().recordProgress(saved, 2_690, 2_700)
+    useHistoryStore().recordStart(saved)
+    await show(() => h(PosterCard, { item: series, to: '/series/7' }))
+    await click(button('Lire S1 É3'))
+    expect(play).toHaveBeenLastCalledWith(saved, {})
+    expect(seriesDetail).not.toHaveBeenCalled()
+  })
+
   it('drops the answer for a series once something else was started', async () => {
     let answer = (_detail: SeriesDetail) => {}
     useCatalogStore().seriesDetail = vi.fn(() => new Promise<SeriesDetail>((resolve) => { answer = resolve }))
@@ -311,7 +323,7 @@ describe('resuming', () => {
     expect(play).toHaveBeenCalledWith(saved, { startAt: 0 })
 
     await click(button('Autres actions'))
-    await click(button('Retirer'))
+    await click(button('Retirer de Reprendre'))
     expect(document.querySelectorAll('.resume-card')).toHaveLength(1)
     expect(document.activeElement?.textContent).toBe(film.title)
     toasts[0].action!.run()

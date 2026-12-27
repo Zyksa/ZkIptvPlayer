@@ -56,7 +56,7 @@ import { Plus } from 'lucide-vue-next'
 import type { Account } from '@/contracts'
 import SavedAccounts from '@/components/connection/SavedAccounts.vue'
 import { accountInitials, accountName, accountOrigin } from '@/components/shell/account-text'
-import { formatMoment, useCatalogUpdate } from '@/components/shell/catalog-update'
+import { formatMoment, useAnnouncedUpdate, useCatalogUpdate } from '@/components/shell/catalog-update'
 import { askSignOut } from '@/components/shell/sign-out'
 import { errorMessage } from '@/domain/messages'
 import { getPlatform } from '@/platform'
@@ -72,7 +72,7 @@ const emit = defineEmits<{ open: [account: Account] }>()
 
 const session = useSessionStore()
 const toast = useToast()
-const { isUpdating, isAsked, updatedAt, update } = useCatalogUpdate()
+const { isUpdating, isAsked, updatedAt } = useCatalogUpdate()
 const isEditing = ref(false)
 
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -107,9 +107,7 @@ const providerError = computed(() => {
   return code === 'unreachable' || code === 'timeout' ? 'Serveur injoignable. Vous voyez le dernier catalogue connu.' : errorMessage(session.error)
 })
 
-async function updateCatalog() {
-  if (await update()) toast.show({ message: 'Catalogue actualisé' })
-}
+const updateCatalog = useAnnouncedUpdate()
 
 // ---------------------------------------------------------------- "Rester connecté"
 

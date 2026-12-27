@@ -29,24 +29,24 @@
   </div>
 </template>
 
-<script lang="ts">
-type Filter = MediaKind | 'all'
-/** Kept while the application is open: coming back from a page gives the same list. */
-const filter = ref<Filter>('all')
-</script>
-
 <script setup lang="ts">
 // Favourites of every kind.
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 import { Heart } from 'lucide-vue-next'
 import SavedRow from '@/components/library/SavedRow.vue'
 import { useAvailability } from '@/components/library/use-availability'
 import { MEDIA_LIST, VirtualCollection } from '@/components/media'
 import { useScrollMemory } from '@/composables/useScrollMemory'
 import type { MediaKind } from '@/contracts'
-import { sectionRoute } from '@/router/links'
+import { favoritesRoute, sectionRoute } from '@/router/links'
 import { useLibraryStore } from '@/stores/library'
 import { UiButton, UiState, UiTabs, type TabItem } from '@/ui'
+
+const props = defineProps<{
+  /** From `?type=`. Undefined: every kind. */
+  kind?: MediaKind
+}>()
 
 const KINDS: readonly { id: MediaKind; label: string }[] = [
   { id: 'live', label: 'Chaînes' },
@@ -55,6 +55,7 @@ const KINDS: readonly { id: MediaKind; label: string }[] = [
   { id: 'episode', label: 'Épisodes' },
 ]
 
+const router = useRouter()
 const library = useLibraryStore()
 const { channelsOf } = useAvailability()
 
@@ -63,8 +64,11 @@ const tabs = computed<TabItem[]>(() => [
   ...KINDS.map((kind) => ({ ...kind, count: library.favorites.filter((media) => media.kind === kind.id).length })).filter(({ count }) => count > 0),
 ])
 /** The last film was just removed: its tab is gone. */
-const current = computed<Filter>(() => (tabs.value.some(({ id }) => id === filter.value) ? filter.value : 'all'))
-const chosen = computed({ get: () => current.value as string, set: (id) => { filter.value = id as Filter } })
+const current = computed(() => (props.kind && tabs.value.some(({ id }) => id === props.kind) ? props.kind : 'all'))
+const chosen = computed({
+  get: (): string => current.value,
+  set: (id) => { void router.replace(favoritesRoute(KINDS.find((kind) => kind.id === id)?.id)) },
+})
 const shown = computed(() => (current.value === 'all' ? library.favorites : library.favorites.filter(({ kind }) => kind === current.value)))
 const channels = computed(() => channelsOf(shown.value))
 

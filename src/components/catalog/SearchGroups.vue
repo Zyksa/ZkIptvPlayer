@@ -4,12 +4,12 @@
       <MediaRail
         v-if="group === 'folders'"
         title="Dossiers"
-        :items="shown.result.categories.slice(0, MAX_IN_ROW)"
-        :item-key="({ kind, category }) => `${kind}:${category.id}`"
+        :items="folders.slice(0, MAX_IN_ROW)"
+        :item-key="folderKey"
         :item-width="16"
-        :to="seeAll('folders', shown.result.categories.length)"
+        :to="seeAll('folders', folders.length)"
       >
-        <template #default="{ item }"><FolderLink v-bind="item" /></template>
+        <template #default="{ item }"><FolderLink :found="item" /></template>
       </MediaRail>
       <section v-else-if="onlyKind" class="search-only">
         <h2 v-if="groups.length > 1" class="media-rail-title">{{ KIND_TEXT[group].group }}</h2>
@@ -41,27 +41,38 @@
 // Tab "Tout": one row per kind, the closest first. With a single kind, its whole list.
 import { computed, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
+import type { SortOption } from '@/contracts'
 import { ChannelCard, MediaRail, PosterCard, RAIL_WIDTH } from '@/components/media'
-import { groupsByRelevance } from '@/domain/search'
+import type { ResultGroup } from '@/domain/search'
 import { detailRoute, searchRoute, type SearchType } from '@/router/links'
 import FolderLink from './FolderLink.vue'
 import MediaItems from './MediaItems.vue'
+import { folderKey, type FoundFolder } from './found-folders'
 import { KIND_TEXT } from './texts'
 import type { ShownResults } from './use-catalog-search'
 
-const props = defineProps<{ shown: ShownResults }>()
+const props = defineProps<{
+  shown: ShownResults
+  /** The user's own ones, then those of the provider. */
+  folders: readonly FoundFolder[]
+  /** Order of the titles, kept by "Tout voir". */
+  sort?: SortOption
+}>()
 const emit = defineEmits<{ more: [] }>()
 
 const MAX_IN_ROW = 20
 
-const ranked = computed(() => groupsByRelevance(props.shown.result))
+/** A folder made by the user under that name is what they are looking for. */
+const ranked = computed<ResultGroup[]>(() => (props.folders.some((found) => 'folder' in found)
+  ? ['folders', ...props.shown.groups.filter((group) => group !== 'folders')]
+  : props.shown.groups))
 const onlyKind = computed(() => ranked.value.filter((group) => group !== 'folders').length === 1)
 /** Nothing can be found under a list of hundreds of films. */
 const groups = computed(() => (onlyKind.value ? [...ranked.value].sort((a, b) => Number(b === 'folders') - Number(a === 'folders')) : ranked.value))
 
 /** Replaces the address, as the tabs do: Escape still leads to the screen the search started from. */
 const seeAll = (type: SearchType, count: number): RouteLocationRaw | undefined =>
-  (count > MAX_IN_ROW ? { ...(searchRoute(props.shown.result.text, { type }) as object), replace: true } : undefined)
+  (count > MAX_IN_ROW ? { ...(searchRoute(props.shown.result.text, { type, sort: props.sort }) as object), replace: true } : undefined)
 
 const root = useTemplateRef('root')
 

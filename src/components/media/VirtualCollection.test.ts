@@ -128,9 +128,6 @@ describe('changes', () => {
     items.value = items.value.filter((item) => item !== 'n2')
     await settle()
     expect(focused()).toBe('n3')
-    items.value = []
-    await settle()
-    expect(document.activeElement).toBe(main())
   })
 
   it('stays on the same item when the number of columns changes', async () => {

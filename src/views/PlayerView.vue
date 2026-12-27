@@ -12,7 +12,7 @@
         <h1 class="player-title" :class="{ 'sr-only': isOpening }" :title="text.title">{{ text.title }}</h1>
         <p v-if="!isOpening && subtitle" class="player-subtitle">{{ subtitle }}</p>
       </div>
-      <FavoriteButton :item="favorite" />
+      <FavoriteButton :item="media" />
     </div>
 
     <div class="player-stage">
@@ -75,10 +75,10 @@
 // Player of the desktop application. Mounted by the shell as long as `playback.current` is set, below the title
 // bar. Everything about playback is in `usePlayer`: this screen only shows it.
 import '@/components/player/player.css'
-import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { ArrowLeft, Pause, Play } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
-import type { SavedMedia } from '@/contracts'
+
 import { isPreparing, openPlayerSetup, playerSetup } from '@/components/desktop/player-setup'
 import FavoriteButton from '@/components/media/FavoriteButton.vue'
 import { describe } from '@/components/media/describe'
@@ -145,15 +145,8 @@ const folder = computed(() => {
 const subtitle = computed(() => {
   const { episode, episodeTitle } = text.value
   const known = folder.value?.name ?? [episode, episodeTitle].filter(Boolean).join(', ')
-  return [known, isResuming.value && `Reprise à ${formatClock(startAt.value)}`].filter(Boolean).join(', ')
-})
-
-/** An episode cannot be a favourite: its series is. */
-const favorite = computed<SavedMedia>(() => {
-  const current = media.value!
-  if (current.kind !== 'episode' || !current.seriesId) return current
-  const { seriesId: id, seriesTitle, title, poster } = current
-  return { key: `series:${id}`, kind: 'series', id, title: seriesTitle || title, ...(poster ? { poster } : {}) }
+  const file = media.value?.ext && `.${media.value.ext}`
+  return [known, file, isResuming.value && `Reprise à ${formatClock(startAt.value)}`].filter(Boolean).join(', ')
 })
 
 // ---------------------------------------------------------------- bars and side panel
@@ -164,7 +157,6 @@ const { isShown, show } = useControls({
   mayHide: () => (state.phase === 'playing' || state.phase === 'buffering') && !state.soundOnly,
   isBusy: () => isChannelsOpen.value,
 })
-const toMain = () => root.value?.closest('main')?.focus()
 
 function closeChannels() {
   isChannelsOpen.value = false
@@ -172,11 +164,6 @@ function closeChannels() {
 }
 watch(folder, (known) => { if (!known) isChannelsOpen.value = false })
 
-// A screen that goes away takes the focused button with it.
-watch(() => [state.phase, media.value?.key], async () => {
-  await nextTick()
-  if (document.activeElement === document.body) toMain()
-}, { flush: 'post' })
 
 // ---------------------------------------------------------------- pointer
 

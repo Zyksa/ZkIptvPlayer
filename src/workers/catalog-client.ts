@@ -8,8 +8,16 @@ export type SectionHandler = (section: CatalogSection) => void
 
 /** One Worker, for the catalog of one account. Byte buffers are transferred: the caller loses them. */
 export interface CatalogWorker {
-  /** `onSection` comes first; the promise resolves once the section can be searched too. */
-  parseSection(kind: SectionKind, bytes: { categories: ArrayBuffer; streams: ArrayBuffer }, secrets: string[], onSection: SectionHandler): Promise<void>
+  /**
+   * `onSection` comes first; the promise resolves once the section can be searched too. It resolves to false
+   * when the list is empty and `refuseEmpty` is set: nothing was changed then.
+   */
+  parseSection(
+    kind: SectionKind,
+    bytes: { categories: ArrayBuffer | null; streams: ArrayBuffer },
+    options: { secrets: string[]; refuseEmpty: boolean },
+    onSection: SectionHandler,
+  ): Promise<boolean>
   parsePlaylist(bytes: ArrayBuffer, secrets: string[]): Promise<Record<SectionKind, CatalogSection>>
   /** Resolves once all the sections found went through `onSection`. */
   readCache(accountId: string, onSection: SectionHandler): Promise<void>
@@ -84,8 +92,9 @@ export function createCatalogWorker(): CatalogWorker {
   }
 
   return {
-    async parseSection(kind, { categories, streams }, secrets, onSection) {
-      await ask({ type: 'parse_section', kind, categories, streams, secrets }, [categories, streams], onSection)
+    async parseSection(kind, { categories, streams }, options, onSection) {
+      const transfer = categories ? [categories, streams] : [streams]
+      return await ask({ type: 'parse_section', kind, categories, streams, ...options }, transfer, onSection) === true
     },
     async parsePlaylist(bytes, secrets) {
       const sections: Partial<Record<SectionKind, CatalogSection>> = {}

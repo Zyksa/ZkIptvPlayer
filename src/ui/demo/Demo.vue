@@ -134,7 +134,7 @@
       </div>
       <div class="demo-grid">
         <div>
-          <UiCheckbox v-model="remember" label="Rester connecté sur cet ordinateur" help="Vos identifiants sont enregistrés dans ce navigateur, en clair. Décochez sur un ordinateur partagé." />
+          <UiCheckbox v-model="remember" label="Rester connecté sur cet ordinateur" help="Vos identifiants sont enregistrés dans ce navigateur, en clair. Sur un ordinateur partagé, décochez et pensez à vous déconnecter." />
           <UiCheckbox v-model="evening" label="Soirées" />
           <UiCheckbox :model-value="true" label="Dossier du fournisseur" disabled />
         </div>

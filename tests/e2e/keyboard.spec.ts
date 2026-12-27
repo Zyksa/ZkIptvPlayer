@@ -92,9 +92,8 @@ test('connection, search, series, episode and playback without a mouse, the focu
   await expect(heading(page)).toHaveText('Accueil')
 })
 
-// Defect: whenever the element that has the focus disappears or becomes disabled, `document.activeElement` falls
-// back to <body>. The keyboard still works from about the same place, but a screen reader starts again from the
-// top of the page, and nothing shows where the focus is. Each test names the button and what happens to it.
+// When the element that has the focus disappears or becomes disabled, browsers give the focus to nothing: a screen
+// reader starts again from the top of the page, and nothing shows where the focus is.
 test.describe('the focus is kept when the button that was pressed', () => {
   /** Presses it as a keyboard user would, then waits for what follows. */
   async function pressButton(page: Page, button: Locator, follows: () => Promise<void>) {
@@ -104,24 +103,21 @@ test.describe('the focus is kept when the button that was pressed', () => {
     await expectFocusSeen(page, 'the button is gone')
   }
 
-  // ConnectView.vue: the page is replaced by the home page, which does not take the focus.
-  test.fixme('signs in', async ({ page, app }) => {
+  test('signs in', async ({ page, app }) => {
     await page.goto('/')
     await page.getByLabel('Collez le lien ou le message reçu de votre fournisseur')
       .fill(`${app.provider.url}/get.php?username=demo-focus-in&password=${PASSWORD}&type=m3u_plus`)
     await pressButton(page, page.getByRole('button', { name: 'Se connecter' }), () => expect(heading(page)).toHaveText('Accueil'))
   })
 
-  // PlaybackBar.vue: the whole bar is removed with its button. As it ends the page, the next Tab even leaves the page.
-  test.fixme('stops the playback', async ({ page, app }) => {
+  test('stops the playback', async ({ page, app }) => {
     await signIn(page, app.provider.url, 'demo-focus-stop')
     await callStore(page, 'playback', 'play', film, {})
     await expect(bar(page).getByText('Lecture dans VLC')).toBeVisible()
     await pressButton(page, bar(page).getByRole('button', { name: 'Arrêter la lecture' }), () => expect(bar(page)).toBeHidden())
   })
 
-  // PlaybackBar.vue: the button is `disabled` while the episode opens.
-  test.fixme('goes to the next episode', async ({ page, app }) => {
+  test('goes to the next episode', async ({ page, app }) => {
     await signIn(page, app.provider.url, 'demo-focus-next')
     await callStore(page, 'playback', 'play', episode(1, 1), {})
     await expect(bar(page).getByText('Lecture dans VLC')).toBeVisible()
@@ -131,8 +127,7 @@ test.describe('the focus is kept when the button that was pressed', () => {
     })
   })
 
-  // MovieView.vue: the button is `disabled` while the film opens.
-  test.fixme('starts a film again', async ({ page, app }) => {
+  test('starts a film again', async ({ page, app }) => {
     await signIn(page, app.provider.url, 'demo-focus-again')
     await follow(page, '/films/100001')
     await main(page).getByRole('button', { name: 'Lire', exact: true }).click()
@@ -143,31 +138,27 @@ test.describe('the focus is kept when the button that was pressed', () => {
     await pressButton(page, main(page).getByRole('button', { name: 'Depuis le début' }), () => expect(bar(page).getByText('Lecture dans VLC')).toBeVisible())
   })
 
-  // GlobalBanner.vue: the banner is removed with its button.
-  test.fixme('puts a message aside', async ({ page, app }) => {
+  test('puts a message aside', async ({ page, app }) => {
     await page.route('**/api/info', (route) => route.fulfill({ json: { version: '2.0.0', latestVersion: '2.1.0', releaseUrl: 'https://example.com/' } }))
     await signIn(page, app.provider.url, 'demo-focus-banner')
     await pressButton(page, page.getByRole('button', { name: 'Masquer ce message' }), () => expect(page.getByText('ZkPlayer 2.1.0 est disponible.')).toBeHidden())
   })
 
-  // DataSection.vue: the button becomes `disabled`, since the history is empty.
-  test.fixme('clears the history', async ({ page, app }) => {
+  test('clears the history', async ({ page, app }) => {
     await signIn(page, app.provider.url, 'demo-focus-clear')
     await callStore(page, 'history', 'recordStart', film)
     await follow(page, '/reglages')
     await pressButton(page, page.getByRole('button', { name: "Effacer l'historique" }), () => expect(page.getByText('Votre historique est vide.')).toBeVisible())
   })
 
-  // TopBar.vue: the button becomes `disabled`. AppShell.vue looks for a lost focus one tick later, before the browser has moved it.
-  test.fixme('goes back to the first screen', async ({ page, app }) => {
+  test('goes back to the first screen', async ({ page, app }) => {
     await signIn(page, app.provider.url, 'demo-focus-back')
     await navigation(page).getByRole('link', { name: 'Films' }).click()
     await expect(heading(page)).toHaveText('Films')
     await pressButton(page, page.getByRole('button', { name: 'Retour', exact: true }), () => expect(heading(page)).toHaveText('Accueil'))
   })
 
-  // SeriesDetailView.vue: the message is replaced by the episodes.
-  test.fixme('tries again a section that failed', async ({ page, app }) => {
+  test('tries again a section that failed', async ({ page, app }) => {
     await signIn(page, app.provider.url, 'demo-focus-retry')
     app.provider.setFailure('demo-focus-retry', 'error500')
     await follow(page, `/series/${LONG_SERIES.id}`)
@@ -178,9 +169,8 @@ test.describe('the focus is kept when the button that was pressed', () => {
   })
 })
 
-// Defect: SearchBox.vue waits 150 ms after the last letter before it searches. Enter takes it into account, the down
-// arrow does not: it goes to a result of the previous letters, which disappears with the focus.
-test.fixme('the down arrow pressed right after the last letter leads to a result of the whole text', async ({ page, app }) => {
+// The search starts a moment after the last letter: the results on screen until then are those of the previous ones.
+test('the down arrow pressed right after the last letter leads to a result of the whole text', async ({ page, app }) => {
   await signIn(page, app.provider.url, 'demo-fast-typing')
   await searchField(page).focus()
   await page.keyboard.type('serie')

@@ -32,7 +32,7 @@
         </template>
       </SavedRow>
     </VirtualCollection>
-    <FolderDialogs ref="dialogs" @removed="router.replace({ name: 'folders' })" />
+    <FolderDialogs ref="dialogs" @removed="leaveFor(router, { name: 'folders' })" />
   </div>
 </template>
 
@@ -50,6 +50,7 @@ import { shortTitle } from '@/components/media/describe'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { useScrollMemory } from '@/composables/useScrollMemory'
 import type { SavedMedia } from '@/contracts'
+import { leaveFor } from '@/router'
 import { sectionRoute } from '@/router/links'
 import { useLibraryStore } from '@/stores/library'
 import { UiButton, UiIconButton, UiState, useToast } from '@/ui'
@@ -68,10 +69,7 @@ const channels = computed(() => channelsOf(folder.value?.items ?? []))
 function remove(media: SavedMedia) {
   const target = folder.value
   if (!target) return
-  library.toggleInFolder(target.id, media)
-  toast.undo(`Retiré de ${target.name} : ${shortTitle(media)}`, () => {
-    if (!library.isInFolder(target.id, media.key)) library.toggleInFolder(target.id, media)
-  })
+  toast.undo(`Retiré de ${target.name} : ${shortTitle(media)}`, library.toggleInFolder(target.id, media).undo)
 }
 
 usePageTitle(() => folder.value?.name)

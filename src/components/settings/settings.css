@@ -39,6 +39,11 @@
   scroll-margin-top: var(--settings-bar);
 }
 
+/* Reached with the Tab key, what acts must not end up under the bar. */
+.settings-section :is(button, input, select, a) {
+  scroll-margin-block: calc(var(--settings-bar) + 0.5rem) 0.5rem;
+}
+
 .settings-section + .settings-section {
   border-top: 1px solid rgb(var(--c-line));
 }

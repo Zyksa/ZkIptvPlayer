@@ -235,9 +235,10 @@ test.describe('series page', () => {
     await page.getByLabel('Adresse de la playlist').fill(`${app.provider.url}/playlist/demo.m3u?token=t1`)
     await page.getByRole('button', { name: 'Se connecter' }).click()
     await expect(navigation(page)).toBeVisible()
-    // Nothing is dated in a playlist.
-    const rail = main(page).getByRole('region', { name: 'Séries', exact: true })
-    await rail.getByRole('link', { name: 'Les Marées' }).click()
+    // Nothing is dated in a playlist: what is at its end counts as recent, and this one is at the start.
+    await expect(main(page).getByRole('region', { name: 'Séries ajoutées récemment' })).toBeVisible()
+    await page.getByRole('searchbox').fill('les marées')
+    await main(page).getByRole('link', { name: 'Les Marées' }).click()
     await expect(action(page, 'Lire S1 É1')).toBeVisible()
     await expect(row(page, 'S1 É2')).toBeVisible()
     await page.reload()

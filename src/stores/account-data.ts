@@ -50,13 +50,16 @@ export function closeAccountData(): void {
  * The only way to change saved data. `change` receives what is stored right now, because another tab
  * may have written since; it returns a new object, or the same one to leave everything as it is.
  * Works for an account that is not active: VLC may still be playing one of its videos.
+ * `change` is not called for an account that no longer exists: nothing could be kept.
  */
 export function changeAccountData(accountId: string, change: (stored: AccountData) => AccountData): void {
   const { storage } = getStorage()
-  const stored = storage.loadData(accountId)
-  const next = change(stored)
-  // A refused write stays in the memory of the storage, which also tells the interface about it.
-  if (next !== stored) storage.saveData(accountId, next)
+  if (storage.listAccounts().some(({ id }) => id === accountId)) {
+    const stored = storage.loadData(accountId)
+    const next = change(stored)
+    // A refused write stays in the memory of the storage, which also tells the interface about it.
+    if (next !== stored) storage.saveData(accountId, next)
+  }
   if (account.value?.id === accountId) reload()
 }
 

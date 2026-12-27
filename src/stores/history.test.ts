@@ -74,6 +74,42 @@ describe('rules', () => {
     expect([2, 3].map((number) => history.mark(`episode:7:${number}`)?.finished)).toEqual([true, true])
   })
 
+  it('tells a series watched again from an episode just finished', () => {
+    for (const number of [1, 2, 3]) watch(episode(number), 2_700)
+    watch(episode(1), 2_700)
+    // Seen long ago, but not yet this time.
+    expect(history.lastEpisode('7')?.key).toBe('episode:7:2')
+    expect(history.isLastEpisodeFinished('7')).toBe(false)
+    watch(episode(4), 2_700)
+    expect(history.isLastEpisodeFinished('7')).toBe(true)
+    expect(history.isLastEpisodeFinished('unknown')).toBe(false)
+  })
+
+  it('goes on recording after the clock of the computer was moved back', () => {
+    const now = clock
+    vi.setSystemTime(now + 400 * 86_400_000)
+    history.recordStart(episode(1))
+    history.recordProgress(episode(1), 300, 2_700)
+    vi.setSystemTime(now)
+    history.recordProgress(episode(1), 600, 2_700)
+    expect(history.resumePosition('episode:7:1')).toBe(600)
+    history.recordStart(episode(2))
+    expect(history.lastEpisode('7')?.key).toBe('episode:7:2')
+  })
+
+  it('goes on following VLC after the clock was moved back', () => {
+    const now = clock
+    const report = (position: number, updatedAt: number) => page.recordVlcSession({
+      id: 's', scope: page.activeAccount.value!.id, kind: 'vod', phase: 'playing', tracked: true, currentKey: 'episode:7:1',
+      position, duration: 2_700, hasNext: false, positions: [{ key: 'episode:7:1', position, duration: 2_700, updatedAt }], updatedAt,
+    })
+    vi.setSystemTime(now + 400 * 86_400_000)
+    report(300, Date.now())
+    vi.setSystemTime(now)
+    report(600, Date.now())
+    expect(history.resumePosition('episode:7:1')).toBe(600)
+  })
+
   it('an older report of VLC adds its mark without replacing a more recent episode', () => {
     const scope = page.activeAccount.value!.id
     const before = clock

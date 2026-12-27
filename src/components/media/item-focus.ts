@@ -76,7 +76,6 @@ export function useItemFocus<T>({ root, items, itemKey, reveal }: ItemFocusOptio
     // The card in use was removed: go on from the one that took its place.
     if (document.activeElement && document.activeElement !== document.body) return
     if (root.value && next.length > 0) await focusItem(active.value)
-    else document.querySelector<HTMLElement>('main')?.focus()
   })
 
   return { active, isInside, focusItem, onFocusin, onFocusout, isPlainKey }

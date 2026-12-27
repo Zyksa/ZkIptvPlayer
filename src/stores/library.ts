@@ -7,8 +7,9 @@ import {
   activeAccount, activeData, changeAccountData, changeActiveData, exportActiveData, importActiveData,
 } from './account-data'
 
-type FavoriteResult = { ok: true; favorite: boolean; undo: () => void } | { ok: false; reason: 'full' }
-type NameProblem = { ok: false; reason: 'empty' | 'duplicate' }
+type FavoriteResult = { ok: true; favorite: boolean; undo: () => void } | { ok: false; reason: 'full' | 'gone' }
+type NameProblem = { ok: false; reason: 'empty' | 'duplicate' | 'gone' }
+type CreatedFolder = { ok: true; id: string; undo: () => void } | NameProblem
 
 const hasKey = (items: readonly SavedMedia[], key: MediaKey) => items.some((item) => item.key === key)
 const without = (items: readonly SavedMedia[], key: MediaKey) => items.filter((item) => item.key !== key)
@@ -45,7 +46,7 @@ export const useLibraryStore = defineStore('library', () => {
 
   function toggleFavorite(media: SavedMedia): FavoriteResult {
     const accountId = activeAccount.value?.id
-    let result: FavoriteResult = { ok: false, reason: 'full' }
+    let result: FavoriteResult = { ok: false, reason: 'gone' }
     if (!accountId) return result
     changeAccountData(accountId, (data) => {
       const index = data.favorites.findIndex((item) => item.key === media.key)
@@ -55,7 +56,10 @@ export const useLibraryStore = defineStore('library', () => {
         return { ...data, favorites: without(data.favorites, media.key) }
       }
       // Saving a longer list would silently drop the oldest one.
-      if (data.favorites.length >= MAX_FAVORITES) return data
+      if (data.favorites.length >= MAX_FAVORITES) {
+        result = { ok: false, reason: 'full' }
+        return data
+      }
       result = { ok: true, favorite: true, undo: () => removeFavorite(accountId, media.key) }
       return { ...data, favorites: [media, ...data.favorites] }
     })
@@ -82,9 +86,11 @@ export const useLibraryStore = defineStore('library', () => {
     }
   }
 
-  function createFolder(input: string): { ok: true; id: string } | NameProblem {
-    let result: { ok: true; id: string } | NameProblem = { ok: false, reason: 'empty' }
-    changeActiveData((data) => {
+  function createFolder(input: string, firstItem?: SavedMedia): CreatedFolder {
+    const accountId = activeAccount.value?.id
+    let result: CreatedFolder = { ok: false, reason: 'gone' }
+    if (!accountId) return result
+    changeAccountData(accountId, (data) => {
       const checked = checkName(data.folders, input)
       if (!checked.ok) {
         result = checked
@@ -92,19 +98,31 @@ export const useLibraryStore = defineStore('library', () => {
       }
       const now = Date.now()
       const id = `f${hashText(`${checked.name}|${now}`)}`
-      result = { ok: true, id }
-      return { ...data, folders: [...data.folders, { id, name: checked.name, items: [], createdAt: now, updatedAt: now }] }
+      result = { ok: true, id, undo: () => undoCreation(accountId, id, firstItem?.key) }
+      return { ...data, folders: [...data.folders, { id, name: checked.name, items: firstItem ? [firstItem] : [], createdAt: now, updatedAt: now }] }
     })
     return result
   }
 
+  function undoCreation(accountId: string, id: string, firstKey?: MediaKey) {
+    changeAccountData(accountId, (data) => {
+      const folder = data.folders.find((entry) => entry.id === id)
+      if (!folder) return data
+      if (folder.items.every((item) => item.key === firstKey)) return { ...data, folders: data.folders.filter((entry) => entry !== folder) }
+      return firstKey === undefined ? data : takeOut(data, folder, firstKey)
+    })
+  }
+
+  function takeOut(data: AccountData, folder: CustomFolder, key: MediaKey): AccountData {
+    return hasKey(folder.items, key) ? changeFolder(data, folder.id, ({ items }) => ({ items: without(items, key) })) : data
+  }
+
   function renameFolder(id: string, input: string): { ok: true } | NameProblem {
-    let result: { ok: true } | NameProblem = { ok: true }
+    let result: { ok: true } | NameProblem = { ok: false, reason: 'gone' }
     changeActiveData((data) => {
       const checked = checkName(data.folders, input, id)
-      if (checked.ok) return changeFolder(data, id, () => ({ name: checked.name }))
-      result = checked
-      return data
+      result = checked.ok ? { ok: true } : checked
+      return checked.ok ? changeFolder(data, id, () => ({ name: checked.name })) : data
     })
     return result
   }
@@ -125,28 +143,45 @@ export const useLibraryStore = defineStore('library', () => {
         : { ...data, folders: insertAt(data.folders, index, removed) })
   }
 
-  /** Returns whether the folder now holds this content. */
-  function toggleInFolder(folderId: string, media: SavedMedia): boolean {
-    let inFolder = false
-    changeActiveData((data) => {
+  function toggleInFolder(folderId: string, media: SavedMedia): { isIn: boolean; undo: () => void } {
+    const accountId = activeAccount.value?.id
+    let result = { isIn: false, undo: () => {} }
+    if (!accountId) return result
+    const inFolder = (change: (data: AccountData, folder: CustomFolder) => AccountData) => changeAccountData(accountId, (data) => {
       const folder = data.folders.find((entry) => entry.id === folderId)
-      if (!folder) return data
-      inFolder = !hasKey(folder.items, media.key)
-      return changeFolder(data, folderId, ({ items }) => ({
-        items: inFolder ? [media, ...items] : without(items, media.key),
-      }))
+      return folder ? change(data, folder) : data
     })
-    return inFolder
+    const putAt = (index: number, item: SavedMedia) => inFolder((data, folder) =>
+      hasKey(folder.items, item.key) ? data : changeFolder(data, folderId, ({ items }) => ({ items: insertAt(items, index, item) })))
+
+    inFolder((data, folder) => {
+      const index = folder.items.findIndex((item) => item.key === media.key)
+      if (index >= 0) {
+        const removed = folder.items[index]
+        result = { isIn: false, undo: () => putAt(index, removed) }
+        return takeOut(data, folder, media.key)
+      }
+      result = { isIn: true, undo: () => inFolder((current, same) => takeOut(current, same, media.key)) }
+      return changeFolder(data, folderId, ({ items }) => ({ items: [media, ...items] }))
+    })
+    return result
   }
 
-  function setCategoryHidden(kind: SectionKind, categoryId: string, hidden: boolean) {
-    changeActiveData((data) => {
-      const others = data.hiddenCategories[kind].filter((id) => id !== categoryId)
-      return {
-        ...data,
-        hiddenCategories: { ...data.hiddenCategories, [kind]: hidden ? [...others, categoryId] : others },
-      }
+  function setCategoryHidden(kind: SectionKind, categoryId: string, hidden: boolean): { undo: () => void } {
+    const accountId = activeAccount.value?.id
+    let undo = () => {}
+    if (!accountId) return { undo }
+    /** Leaves the list alone when the folder is already as wanted. */
+    const set = (wanted: boolean, at = Infinity) => changeAccountData(accountId, (data) => {
+      const ids = data.hiddenCategories[kind]
+      const index = ids.indexOf(categoryId)
+      if (index >= 0 === wanted) return data
+      undo = () => set(!wanted, index < 0 ? undefined : index)
+      const changed = wanted ? insertAt(ids, at, categoryId) : ids.filter((id) => id !== categoryId)
+      return { ...data, hiddenCategories: { ...data.hiddenCategories, [kind]: changed } }
     })
+    set(hidden)
+    return { undo }
   }
 
   return {

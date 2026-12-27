@@ -85,7 +85,7 @@ test('folder and sort order live in the address, and each kind keeps its order',
   await expect(page.getByRole('menuitemradio')).toHaveText(['Nom A-Z', 'Nom Z-A', 'Ajouts récents'])
   await page.keyboard.press('Escape')
   await navigation(page).getByRole('link', { name: 'Films' }).click()
-  await expect(page).toHaveURL(/#\/films$/)
+  await expect(page).toHaveURL(/#\/films\?dossier=3$/)
   await expect(sortButton(page)).toContainText('Note')
 })
 
@@ -238,7 +238,7 @@ test('everything can be done with the keyboard', async ({ page, app }) => {
   await signIn(page, app.provider.url, 'demo-keys', '/#/films')
   await expect(cards(page).first()).toBeVisible()
   await page.getByRole('main').focus()
-  // Sort, layout, folders, films: one stop each.
+  // Sort, layout, "Tous", folders, films: one stop each.
   await page.keyboard.press('Tab')
   await expect(sortButton(page)).toBeFocused()
   await page.keyboard.press('Enter')

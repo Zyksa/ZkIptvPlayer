@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest'
+import type { CatalogEpisode } from '@/contracts'
+import { findEpisode, nextEpisode } from './episodes'
+import { episodeToSavedMedia } from './media'
+
+/** "1-2 VF": season 1, episode 2, with this title. The id is the whole text. */
+const list = (...texts: string[]): CatalogEpisode[] => texts.map((id) => {
+  const [, season, number, title] = /^(\d+)-(\d+) ?(.*)$/.exec(id)!
+  return { id, season: Number(season), number: Number(number), title: title || `Épisode ${number}` }
+})
+const saved = (text: string) => episodeToSavedMedia({ id: '7', title: 'Les Marées' }, list(text)[0])
+/** Every episode proposed one after the other, starting with the first given. */
+function chain(episodes: CatalogEpisode[], from: string): string[] {
+  const ids = [from]
+  for (let next = nextEpisode(episodes, saved(from)); next && ids.length < 20; next = nextEpisode(episodes, saved(next.id))) ids.push(next.id)
+  return ids
+}
+
+describe('nextEpisode', () => {
+  it('goes from one season to the next', () => {
+    expect(chain(list('1-1', '1-2', '2-1'), '1-1')).toEqual(['1-1', '1-2', '2-1'])
+  })
+
+  it('skips the other versions of the same episode, and stays in the version being watched', () => {
+    const both = list('1-1 VF', '1-1 VOSTFR', '1-2 VF', '1-2 VOSTFR', '2-1 VOSTFR', '2-1 VF', '2-2 VF', '2-2 VOSTFR')
+    expect(chain(both, '1-1 VF')).toEqual(['1-1 VF', '1-2 VF', '2-1 VF', '2-2 VF'])
+    expect(chain(both, '1-1 VOSTFR')).toEqual(['1-1 VOSTFR', '1-2 VOSTFR', '2-1 VOSTFR', '2-2 VOSTFR'])
+    const qualities = list('1-1 Le départ (HD)', '1-1 Le départ (FHD)', '1-2 Le phare (HD)', '1-2 Le phare (FHD)')
+    expect(chain(qualities, '1-1 Le départ (FHD)')).toEqual(['1-1 Le départ (FHD)', '1-2 Le phare (FHD)'])
+  })
+
+  it('takes the first version when the title does not tell, or when this one stops', () => {
+    expect(chain(list('1-1 A', '1-1 B', '1-2 C', '1-2 D'), '1-1 B')).toEqual(['1-1 B', '1-2 C'])
+    expect(chain(list('1-1 VF', '1-1 VOSTFR', '1-2 VOSTFR'), '1-1 VF')).toEqual(['1-1 VF', '1-2 VOSTFR'])
+  })
+
+  it('follows the order of the list in a season where every episode has the same number', () => {
+    expect(chain(list('1-1 A', '1-1 B', '1-1 C', '2-1 D'), '1-1 A')).toEqual(['1-1 A', '1-1 B', '1-1 C', '2-1 D'])
+  })
+
+  it('finds what comes after an episode that was removed, in the same version', () => {
+    const left = list('1-1 VF', '1-3 VOSTFR', '1-3 VF')
+    expect(nextEpisode(left, saved('1-2 VF'))?.id).toBe('1-3 VF')
+    expect(nextEpisode(left, saved('1-4 VF'))).toBeUndefined()
+  })
+})
+
+describe('findEpisode', () => {
+  it('prefers the id, then the same number in the same version', () => {
+    const episodes = list('1-1 VF', '1-1 VOSTFR', '1-2 VF')
+    expect(findEpisode(episodes, saved('1-1 VOSTFR'))?.id).toBe('1-1 VOSTFR')
+    expect(findEpisode(episodes, { ...saved('1-1 VOSTFR'), id: 'old' })?.id).toBe('1-1 VOSTFR')
+    expect(findEpisode(episodes, saved('1-3 VF'))).toBeUndefined()
+  })
+
+  it('goes by the title when every episode has the same number', () => {
+    expect(findEpisode(list('1-1 Le départ', '1-1 Le phare'), { ...saved('1-1 Le phare'), id: 'old' })?.id).toBe('1-1 Le phare')
+  })
+})

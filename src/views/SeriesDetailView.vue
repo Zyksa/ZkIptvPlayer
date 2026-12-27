@@ -121,6 +121,7 @@ import { usePageTitle } from '@/composables/usePageTitle'
 import { useScrollMemory } from '@/composables/useScrollMemory'
 import type { SeriesDetail } from '@/contracts'
 import { formatDuration, formatRemaining } from '@/domain/duration'
+import { mediaKey } from '@/domain/ids'
 import { errorMessage } from '@/domain/messages'
 import { detailRoute, sectionRoute } from '@/router/links'
 import { useHistoryStore } from '@/stores/history'
@@ -158,11 +159,14 @@ const last = computed(() => history.lastEpisode(props.id))
 const target = computed(() => seriesTarget(
   media.value ?? { id: props.id, title: last.value?.seriesTitle ?? '' },
   detail.value ? seasons.value : null,
-  { last: last.value, mark: history.mark, resumePosition: history.resumePosition },
+  { last: last.value, isLastFinished: history.isLastEpisodeFinished(props.id), mark: history.mark, resumePosition: history.resumePosition },
 ))
 const allEpisodes = computed(() => seasons.value.flatMap(({ episodes }) => episodes))
-/** Once finished, the history already gives the next one, which nobody has seen yet. */
-const lastSeen = computed(() => (last.value && history.mark(last.value.key) ? findEpisode(allEpisodes.value, last.value) : undefined))
+/** Once finished, the history already gives the next one, which was not started, even if it was seen long ago. */
+const lastSeen = computed(() => {
+  const entry = history.entries.find(({ key }) => key === mediaKey('series', props.id))
+  return last.value && entry && (entry.finished || entry.position > 0) ? findEpisode(allEpisodes.value, last.value) : undefined
+})
 
 /** "Épisode 5" would only repeat the button. */
 const targetTitle = computed(() => {

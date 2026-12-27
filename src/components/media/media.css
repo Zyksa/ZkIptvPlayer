@@ -17,8 +17,10 @@
   -webkit-box-orient: vertical;
 }
 
+/* Cut inside a word: "Les Chroniques : L'Île aux…" and not "Les Chroniques :…", the same for ten films. */
 .media-title-one {
   -webkit-line-clamp: 1;
+  word-break: break-all;
 }
 
 .media-title-two {
@@ -214,6 +216,7 @@
 .poster-card-actions,
 .channel-card-actions {
   opacity: 0;
+  pointer-events: none;
   transition: opacity var(--time-fast) var(--ease-settle);
 }
 
@@ -229,6 +232,28 @@
   .channel-card:hover .channel-card-actions {
     opacity: 1;
     pointer-events: auto;
+  }
+}
+
+/*
+ * A finger cannot hover, on a laptop with a mouse either. A channel has no page with these buttons:
+ * they stay in sight, one above the other so that the middle of the logo still starts the channel.
+ */
+@media (hover: none), (any-pointer: coarse) {
+  .channel-card-actions {
+    flex-direction: column;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .channel-card-actions .ui-icon-button {
+    width: 1.875rem;
+    height: 1.875rem;
+  }
+
+  .channel-card-actions .ui-icon-button svg {
+    width: 1rem;
+    height: 1rem;
   }
 }
 
@@ -318,6 +343,10 @@
   min-width: 2rem;
 }
 
+.media-row-remaining {
+  flex: none;
+}
+
 /* Over a logo while the channel opens. */
 .media-opening {
   position: absolute;
@@ -387,6 +416,11 @@
   .poster-row-folder {
     display: none;
   }
+
+  /* "Reste 35 min" says as much as the bar, and more than a title cut after three letters. */
+  .media-row-notes > :is(.media-row-progress, .media-title):has(~ .media-row-remaining) {
+    display: none;
+  }
 }
 
 .channel-card {
@@ -414,8 +448,14 @@
 }
 
 .channel-card-guide .channel-guide-wait {
-  display: block;
-  margin-top: 0.25rem;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.channel-card-number {
+  margin-right: 0.5rem;
+  color: rgb(var(--c-faint));
+  font-variant-numeric: tabular-nums;
 }
 
 .channel-card-progress {
@@ -647,6 +687,12 @@
   flex: none;
   /* Its error region is always empty here. */
   gap: 0;
+}
+
+.category-list-all {
+  flex: none;
+  /* As close to the first folder as the folders are to each other. */
+  margin-bottom: -0.375rem;
 }
 
 .category-list-scroller {

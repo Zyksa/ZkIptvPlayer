@@ -20,6 +20,7 @@
 <script setup lang="ts">
 // Creating, renaming and deleting a folder. Each dialog keeps the folder it was opened for.
 import { computed, nextTick, ref, shallowRef, useId } from 'vue'
+import { FOLDER_ERROR } from '@/components/media/use-library-actions'
 import type { CustomFolder } from '@/contracts'
 import { MAX_FOLDER_NAME } from '@/storage'
 import { useLibraryStore } from '@/stores/library'
@@ -47,7 +48,7 @@ function askName(folder: CustomFolder | null) {
 async function saveName() {
   const result = renamed.value ? library.renameFolder(renamed.value.id, name.value) : library.createFolder(name.value)
   if (!result.ok) {
-    error.value = result.reason === 'empty' ? 'Donnez un nom au dossier.' : 'Vous avez déjà un dossier de ce nom.'
+    error.value = FOLDER_ERROR[result.reason]
     return
   }
   isNaming.value = false

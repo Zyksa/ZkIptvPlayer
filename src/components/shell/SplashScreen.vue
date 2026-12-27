@@ -1,6 +1,6 @@
 <template>
   <main class="splash" tabindex="-1">
-    <img src="/logo.svg" alt="ZkPlayer" width="72" height="72">
+    <h1><img src="/logo.svg" alt="ZkPlayer" width="72" height="72"></h1>
     <UiState kind="loading" title="Restauration de votre session" :message="isSlow ? 'Le serveur met du temps à répondre.' : undefined">
       <template v-if="isSlow" #actions>
         <UiButton @click="session.cancel()">Annuler</UiButton>

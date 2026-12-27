@@ -202,6 +202,52 @@ describe('play', () => {
     expect(playback.current).toBe(current)
   })
 
+  it('queues one version of each episode', async () => {
+    const detail = seriesDetail(3)
+    detail.seasons[0].episodes = detail.seasons[0].episodes.flatMap((entry) =>
+      ['VF', 'VOSTFR'].map((version) => ({ ...entry, id: `${entry.id}${version}`, title: `${entry.title} ${version}` })))
+    sources.seriesDetail.mockResolvedValue(detail)
+    await page.usePlaybackStore().play({ ...episode(1), key: 'episode:7:1VOSTFR', id: '1VOSTFR', title: 'Chapitre 1 VOSTFR' })
+    expect(vlc.requests[0].queue.map((entry) => entry.key)).toEqual(['episode:7:1VOSTFR', 'episode:7:2VOSTFR', 'episode:7:3VOSTFR'])
+    expect(page.usePlaybackStore().current?.next?.key).toBe('episode:7:2VOSTFR')
+  })
+
+  it.each([true, false])('resumes at its position an episode put back online with another id (VLC: %s)', async (hasVlc) => {
+    if (!hasVlc) platform.vlc = null
+    const old: SavedMedia = { ...episode(2), key: 'episode:7:old', id: 'old' }
+    const history = page.useHistoryStore()
+    history.recordStart(old)
+    history.recordProgress(old, 600, 2_700)
+    const playback = page.usePlaybackStore()
+    await playback.play(old)
+    expect(playback.current).toMatchObject({ media: { key: 'episode:7:2' }, next: { key: 'episode:7:3' }, position: 600 })
+    if (hasVlc) expect(vlc.requests[0]).toMatchObject({ startAt: 600, queue: expect.arrayContaining([expect.objectContaining({ key: 'episode:7:12' })]) })
+  })
+
+  it('goes on with the following episode when the one to resume was removed', async () => {
+    const detail = seriesDetail(12)
+    detail.seasons[0].episodes.splice(1, 1)
+    sources.seriesDetail.mockResolvedValue(detail)
+    const history = page.useHistoryStore()
+    for (const [number, position] of [[3, 90], [2, 600]]) {
+      history.recordStart(episode(number))
+      history.recordProgress(episode(number), position, 2_700)
+    }
+    await page.usePlaybackStore().play(episode(2))
+    expect(vlc.requests[0]).toMatchObject({ startAt: 90, queue: expect.any(Array) })
+    expect(vlc.requests[0].queue[0].key).toBe('episode:7:3')
+  })
+
+  it('accepts a click again after the clock of the computer was moved back', async () => {
+    const playback = page.usePlaybackStore()
+    await playback.play(media('movie', '1'))
+    vlc.advance(5)
+    await playback.syncVlc()
+    vi.setSystemTime(Date.now() - 86_400_000)
+    await playback.play(media('movie', '1'))
+    expect(vlc.requests).toHaveLength(2)
+  })
+
   it('shortens the queue at an episode without an address', async () => {
     resolveStreamUrl.mockImplementation((_: unknown, { id }: SavedMedia) => {
       if (id === '3') throw new Error('gone')

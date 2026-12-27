@@ -80,10 +80,14 @@
   grid-template-columns: 15rem minmax(0, 1fr);
 }
 
-/* The menu already names the folder. */
+/* The menu already names the folder. It can be cut short, the number cannot. */
 @media (max-width: 1099.98px) {
   .catalog-folder-name {
     display: none;
+  }
+
+  .catalog-shown {
+    flex: none;
   }
 }
 
@@ -100,7 +104,6 @@
   }
 
   .catalog-shown {
-    flex: none;
     order: 1;
   }
 }

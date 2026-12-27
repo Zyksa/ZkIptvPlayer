@@ -40,10 +40,13 @@ function entryAt(data: AccountData, media: SavedMedia, at: number): HistoryEntry
   }
 }
 
+/** A date still to come was written while the clock of the computer ran ahead: it must not freeze the history. */
+const isNewer = (known: number, than: number) => known > than && known <= Date.now()
+
 function withEntry(data: AccountData, entry: HistoryEntry): AccountData {
   const known = data.history.find((other) => other.key === entry.key)
   // Something more recent was played, from another tab for instance.
-  if (known && known.updatedAt > entry.updatedAt) return data
+  if (known && isNewer(known.updatedAt, entry.updatedAt)) return data
   return { ...data, history: [entry, ...data.history.filter((other) => other !== known)] }
 }
 
@@ -53,7 +56,7 @@ interface Progress { key: MediaKey; position: number; duration: number; updatedA
 function withProgress(data: AccountData, progress: Progress, media: SavedMedia | null, next: SavedMedia | null): AccountData {
   const { key, position, updatedAt } = progress
   const known = data.watched[key]
-  if (!(position >= MIN_POSITION_S) || (known && known.updatedAt > updatedAt)) return data
+  if (!(position >= MIN_POSITION_S) || (known && isNewer(known.updatedAt, updatedAt))) return data
   const duration = progress.duration > 0 ? progress.duration : known?.duration ?? 0
   const mark: WatchMark = { position, duration, finished: duration > 0 && position / duration >= FINISHED_RATIO, updatedAt }
   const marked = { ...data, watched: { ...data.watched, [key]: mark } }
@@ -76,12 +79,15 @@ export function recordVlcSession(session: VlcSession): void {
   const started = settled && (phase !== 'closed' || current !== undefined)
   const starts = started && point.started !== currentKey
 
+  // The clock was moved back since the last copy: what is dated before now is new, although it looks older.
+  const wentBack = point.at > Date.now()
+  const isFresh = (at: number) => at > point.at || (wentBack && at <= Date.now())
   const fresh = session.positions
-    .filter((entry) => entry.updatedAt > point.at && (settled || entry.key !== currentKey))
+    .filter((entry) => isFresh(entry.updatedAt) && (settled || entry.key !== currentKey))
     .sort((a, b) => Number(a.key === currentKey) - Number(b.key === currentKey) || a.updatedAt - b.updatedAt)
   if (!starts && fresh.length === 0) return
   const justMoving = !starts && (phase === 'playing' || phase === 'paused') && fresh.every((entry) => entry.key === currentKey)
-  if (justMoving && fresh[0].updatedAt - point.at < SAVE_EVERY_MS) return
+  if (justMoving && !wentBack && fresh[0].updatedAt - point.at < SAVE_EVERY_MS) return
 
   changeAccountData(scope, (stored) => {
     const describe = (key: MediaKey) => findQueued(scope, key)
@@ -130,12 +136,18 @@ export const useHistoryStore = defineStore('history', () => {
     return resumePoint(mark(key))
   }
 
+  function seriesEntry(seriesId: string): HistoryEntry | undefined {
+    const key = mediaKey('series', seriesId)
+    return entries.value.find((entry) => entry.key === key)
+  }
+
   /** Episode to offer for this series: the last one started, or the one after it once finished. */
   function lastEpisode(seriesId: string): SavedMedia | undefined {
-    const key = mediaKey('series', seriesId)
-    const media = entries.value.find((entry) => entry.key === key)?.media
+    const media = seriesEntry(seriesId)?.media
     return media?.kind === 'episode' ? media : undefined
   }
+
+  const isLastEpisodeFinished = (seriesId: string) => seriesEntry(seriesId)?.finished === true
 
   /** Call it at the first image, not at the click: a dead stream must not count as watched. */
   function recordStart(media: SavedMedia) {
@@ -219,6 +231,6 @@ export const useHistoryStore = defineStore('history', () => {
 
   return {
     entries, resumable, recentChannels,
-    mark, resumePosition, lastEpisode, recordStart, recordProgress, remove, clear, completeFromCatalog,
+    mark, resumePosition, lastEpisode, isLastEpisodeFinished, recordStart, recordProgress, remove, clear, completeFromCatalog,
   }
 })

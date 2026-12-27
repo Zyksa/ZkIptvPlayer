@@ -49,6 +49,21 @@ describe('seriesTarget', () => {
     expect(labelOf(null, end, { [end.key]: seen })).toBeUndefined()
   })
 
+  it('does not skip an episode already seen when the series is watched again', () => {
+    const last = saved('5-2', 5, 2)
+    const progress = { last, mark: () => seen, resumePosition: () => 0 }
+    expect(targetLabel(seriesTarget(series, [season(5)], { ...progress, isLastFinished: false })!)).toBe('Lire S5 É2')
+    expect(targetLabel(seriesTarget(series, null, { ...progress, isLastFinished: false })!)).toBe('Lire S5 É2')
+    expect(targetLabel(seriesTarget(series, [season(5)], { ...progress, isLastFinished: true })!)).toBe('Lire S5 É3')
+  })
+
+  it('offers the next number after an episode listed in two versions', () => {
+    const episodes = ['VF', 'VOSTFR'].flatMap((title) => [1, 2].map((number) => ({ id: `${number}${title}`, season: 1, number, title })))
+    const last = episodeToSavedMedia(series, episodes[0])
+    const sorted = [{ number: 1, episodes: episodes.sort((a, b) => a.number - b.number) }]
+    expect(seriesTarget(series, sorted, { last, mark: () => seen, resumePosition: () => 0 })?.episode.id).toBe('2VF')
+  })
+
   it('offers to start again once everything is over, until a new episode comes', () => {
     const last = saved('5-3', 5, 3)
     const marks = { [last.key]: seen, 'episode:7:4-1': { ...seen, finished: false, position: 60 } }

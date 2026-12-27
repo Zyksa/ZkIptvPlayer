@@ -1,9 +1,12 @@
-import { createRouter, createWebHashHistory, type RouteLocationNormalized, type RouteRecordRaw, type Router } from 'vue-router'
+import {
+  createRouter, createWebHashHistory, type RouteLocationNormalized, type RouteLocationRaw, type RouteRecordRaw, type Router,
+} from 'vue-router'
+import { forgetTabMemory } from '@/composables/tab-memory'
 import type { SectionKind } from '@/contracts'
 import { getPlatform } from '@/platform'
 import { usePlaybackStore } from '@/stores/playback'
 import { useSessionStore } from '@/stores/session'
-import { readSearchQuery, readSeason, readSectionQuery } from './links'
+import { readFavoritesQuery, readSearchQuery, readSeason, readSectionQuery } from './links'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -82,7 +85,7 @@ const routes: RouteRecordRaw[] = [
         redirect: { name: 'favorites' },
         meta: { section: 'my-list' },
         children: [
-          { path: 'favoris', name: 'favorites', component: loadScreens.favorites, meta: { title: 'Favoris' } },
+          { path: 'favoris', name: 'favorites', component: loadScreens.favorites, props: ({ query }) => readFavoritesQuery(query), meta: { title: 'Favoris' } },
           { path: 'dossiers', name: 'folders', component: loadScreens.folders, meta: { title: 'Dossiers' } },
           { path: 'dossiers/:id', name: 'folder', component: loadScreens.folder, props: true, meta: { title: 'Dossier', parent: 'folders' } },
           { path: 'historique', name: 'history', component: loadScreens.history, meta: { title: 'Historique' } },
@@ -97,6 +100,8 @@ const routes: RouteRecordRaw[] = [
 
 /** Address asked for before signing in. It only makes sense for the account it was opened with. */
 let intended: { path: string; accountId: string | null } | null = null
+/** From a sign-out to the next sign-in, "Précédent" only shows the screens of the account that was closed. */
+let hasSignedOut = false
 
 export function createAppRouter(): Router {
   const router = createRouter({ history: createWebHashHistory(), routes })
@@ -118,7 +123,7 @@ export function createAppRouter(): Router {
 }
 
 function rememberIntended(to: RouteLocationNormalized) {
-  if (to.name === 'home' || to.name === 'player') return
+  if (hasSignedOut || to.name === 'home' || to.name === 'player') return
   intended = { path: to.fullPath, accountId: useSessionStore().account?.id ?? null }
 }
 
@@ -127,6 +132,7 @@ export async function enterApp(router: Router): Promise<void> {
   const accountId = useSessionStore().account?.id
   const path = intended && (intended.accountId === null || intended.accountId === accountId) ? intended.path : '/'
   intended = null
+  hasSignedOut = false
   await router.replace(path)
 }
 
@@ -142,13 +148,25 @@ export async function openFirstScreen(router: Router): Promise<void> {
   }
 }
 
-/** The account was closed, by the user or by the provider. */
-export async function leaveApp(router: Router): Promise<void> {
+/** The account was closed, by the user or by the provider. `wasOpen`: it was in use, and not only being tried. */
+export async function leaveApp(router: Router, wasOpen: boolean): Promise<void> {
   const current = router.currentRoute.value
-  if (current.meta.isPublic) return
-  // After a sign-out there is no account left: the next one starts from the home page.
-  if (useSessionStore().account) rememberIntended(current)
-  await router.replace({ name: 'connect' })
+  if (useSessionStore().account) {
+    if (!current.meta.isPublic) rememberIntended(current)
+  } else if (wasOpen) {
+    // After a sign-out there is no account left: the next one starts from the home page.
+    intended = null
+    hasSignedOut = true
+    forgetTabMemory()
+  }
+  if (!current.meta.isPublic) await router.replace({ name: 'connect' })
+}
+
+/** To another screen in place of this one, which no longer exists. Without a second entry when it was the one before. */
+export function leaveFor(router: Router, target: RouteLocationRaw): void {
+  const { back } = window.history.state as { back?: string | null }
+  if (back === router.resolve(target).fullPath) router.back()
+  else void router.replace(target)
 }
 
 /** Back to the screen before this one, at the place where it was left. */

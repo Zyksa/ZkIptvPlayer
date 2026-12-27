@@ -1,9 +1,18 @@
 const LIGATURES: Record<string, string> = { œ: 'oe', æ: 'ae', ß: 'ss', ø: 'o', ł: 'l', đ: 'd', ð: 'd', ı: 'i' }
 
-/** One line, single spaces, no control characters, at most `max` characters. */
+const ENTITIES: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>' }
+
+/** Many panels store texts escaped for a web page: "Tom &amp; Jerry". Decoded once, so what was meant literally stays. */
+export function decodeEntities(text: string): string {
+  // Almost no title has one, and there can be 200,000 of them.
+  if (!text.includes('&')) return text
+  return text.replace(/&(?:(amp|quot|apos|lt|gt)|#0*39|#x0*27);/gi, (_, name?: string) => ENTITIES[name?.toLowerCase() ?? 'apos'])
+}
+
+/** One line, single spaces, no control characters, at most `max` characters, HTML entities decoded. */
 export function cleanLine(text: string, max = 300): string {
   // Providers can send megabytes in a title: cut before the replacement, then again after it.
-  const line = (text.length > max * 4 ? text.slice(0, max * 4) : text).replace(/[\s\p{Cc}]+/gu, ' ').trim()
+  const line = decodeEntities(text.length > max * 4 ? text.slice(0, max * 4) : text).replace(/[\s\p{Cc}]+/gu, ' ').trim()
   return line.length > max ? line.slice(0, max).trimEnd() : line
 }
 

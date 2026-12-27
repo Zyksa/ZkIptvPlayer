@@ -37,10 +37,11 @@ export function createCatalogEngine(post: (answer: Numbered<CatalogAnswer>) => v
     switch (request.type) {
       case 'parse_section': {
         const { kind, secrets } = request
-        const categories = parseCategories(parseJson(decode(request.categories)))
         const items = PARSERS[kind](parseJson(decode(request.streams)), secrets)
+        if (items.length === 0 && request.refuseEmpty) return false
+        const categories = readCategories(request.categories) ?? indexes[kind]?.section.categories ?? []
         publish(id, [buildSection({ kind, items, categories })])
-        return null
+        return true
       }
       case 'parse_playlist': {
         const { live, movie, series } = parseM3u(decode(request.bytes), { secrets: request.secrets })
@@ -73,6 +74,17 @@ export function createCatalogEngine(post: (answer: Numbered<CatalogAnswer>) => v
 }
 
 const decode = (bytes: ArrayBuffer) => new TextDecoder().decode(bytes)
+
+/** Null when unreadable: films without folders are better than no films. */
+function readCategories(bytes: ArrayBuffer | null) {
+  if (!bytes) return null
+  try {
+    return parseCategories(parseJson(decode(bytes)))
+  } catch (error) {
+    if (error instanceof AppError && error.code === 'not_iptv') return null
+    throw error
+  }
+}
 
 function* chunksOfEpisodes(episodes: Record<string, CatalogEpisode[]> = {}): Generator<[string, CatalogEpisode[]][]> {
   let chunk: [string, CatalogEpisode[]][] = []

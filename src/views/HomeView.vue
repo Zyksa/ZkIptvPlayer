@@ -22,7 +22,7 @@
     </MediaRail>
 
     <template v-for="row in additions" :key="row.kind">
-      <MediaRail v-if="row.items.length > 0" v-slot="{ item }" :title="row.title" :items="row.items" :item-key="(entry) => entry.id" :item-width="RAIL_WIDTH.poster" :to="sectionRoute(row.kind, { sort: row.sort })">
+      <MediaRail v-if="row.items.length > 0" v-slot="{ item }" :title="row.title" :items="row.items" :item-key="(entry) => entry.id" :item-width="RAIL_WIDTH.poster" :to="sectionRoute(row.kind, { sort: 'recent' })">
         <PosterCard :item="item" :to="detailRoute(item)" :width="136" />
       </MediaRail>
       <section v-else-if="row.isLoading" class="media-rail" aria-busy="true" :aria-label="row.title">
@@ -74,7 +74,7 @@ import { playedRoute, useAvailability } from '@/components/library/use-availabil
 import { ChannelCard, MediaRail, PosterCard, RAIL_WIDTH, ResumeCard } from '@/components/media'
 import { useCatalogUpdate } from '@/components/shell/catalog-update'
 import { useScrollMemory } from '@/composables/useScrollMemory'
-import type { CatalogItem, SectionKind, SortOption } from '@/contracts'
+import type { CatalogItem, SectionKind } from '@/contracts'
 import { errorMessage } from '@/domain/messages'
 import { isHidden } from '@/domain/search'
 import { getPlatform } from '@/platform'
@@ -115,10 +115,10 @@ const recentChannels = computed(() =>
   history.recentChannels.map(({ media }) => media).filter((media) => !isMissing(media)).slice(0, RAIL_LENGTH))
 
 /** The first ones in the order of the provider, hidden folders left out. */
-function firstOf(kind: SectionKind): CatalogItem[] {
-  const hidden = new Set(library.hiddenCategories[kind])
+function firstChannels(): CatalogItem[] {
+  const hidden = new Set(library.hiddenCategories.live)
   const first: CatalogItem[] = []
-  for (const item of catalog.sections[kind].data?.items ?? []) {
+  for (const item of catalog.sections.live.data?.items ?? []) {
     if (hidden.size > 0 && isHidden(item, hidden)) continue
     first.push(item)
     if (first.length === RAIL_LENGTH) break
@@ -126,21 +126,15 @@ function firstOf(kind: SectionKind): CatalogItem[] {
   return first
 }
 
-const additions = computed(() => (['movie', 'series'] as const).map((kind) => {
-  // A playlist has no dates. While loading, the row has the title it will most likely keep.
-  const isDated = !catalog.sections[kind].data?.items.length || catalog.sections[kind].data.items.some(({ addedAt }) => addedAt !== undefined)
-  const names = kind === 'movie' ? ['Films ajoutés récemment', 'Films'] : ['Séries ajoutées récemment', 'Séries']
-  return {
-    kind,
-    items: isDated ? catalog.list(kind, null, 'recent').slice(0, RAIL_LENGTH) : firstOf(kind),
-    title: isDated ? names[0] : names[1],
-    sort: isDated ? 'recent' as SortOption : undefined,
-    isLoading: ['idle', 'loading'].includes(catalog.sections[kind].status),
-  }
-}))
+const additions = computed(() => (['movie', 'series'] as const).map((kind) => ({
+  kind,
+  items: catalog.list(kind, null, 'recent').slice(0, RAIL_LENGTH),
+  title: kind === 'movie' ? 'Films ajoutés récemment' : 'Séries ajoutées récemment',
+  isLoading: ['idle', 'loading'].includes(catalog.sections[kind].status),
+})))
 
 /** Until the user has channels of their own. */
-const discovered = computed(() => (favoriteChannels.value.length > 0 || recentChannels.value.length > 0 ? [] : firstOf('live')))
+const discovered = computed(() => (favoriteChannels.value.length > 0 || recentChannels.value.length > 0 ? [] : firstChannels()))
 
 const isEmpty = computed(() => SECTIONS.every(({ kind }) => catalog.sections[kind].data?.items.length === 0))
 /** Only what leaves a hole on this page. An old catalog that could not be updated has its own banner. */

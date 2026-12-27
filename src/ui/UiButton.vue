@@ -6,7 +6,7 @@
     :data-variant="variant"
     :data-size="size"
     :aria-busy="loading || undefined"
-    :aria-disabled="loading || undefined"
+    :aria-disabled="loading || disabled || undefined"
   >
     <span v-if="loading" class="ui-spinner" aria-hidden="true" />
     <slot v-else name="icon" />
@@ -17,6 +17,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
+import { OFF, ignore } from './off'
 
 defineOptions({ inheritAttrs: false })
 
@@ -36,13 +37,8 @@ defineSlots<{ default(): unknown; icon?(): unknown }>()
 
 const tag = computed(() => (props.to ? RouterLink : 'button'))
 const target = computed(() => ({
-  ...(props.to ? { to: props.to } : { type: props.type, disabled: props.disabled }),
+  ...(props.to ? { to: props.to } : { type: props.type, ...(props.disabled ? OFF : {}) }),
   // Takes the place of the caller's listener.
   ...(props.loading ? { onClick: ignore } : {}),
 }))
-
-function ignore(event: Event) {
-  event.preventDefault()
-  event.stopPropagation()
-}
 </script>

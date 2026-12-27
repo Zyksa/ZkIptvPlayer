@@ -69,5 +69,6 @@ describe('accountSecrets', () => {
     expect(accountSecrets({ kind: 'xtream', username: 'demo' })).toEqual(['demo'])
     expect(accountSecrets({ kind: 'm3u', url: 'http://tv.example/get.php?username=demo&password=zk%2Dsecret&type=m3u_plus' })).toEqual(['demo', 'zk-secret'])
     expect(accountSecrets({ kind: 'm3u' })).toEqual([])
+    expect(accountSecrets({ kind: 'm3u', url: 'http://tv.example/playlist/demo/zk%2Dsecret/m3u_plus' })).toEqual(['demo', 'zk-secret'])
   })
 })

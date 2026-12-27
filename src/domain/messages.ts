@@ -14,7 +14,7 @@ const MESSAGES: Record<AppErrorCode, string> = {
   not_iptv: 'Cette adresse ne correspond pas à un serveur IPTV.',
   empty_playlist: 'Cette playlist est vide ou illisible.',
   too_large: 'Le fichier reçu est trop volumineux. Demandez une playlist plus légère à votre fournisseur.',
-  server_stopped: "ZkPlayer s'est arrêté. Relancez-le, puis rechargez cette page.",
+  server_stopped: 'ZkPlayer est arrêté. Relancez-le depuis son icône, puis réessayez.',
   vlc_not_found: "VLC n'est pas installé sur cet ordinateur. Installez-le, puis réessayez.",
   vlc_failed: "VLC n'a pas pu s'ouvrir. Fermez-le s'il est déjà lancé, puis réessayez.",
   not_in_playlist: "Ce contenu n'est plus dans votre playlist. Actualisez le catalogue ou choisissez-en un autre.",

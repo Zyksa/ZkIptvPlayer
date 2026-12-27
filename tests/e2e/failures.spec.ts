@@ -82,9 +82,8 @@ test.describe('the provider', () => {
     await expect(action(page, 'Lire S1 É1')).toBeVisible({ timeout: 15_000 })
   })
 
-  // Defect: the tab says "Dossiers 0" while nothing has arrived. SearchView.vue leaves out the number of the
-  // other tabs until their section is there, not this one.
-  test.fixme('answers slowly: a search counts no folder before the first ones arrive', async ({ page, app }) => {
+  // "Dossiers 0" would say that there is none.
+  test('answers slowly: a search counts no folder before the first ones arrive', async ({ page, app }) => {
     await page.goto('/#/recherche?q=or')
     await pasteField(page).fill(`${app.provider.url}/get.php?username=slow-folders&password=${PASSWORD}&type=m3u_plus`)
     await page.keyboard.press('Enter')
@@ -107,7 +106,7 @@ test('the local server stops during use, then comes back', async ({ page, app })
   await visitAll(page)
   await follow(page, '/films/100007')
   await action(page, 'Lire').click()
-  await expect(bar(page)).toContainText("ZkPlayer s'est arrêté.")
+  await expect(bar(page)).toContainText('ZkPlayer est arrêté. Relancez-le depuis son icône, puis réessayez.')
   await expectSensible(page, 'a film asked for meanwhile')
 
   await app.restartServer()
@@ -115,8 +114,7 @@ test('the local server stops during use, then comes back', async ({ page, app })
   await bar(page).getByRole('button', { name: 'Réessayer' }).click()
   await expect(bar(page).getByText('Lecture dans VLC')).toBeVisible()
   await expect(navigation(page).getByRole('link', { name: 'Films' })).toContainText(/6\s500/)
-  await main(page).getByRole('button', { name: 'Réessayer' }).click()
-  await expect(main(page).getByText('Inès Morel')).toBeVisible()
+  await expect(main(page).getByText('Inès Morel')).toBeVisible({ timeout: 10_000 })
 })
 
 test('the local server stops before the connection: the form says so and can be sent again', async ({ page, app }) => {
@@ -124,7 +122,7 @@ test('the local server stops before the connection: the form says so and can be 
   await pasteField(page).fill(`${app.provider.url}/get.php?username=demo-not-started&password=${PASSWORD}&type=m3u_plus`)
   await app.stopServer()
   await page.keyboard.press('Enter')
-  await expect(main(page).getByText("ZkPlayer s'est arrêté.")).toBeVisible()
+  await expect(main(page).getByText('ZkPlayer est arrêté. Relancez-le depuis son icône, puis réessayez.')).toBeVisible()
   await expectSensible(page, 'the connection page')
   await expectAccessible(page)
   await app.restartServer()

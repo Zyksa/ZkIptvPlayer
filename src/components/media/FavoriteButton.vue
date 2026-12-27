@@ -1,24 +1,26 @@
 <template>
   <UiIconButton
     label="Ajouter aux favoris"
+    :title="isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'"
     :variant="variant"
     :size="size"
     :pressed="isFavorite"
     :tabindex="tabindex"
-    @click="toggle"
+    @click="toggle(media)"
   >
     <Heart aria-hidden="true" :fill="isFavorite ? 'currentColor' : 'none'" />
   </UiIconButton>
 </template>
 
 <script setup lang="ts">
+// The name stays the same and `aria-pressed` tells the state. The tooltip says what a click does now.
 import { computed } from 'vue'
 import { Heart } from 'lucide-vue-next'
-import { MAX_FAVORITES } from '@/storage'
 import { useLibraryStore } from '@/stores/library'
-import { UiIconButton, useToast } from '@/ui'
-import { asSavedMedia, shortTitle, type MediaSource } from './describe'
+import { UiIconButton } from '@/ui'
+import { asSavedMedia, type MediaSource } from './describe'
 import { useItemTabindex } from './item-focus'
+import { useFavoriteToggle } from './use-library-actions'
 
 const props = withDefaults(defineProps<{
   item: MediaSource
@@ -28,21 +30,9 @@ const props = withDefaults(defineProps<{
 }>(), { variant: 'quiet', size: 'md' })
 
 const library = useLibraryStore()
-const toast = useToast()
+const toggle = useFavoriteToggle()
 const tabindex = useItemTabindex()
 
 const media = computed(() => asSavedMedia(props.item))
 const isFavorite = computed(() => library.isFavorite(media.value.key))
-
-function toggle() {
-  const result = library.toggleFavorite(media.value)
-  if (result.ok) {
-    toast.undo(`${result.favorite ? 'Ajouté aux favoris' : 'Retiré des favoris'} : ${shortTitle(media.value)}`, result.undo)
-  } else {
-    toast.show({
-      tone: 'error',
-      message: `Vous avez atteint la limite de ${MAX_FAVORITES.toLocaleString('fr-FR')} favoris. Retirez-en un pour ajouter celui-ci.`,
-    })
-  }
-}
 </script>

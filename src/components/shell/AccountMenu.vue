@@ -30,7 +30,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { LogOut, Power, RotateCw, Settings, Users } from 'lucide-vue-next'
 import { getPlatform } from '@/platform'
@@ -38,7 +38,7 @@ import { usePlaybackStore } from '@/stores/playback'
 import { useSessionStore } from '@/stores/session'
 import { UiButton, UiDialog, UiMenu, useToast, type MenuItem } from '@/ui'
 import { accountInitials, accountName, describeSubscription } from './account-text'
-import { formatMoment, useCatalogUpdate } from './catalog-update'
+import { formatMoment, useAnnouncedUpdate, useCatalogUpdate } from './catalog-update'
 import { quitServer } from './local-server'
 import { askSignOut } from './sign-out'
 
@@ -51,7 +51,8 @@ const router = useRouter()
 const session = useSessionStore()
 const playback = usePlaybackStore()
 const toast = useToast()
-const { isUpdating, updatedAt, update } = useCatalogUpdate()
+const { isUpdating, updatedAt } = useCatalogUpdate()
+const updateCatalog = useAnnouncedUpdate()
 
 const name = computed(() => (session.account ? accountName(session.account) : ''))
 const initials = computed(() => accountInitials(name.value))
@@ -80,12 +81,8 @@ function choose(id: string) {
   else void quit()
 }
 
-async function updateCatalog() {
-  // A failure shows a banner, with the date of the catalog still on screen.
-  if (await update()) toast.show({ message: 'Catalogue actualisé' })
-}
-
 const isQuitting = ref(false)
+watch(() => router.currentRoute.value.fullPath, () => { isQuitting.value = false })
 
 async function quit() {
   isQuitting.value = false

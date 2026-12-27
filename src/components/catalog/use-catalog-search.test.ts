@@ -1,9 +1,9 @@
 import { effectScope, nextTick, reactive, ref, type EffectScope } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AppError, type SearchResult } from '@/contracts'
+import { AppError, type CatalogItem, type SearchResult, type SortOption } from '@/contracts'
 import { useCatalogSearch, type SearchScope } from './use-catalog-search'
 
-interface Asked { text: string; limitPerKind: number; categoryId?: string; answer: (live?: number) => Promise<void>; fail: (error: Error) => Promise<void> }
+interface Asked { text: string; limitPerKind: number; categoryId?: string; answer: (live?: number | SearchResult) => Promise<void>; fail: (error: Error) => Promise<void> }
 
 const asked: Asked[] = []
 const flush = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); await nextTick() }
@@ -14,10 +14,11 @@ const resultOf = (text: string, live: number): SearchResult => ({
 
 const store = reactive({
   sections: { live: { data: null as unknown }, movie: { data: null as unknown }, series: { data: null as unknown } },
+  list: () => ['1', '2', '3'].map((id) => ({ id }) as CatalogItem),
   search: ({ text, limitPerKind, categoryId }: { text: string; limitPerKind: number; categoryId?: string }) => new Promise<SearchResult>((resolve, reject) => {
     asked.push({
       text, limitPerKind, categoryId,
-      answer: (live = 1) => { resolve(resultOf(text, live)); return flush() },
+      answer: (live = 1) => { resolve(typeof live === 'number' ? resultOf(text, live) : live); return flush() },
       fail: (error) => { reject(error); return flush() },
     })
   }),
@@ -28,9 +29,10 @@ vi.mock('@/stores/library', () => ({ useLibraryStore: () => ({ hiddenCategories:
 let scope: EffectScope
 const text = ref('')
 const folder = ref<SearchScope | null>(null)
+const sort = ref<SortOption>()
 const open = () => {
   scope = effectScope()
-  return scope.run(() => useCatalogSearch(() => text.value, () => folder.value))!
+  return scope.run(() => useCatalogSearch(() => text.value, () => folder.value, () => sort.value))!
 }
 
 beforeEach(() => {
@@ -38,7 +40,9 @@ beforeEach(() => {
   asked.length = 0
   text.value = ''
   folder.value = null
+  sort.value = undefined
   store.sections.live.data = {}
+  store.sections.movie.data = null
 })
 afterEach(() => {
   scope.stop()
@@ -123,6 +127,21 @@ describe('useCatalogSearch', () => {
     store.sections.movie.data = {}
     await nextTick()
     expect(asked).toHaveLength(2)
+  })
+
+  it('asks for every match to sort them, in the order of the catalog', async () => {
+    store.sections.live.data = { items: Array.from({ length: 3_000 }) }
+    text.value = 'phare'
+    const { shown } = open()
+    await asked[0].answer()
+    sort.value = 'name_asc'
+    await nextTick()
+    expect(asked[1].limitPerKind).toBe(3_000)
+    const found = resultOf('phare', 2)
+    found.items.live = ['3', '1'].map((id) => ({ id, title: 'Phare' }) as CatalogItem)
+    await asked[1].answer(found)
+    expect(shown.value?.result.items.live.map(({ id }) => id)).toEqual(['1', '3'])
+    expect(shown.value?.groups).toEqual(['live'])
   })
 
   it('counts what is outside the folder when it has nothing', async () => {

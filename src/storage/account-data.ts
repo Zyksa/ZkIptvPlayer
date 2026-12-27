@@ -3,8 +3,9 @@ import type {
 } from '@/contracts'
 import { hashText, mediaKey } from '@/domain/ids'
 
-export const MAX_HISTORY = 200
-export const MAX_WATCHED = 5_000
+/** Each kind has its own limit: opening channels must never make a series forget its last episode. */
+const MAX_HISTORY = { live: 50, movie: 200, series: 2_000 }
+const MAX_WATCHED = 5_000
 export const MAX_FAVORITES = 1_000
 export const MAX_FOLDER_NAME = 60
 
@@ -120,12 +121,17 @@ export function historyKey(media: SavedMedia): MediaKey {
   return media.kind === 'episode' && media.seriesId ? mediaKey('series', media.seriesId) : media.key
 }
 
-function cleanProgress(value: Fields): WatchMark {
+/** `now` brings back the dates of a clock that ran ahead, or of a file written by hand. */
+function asDate(value: unknown, now: number): number {
+  return Math.min(asCount(value), now)
+}
+
+function cleanProgress(value: Fields, now: number): WatchMark {
   return {
     position: asCount(value.position),
     duration: asCount(value.duration),
     finished: value.finished === true,
-    updatedAt: asCount(value.updatedAt),
+    updatedAt: asDate(value.updatedAt, now),
   }
 }
 
@@ -142,31 +148,31 @@ function cleanMediaList(value: unknown, secrets: readonly string[]): SavedMedia[
   return uniqueBy(items, (item) => item.key)
 }
 
-function cleanFolder(value: unknown, secrets: readonly string[]): CustomFolder | null {
+function cleanFolder(value: unknown, secrets: readonly string[], now: number): CustomFolder | null {
   if (!isFields(value) || typeof value.name !== 'string') return null
   const name = cleanFolderName(value.name)
   if (!name) return null
-  const createdAt = asCount(value.createdAt)
+  const createdAt = asDate(value.createdAt, now)
   return {
     id: asText(value.id) || `f${hashText(name)}`,
     name,
     items: cleanMediaList(value.items, secrets),
     createdAt,
-    updatedAt: asCount(value.updatedAt) || createdAt,
+    updatedAt: asDate(value.updatedAt, now) || createdAt,
   }
 }
 
-function cleanHistoryEntry(value: unknown, secrets: readonly string[]): HistoryEntry | null {
+function cleanHistoryEntry(value: unknown, secrets: readonly string[], now: number): HistoryEntry | null {
   if (!isFields(value)) return null
   const media = cleanMedia(value.media, secrets)
-  return media && { key: historyKey(media), media, ...cleanProgress(value) }
+  return media && { key: historyKey(media), media, ...cleanProgress(value, now) }
 }
 
-function cleanWatched(value: unknown): Record<MediaKey, WatchMark> {
+function cleanWatched(value: unknown, now: number): Record<MediaKey, WatchMark> {
   if (!isFields(value)) return {}
   return Object.fromEntries(
     Object.entries(value).flatMap(([key, mark]) =>
-      /^(movie|episode):/.test(key) && isFields(mark) ? [[key, cleanProgress(mark)]] : [],
+      /^(movie|episode):/.test(key) && isFields(mark) ? [[key, cleanProgress(mark, now)]] : [],
     ),
   )
 }
@@ -176,34 +182,45 @@ function newestFirst(a: { updatedAt: number }, b: { updatedAt: number }): number
 }
 
 /** Checks everything entry by entry: a damaged entry is left out, its neighbours are kept. */
-export function cleanData(value: unknown, secrets: readonly string[] = []): AccountData {
+export function cleanData(value: unknown, secrets: readonly string[] = [], now = Infinity): AccountData {
   const fields = isFields(value) ? value : {}
   const hidden = isFields(fields.hiddenCategories) ? fields.hiddenCategories : {}
   const hiddenIds = (kind: SectionKind) => [...new Set(asList(hidden[kind]).map(asText).filter(Boolean))]
-  const history = asList(fields.history).map((entry) => cleanHistoryEntry(entry, secrets)).filter((entry) => entry !== null)
+  const history = asList(fields.history).map((entry) => cleanHistoryEntry(entry, secrets, now)).filter((entry) => entry !== null)
   return {
     schema: 2,
     favorites: cleanMediaList(fields.favorites, secrets),
     folders: mergeFolders(
       [],
-      asList(fields.folders).map((folder) => cleanFolder(folder, secrets)).filter((folder) => folder !== null),
+      asList(fields.folders).map((folder) => cleanFolder(folder, secrets, now)).filter((folder) => folder !== null),
     ),
     history: uniqueBy(history.sort(newestFirst), (entry) => entry.key),
-    watched: cleanWatched(fields.watched),
+    watched: cleanWatched(fields.watched, now),
     hiddenCategories: { live: hiddenIds('live'), movie: hiddenIds('movie'), series: hiddenIds('series') },
   }
 }
 
+function limitHistory(history: HistoryEntry[]): HistoryEntry[] {
+  const room = { ...MAX_HISTORY }
+  return history.filter(({ media }) => room[media.kind === 'episode' ? 'series' : media.kind]-- > 0)
+}
+
+/** The mark of an episode or a film still in the history stays, whatever its age: it holds the position to resume. */
+function limitWatched(watched: AccountData['watched'], history: HistoryEntry[]): AccountData['watched'] {
+  const marks = Object.entries(watched)
+  if (marks.length <= MAX_WATCHED) return watched
+  const inHistory = new Set(history.map(({ media }) => media.key))
+  return Object.fromEntries(marks.sort(([, a], [, b]) => newestFirst(a, b)).filter(([key], index) => index < MAX_WATCHED || inHistory.has(key)))
+}
+
 /** The oldest history entries and marks leave first. The newest favorites are at the start of the list. */
 export function limitData(data: AccountData, maxFavorites: number): AccountData {
-  const marks = Object.entries(data.watched)
+  const history = limitHistory(data.history)
   return {
     ...data,
     favorites: data.favorites.slice(0, maxFavorites),
-    history: data.history.slice(0, MAX_HISTORY),
-    watched: marks.length <= MAX_WATCHED
-      ? data.watched
-      : Object.fromEntries(marks.sort(([, a], [, b]) => newestFirst(a, b)).slice(0, MAX_WATCHED)),
+    history,
+    watched: limitWatched(data.watched, history),
   }
 }
 
@@ -221,6 +238,17 @@ function mergeFolders(base: CustomFolder[], added: CustomFolder[]): CustomFolder
     twin.updatedAt = Math.max(twin.updatedAt, folder.updatedAt)
   }
   return folders
+}
+
+/** Providers often host their own pictures: an address is enough to name them. The catalog gives the pictures back. */
+export function withoutPosters(data: AccountData): AccountData {
+  const strip = ({ poster: _poster, ...media }: SavedMedia): SavedMedia => media
+  return {
+    ...data,
+    favorites: data.favorites.map(strip),
+    folders: data.folders.map((folder) => ({ ...folder, items: folder.items.map(strip) })),
+    history: data.history.map((entry) => ({ ...entry, media: strip(entry.media) })),
+  }
 }
 
 /** Loses nothing from either side, and gives the same result when it runs twice. On a tie, `base` wins. */

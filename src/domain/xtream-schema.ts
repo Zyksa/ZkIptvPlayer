@@ -7,7 +7,7 @@ import { parseDuration } from './duration'
 import { containsSecret } from './images'
 import { cleanEpisodeTitle } from './media'
 import { addCategory } from './section'
-import { cleanLine, webUrl, yearInTitle } from './text'
+import { cleanLine, decodeEntities, webUrl, yearInTitle } from './text'
 
 // Everything here comes from an unknown server: known fields are copied one by one, after a check of
 // their type and length. `secrets` (see `accountSecrets`) keeps the credentials out of image addresses.
@@ -73,7 +73,7 @@ export function parseMovies(data: unknown, secrets: Secrets): CatalogItem[] {
 export function parseSeriesList(data: unknown, secrets: Secrets): CatalogItem[] {
   return itemsOf(data, 'series_id', (entry, id) => {
     const item = baseItem(entry, id, 'series', entry.cover, entry.last_modified ?? entry.added, secrets)
-    const year = yearOf(entry.year) ?? yearOf(releaseDateOf(entry)) ?? yearInTitle(item.title)
+    const year = yearOf(entry.year) ?? releaseYearOf(entry) ?? yearInTitle(item.title)
     return { ...item, ...compact({ rating: ratingOf(entry.rating), year }) }
   })
 }
@@ -199,22 +199,35 @@ function baseItem(entry: Fields, id: string, kind: CatalogItem['kind'], image: u
 }
 
 function detailBase(info: Fields, poster: unknown, secrets: Secrets): MediaDetailBase {
-  const releaseDate = releaseDateOf(info)
   return compact({
     plot: optionalText(info.plot) ?? optionalText(info.description),
     genre: optionalLine(info.genre),
     director: optionalLine(info.director),
     cast: optionalLine(info.cast, 2_000) ?? optionalLine(info.actors, 2_000),
-    releaseDate,
-    year: yearOf(info.year) ?? yearOf(releaseDate),
+    releaseDate: releaseDatesOf(info).find(isRealDate),
+    year: yearOf(info.year) ?? releaseYearOf(info),
     rating: ratingOf(info.rating),
     poster: imageOf(poster, secrets),
     backdrop: imageOf(Array.isArray(info.backdrop_path) ? info.backdrop_path[0] : info.backdrop_path, secrets),
   })
 }
 
-const releaseDateOf = (info: Fields) =>
-  optionalLine(info.releaseDate, 40) ?? optionalLine(info.releasedate, 40) ?? optionalLine(info.release_date, 40)
+const releaseDatesOf = (info: Fields) => [info.releaseDate, info.releasedate, info.release_date].map((date) => lineOf(date, 40))
+/** "2004-00-00" is no date, but it does tell the year. */
+const releaseYearOf = (info: Fields) => releaseDatesOf(info).map(yearOf).find((year) => year !== undefined)
+
+/** Not "0000-00-00", "N/A" nor "2004-02-31". A date in another form is kept as it is. */
+function isRealDate(text: string): boolean {
+  if (!/[1-9]/.test(text)) return false
+  const exists = (year: string, month: string, day: string) => {
+    const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)))
+    return date.getUTCFullYear() === Number(year) && date.getUTCMonth() === Number(month) - 1 && date.getUTCDate() === Number(day)
+  }
+  const [, year, month, day] = /^(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)/.exec(text) ?? []
+  if (year) return exists(year, month, day)
+  const [, first, second, last] = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?!\d)/.exec(text) ?? []
+  return !last || exists(last, second, first) || exists(last, first, second)
+}
 
 const durationOf = (info: Fields) => {
   const text = info.duration
@@ -224,7 +237,11 @@ const durationOf = (info: Fields) => {
 function listOf(data: unknown): Fields[] {
   if (Array.isArray(data)) return data.filter(isFields)
   // A refused account gets its status in answer to any request: say so rather than "not an IPTV server".
-  if (isFields(data) && 'user_info' in data) parseAccountStatus(data)
+  // From a working account, it means that the server has nothing of this kind.
+  if (isFields(data) && 'user_info' in data) {
+    parseAccountStatus(data)
+    return []
+  }
   throw new AppError('not_iptv', 'not a list')
 }
 
@@ -252,7 +269,7 @@ function lineOf(value: unknown, max?: number): string {
 const optionalLine = (value: unknown, max?: number) => lineOf(value, max) || undefined
 
 /** Longer text, which keeps its line breaks. */
-const optionalText = (value: unknown) => (typeof value === 'string' && value.slice(0, 5_000).trim()) || undefined
+const optionalText = (value: unknown) => (typeof value === 'string' && decodeEntities(value.slice(0, 5_000)).trim()) || undefined
 
 /** Ids go into stream URLs and into media keys: neither "/" nor ":" is allowed. */
 function idOf(value: unknown): string | undefined {

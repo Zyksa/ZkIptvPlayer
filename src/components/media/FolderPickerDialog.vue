@@ -30,6 +30,7 @@ import { MAX_FOLDER_NAME } from '@/storage'
 import { useLibraryStore } from '@/stores/library'
 import { UiButton, UiCheckbox, UiDialog, UiField, useToast } from '@/ui'
 import { shortTitle } from './describe'
+import { FOLDER_ERROR } from './use-library-actions'
 
 const library = useLibraryStore()
 const picker = useFolderPicker()
@@ -49,31 +50,22 @@ const countOf = (count: number) => (count === 0 ? 'Vide' : `${count} élément${
 function toggle(folderId: string, folderName: string) {
   const target = media.value
   if (!target) return
-  const isIn = library.toggleInFolder(folderId, target)
-  toast.undo(`${isIn ? 'Ajouté à' : 'Retiré de'} ${folderName} : ${shortTitle(target)}`, () => {
-    // It may have been changed again from the dialog since.
-    if (library.isInFolder(folderId, target.key) === isIn) library.toggleInFolder(folderId, target)
-  })
+  const { isIn, undo } = library.toggleInFolder(folderId, target)
+  toast.undo(`${isIn ? 'Ajouté à' : 'Retiré de'} ${folderName} : ${shortTitle(target)}`, undo)
 }
 
 function create() {
   const target = media.value
   if (!target) return
   const wanted = name.value
-  const result = library.createFolder(wanted)
+  const result = library.createFolder(wanted, target)
   if (!result.ok) {
-    error.value = result.reason === 'empty' ? 'Donnez un nom au dossier.' : 'Vous avez déjà un dossier de ce nom.'
+    error.value = FOLDER_ERROR[result.reason]
     return
   }
-  const { id } = result
-  library.toggleInFolder(id, target)
   reset()
-  const created = library.folders.find((folder) => folder.id === id)
-  toast.undo(`Ajouté à ${created?.name ?? wanted} : ${shortTitle(target)}`, () => {
-    const folder = library.folders.find((known) => known.id === id)
-    if (folder?.items.every((item) => item.key === target.key)) library.deleteFolder(id)
-    else if (library.isInFolder(id, target.key)) library.toggleInFolder(id, target)
-  })
+  const created = library.folders.find(({ id }) => id === result.id)
+  toast.undo(`Ajouté à ${created?.name ?? wanted} : ${shortTitle(target)}`, result.undo)
 }
 
 function reset() {

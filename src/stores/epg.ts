@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, shallowReactive, watch } from 'vue'
 import type { EpgProgram, EpgStore } from '@/contracts'
 import { getPlatform } from '@/platform'
+import { serverReturns } from '@/platform/server-return'
 import { createLimiter } from '@/provider/limiter'
 import { fetchShortEpg } from '@/provider/xtream'
 import { catalogSources, useCatalogStore } from './catalog'
@@ -40,6 +41,14 @@ export const useEpgStore = defineStore('epg', () => {
   }
   watch(() => catalog.account, reset, { flush: 'sync' })
 
+  /** The provider, or ZkPlayer, answers again: so may the guide. */
+  function tryAgain() {
+    failures = 0
+    isUnavailable.value = false
+    for (const [channelId, { programs }] of entries) if (!programs) entries.delete(channelId)
+  }
+  watch([() => catalog.sections.live.data, serverReturns], tryAgain)
+
   async function load(channelId: string) {
     const { signal } = session
     const { account } = catalog
@@ -72,9 +81,9 @@ export const useEpgStore = defineStore('epg', () => {
     if (channel && !channel.epgId) return { now: null, next: null }
 
     const entry = entries.get(channelId)
-    // Read for the reactivity: the comparison itself wants the exact time.
+    // Read for the reactivity: the comparison itself wants the exact time, and a clock set back makes it negative.
     const now = Math.max(clock.value, Date.now())
-    if (!entry || now - entry.fetchedAt > MEMORY_MS) void load(channelId)
+    if (!entry || Math.abs(now - entry.fetchedAt) > MEMORY_MS) void load(channelId)
     if (!entry) return 'loading'
     if (!entry.programs) return 'unavailable'
     const seconds = now / 1_000

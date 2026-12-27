@@ -2,6 +2,7 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, reactive, ref, type EffectScope } from 'vue'
 import { AppError, type CatalogItem, type SeriesDetail } from '@/contracts'
+import { reportServer } from '@/platform/server-return'
 import { useMediaDetail } from './useMediaDetail'
 
 interface Request { id: string; signal: AbortSignal; resolve(detail: SeriesDetail): void; reject(error: AppError): void }
@@ -81,5 +82,57 @@ it('does not call missing what is not loaded yet', () => {
   const { page } = open('gone')
   expect(page.isMissing.value).toBe(false)
   expect(requests).toHaveLength(1)
+  scope.stop()
+})
+
+it('asks once when the catalog arrives after the page', async () => {
+  catalog.sections.series.data = null
+  const { page } = open('a')
+  catalog.sections.series.data = { items }
+  await settle()
+  expect(requests).toHaveLength(1)
+  requests[0].resolve(answer('résumé'))
+  await settle()
+  expect(page.detail.value?.plot).toBe('résumé')
+  scope.stop()
+})
+
+it('reads the content again after an update, with the previous one still on screen', async () => {
+  const { page } = open('a')
+  requests[0].resolve(answer('ancien'))
+  await settle()
+  catalog.sections.series.data = { items }
+  await settle()
+  expect(requests).toHaveLength(2)
+  expect([page.detail.value?.plot, page.isLoading.value]).toEqual(['ancien', false])
+  requests[1].resolve(answer('nouveau'))
+  await settle()
+  expect(page.detail.value?.plot).toBe('nouveau')
+
+  // Nobody asked for this one: its failure changes nothing on screen.
+  catalog.sections.series.data = { items }
+  await settle()
+  requests[2].reject(new AppError('timeout'))
+  await settle()
+  expect([page.detail.value?.plot, page.error.value]).toEqual(['nouveau', null])
+  scope.stop()
+})
+
+it('loads by itself when ZkPlayer is started again', async () => {
+  const { page } = open('a')
+  requests[0].reject(new AppError('server_stopped'))
+  reportServer(false)
+  await settle()
+  expect(page.error.value?.code).toBe('server_stopped')
+  reportServer(true)
+  await settle()
+  requests[1].resolve(answer('enfin'))
+  await settle()
+  expect([page.error.value, page.detail.value?.plot]).toEqual([null, 'enfin'])
+
+  reportServer(false)
+  reportServer(true)
+  await settle()
+  expect(requests).toHaveLength(2)
   scope.stop()
 })

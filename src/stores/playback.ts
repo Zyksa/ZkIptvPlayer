@@ -5,6 +5,7 @@ import type {
   Account, CatalogEpisode, CatalogItem, MediaKey, PlaybackSources, PlaybackStore, Preferences, SavedMedia,
   VlcCommand, VlcQueueItem, VlcSession,
 } from '@/contracts'
+import { findEpisode, nextEpisode } from '@/domain/episodes'
 import { episodeLabel, episodeToSavedMedia, toSavedMedia } from '@/domain/media'
 import { getPlatform } from '@/platform'
 import { resolveStreamUrl } from '@/provider'
@@ -44,21 +45,27 @@ function vlcTitle({ title, seriesTitle, season, episode }: SavedMedia): string {
   return [seriesTitle, number, title].filter(Boolean).join(' - ')
 }
 
-/** The chosen episode, then the following ones across seasons. One more than the queue: the last of it has a next too. */
+/**
+ * The chosen episode, or the one after it when it was removed, then the following ones across seasons. One more than the queue: the last of it has a next too.
+ */
 async function listEpisodes(media: SavedMedia): Promise<Playable[]> {
   const alone = [{ media }]
   if (!sources || !media.seriesId) return alone
   const { seriesId } = media
   const detail = await sources.seriesDetail(seriesId).catch(() => null)
   const episodes = detail?.seasons.flatMap((season) => season.episodes) ?? []
-  const index = episodes.findIndex((episode) => episode.id === media.id)
-  if (index < 0) return alone
+  let episode = findEpisode(episodes, media) ?? nextEpisode(episodes, media)
+  if (!episode) return alone
   const known = sources.itemById('series', seriesId)
   const poster = media.poster ?? known?.poster
   const series = { id: seriesId, title: media.seriesTitle ?? known?.title ?? '', ...(poster ? { poster } : {}) }
-  return episodes
-    .slice(index, index + MAX_QUEUE + 1)
-    .map((episode) => ({ media: episodeToSavedMedia(series, episode), source: episode }))
+  const playables: Playable[] = []
+  while (episode && playables.length <= MAX_QUEUE) {
+    const next = { media: episodeToSavedMedia(series, episode), source: episode }
+    playables.push(next)
+    episode = nextEpisode(episodes, next.media)
+  }
+  return playables
 }
 
 function buildVlcQueue(account: Account, playables: Playable[]): VlcQueueItem[] {
@@ -178,13 +185,13 @@ export const usePlaybackStore = defineStore('playback', () => {
     const { startAt: asked = 'resume' } = options
     // "From the beginning" right after "Resume" is not a double click.
     const isRepeated = lastRequest?.key === media.key && lastRequest.startAt === asked
-    if (lastRequest && isRepeated && Date.now() - lastRequest.at < REPEAT_LIMIT_MS) return
+    if (lastRequest && isRepeated && Math.abs(Date.now() - lastRequest.at) < REPEAT_LIMIT_MS) return
 
     lastRequest = { key: media.key, startAt: asked, at: Date.now() }
     const mine = ++generation
     const outdated = () => mine !== generation
     const isLive = media.kind === 'live'
-    const startAt = isLive ? 0 : asked === 'resume' ? history.resumePosition(media.key) : Math.max(0, asked)
+    let startAt = isLive ? 0 : asked === 'resume' ? history.resumePosition(media.key) : Math.max(0, asked)
     // A retry comes without the list, and must not lose it.
     siblings.value = options.siblings ?? (siblings.value.some((item) => item.id === media.id) ? siblings.value : [])
     error.value = null
@@ -201,7 +208,10 @@ export const usePlaybackStore = defineStore('playback', () => {
       const playables = await listPlayables(account, media, outdated)
       if (outdated()) return
       const items = playables.map((playable) => playable.media)
-      opening = { ...opening, media: items[0], next: items[1] ?? null }
+      const [first] = items
+      // Another episode takes the place of one that was removed. The same one under a new id keeps its position.
+      if (first.season !== media.season || first.episode !== media.episode) startAt = asked === 0 ? 0 : history.resumePosition(first.key)
+      opening = { ...opening, media: first, position: startAt, next: items[1] ?? null }
       current.value = opening
 
       if (!remote) {

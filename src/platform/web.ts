@@ -3,6 +3,7 @@ import {
   type FetchOptions, type Platform, type VlcCheck, type VlcPlayResponse, type VlcRemote, type VlcSession,
 } from '@/contracts'
 import { readError } from './errors'
+import { reportServer } from './server-return'
 
 // Without this header, the local server refuses the call.
 const API_HEADERS = { 'X-ZkPlayer': '1' }
@@ -17,9 +18,13 @@ const NEAR_SIZE_LIMIT = 190 * 1024 * 1024
 export function createWebPlatform({ origin = '' } = {}): Platform {
   async function call(path: string, init: RequestInit = {}): Promise<Response> {
     try {
-      return await fetch(origin + path, { cache: 'no-store', ...init, headers: { ...API_HEADERS, ...init.headers } })
+      const response = await fetch(origin + path, { cache: 'no-store', ...init, headers: { ...API_HEADERS, ...init.headers } })
+      reportServer(true)
+      return response
     } catch {
-      throw new AppError(init.signal?.aborted ? 'cancelled' : 'server_stopped')
+      if (init.signal?.aborted) throw new AppError('cancelled')
+      reportServer(false)
+      throw new AppError('server_stopped')
     }
   }
 

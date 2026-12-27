@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { hashText, m3uItemId, m3uSeriesId, mediaKey, parseXtreamStreamUrl } from './ids'
+import { hashText, m3uItemId, m3uSeriesId, mediaKey, parseXtreamStreamUrl, playlistPathAccess } from './ids'
+
+describe('playlistPathAccess', () => {
+  it.each(['m3u_plus', 'm3u', 'm3u8', 'ts', 'hls', 'mpegts', 'm3u_plus/'])('reads the login and the password before /%s', (type) => {
+    expect(playlistPathAccess(`http://tv.example/playlist/me%40mail.fr/zk-secret/${type}`)).toEqual({ username: 'me@mail.fr', password: 'zk-secret' })
+  })
+
+  it.each([
+    'http://tv.example/get.php?username=u&password=p&type=m3u_plus', 'http://tv.example/playlist/demo.m3u', 'http://tv.example/playlist/films/sport/france.m3u',
+    'http://tv.example/playlist/films/action/2024', 'https://drive.google.com/uc?export=download&id=A', 'http://tv.example/listes/films/sport/m3u', 'not a url',
+  ])('finds none in %s', (url) => { expect(playlistPathAccess(url)).toBeNull() })
+})
 
 describe('mediaKey', () => {
   it('keeps a movie and a series with the same id apart', () => {

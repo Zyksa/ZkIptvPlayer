@@ -18,11 +18,20 @@ describe('classification', () => {
     ['http://tv.example/movie/u/p/3.mkv', 'Le Phare', 'Séries FR', 'movie'],
     ['http://tv.example/series/u/p/4.mp4', 'Le départ', 'Divers', 'series'],
     ['http://tv.example/u/p/5', 'beIN 1', 'Films', 'live'],
+    ['http://tv.example/u/p/5.ts', 'Canal+ Séries S01E02', 'Films', 'live'],
+    ['http://tv.example/u/p/5.m3u8', 'beIN 1', 'Séries', 'live'],
+    ['http://tv.example/u/p/5.mkv', 'Le Phare', '', 'movie'],
     // The host is not the path.
     ['http://live/cdn/films/a.mp4', 'Le Phare', '', 'movie'],
     // Then the extension, refined by the title for videos.
     ['http://cdn.example/a.ts', 'beIN 1', 'SPORT UHD', 'live'],
-    ['http://cdn.example/a.m3u8', 'beIN 1', 'Films', 'live'],
+    ['http://cdn.example/a.m3u8', 'beIN 1', 'Films', 'movie'],
+    ['http://cdn.example/a.m3u8', 'beIN 1', 'Cinéma', 'live'],
+    ['http://cdn.example/a.ts', 'Le Phare', 'Films FR', 'movie'],
+    ['http://cdn.example/a.ts', 'Le départ', 'Séries FR', 'series'],
+    ['http://cdn.example/a.ts', 'Les Marées S01E02', 'Divers', 'series'],
+    ['http://cdn.example/a.m3u8', 'Les Marées S01E02', 'Films', 'series'],
+    ['http://cdn.example/a.mkv', 'Le départ', 'Séries FR', 'series'],
     ['http://cdn.example/a.mp4', 'Galaxy S24', 'Films', 'movie'],
     ['http://cdn.example/a.mkv?token=x.ts', 'Galaxy S24', '', 'movie'],
     ['http://cdn.example/a.mkv', 'Les Marées S01E02', 'Films', 'series'],
@@ -31,6 +40,12 @@ describe('classification', () => {
     ['http://cdn.example/stream?id=1', 'Le Phare', 'VOD FR', 'movie'],
     ['http://cdn.example/stream?id=1', 'Le départ', 'Séries FR', 'series'],
     ['http://cdn.example/stream?id=1', 'Canal+ Cinema', 'FR CINEMA HD', 'live'],
+    // Then the folders that version 1 recognized.
+    ['http://cdn.example/vod/12', 'Le Phare', 'Divers', 'movie'],
+    ['http://cdn.example/Films/12?x=1', 'Le Phare', 'Divers', 'movie'],
+    ['http://cdn.example/tv/season/1/12', 'Le départ', 'Divers', 'series'],
+    ['http://cdn.example/episodes/12', 'Le départ', 'Divers', 'series'],
+    ['http://cdn.example/vod/12.ts', 'Info 24', 'Divers', 'live'],
     ['rtmp://127.0.0.1/app/port', 'Caméra du port', 'Divers', 'live'],
     ['rtsp://10.0.0.2/cam', 'Caméra', '', 'live'],
     ['udp://@239.0.0.1:1234', 'Multicast', '', 'live'],
@@ -49,6 +64,11 @@ describe('entry lines', () => {
     expect(read('tvg-name="Infos, sport" group-title="A, B",Infos, sport, météo').title).toBe('Infos, sport, météo')
     expect(read('tvg-name="Le "Grand" soir" group-title="A",Le "Grand" soir, 2').title).toBe('Le "Grand" soir, 2')
     expect(read(',Sans attribut').title).toBe('Sans attribut')
+  })
+
+  it('decodes the HTML entities of titles and groups', () => {
+    const { live } = parseM3u(playlist(['group-title="Infos &amp; Sport",Tom &amp; Jerry &quot;HD&quot;', 'http://a.example/a.ts']))
+    expect([live.items[0].title, live.categories[0].name]).toEqual(['Tom & Jerry "HD"', 'Infos & Sport'])
   })
 
   it('survives malformed lines', () => {

@@ -35,9 +35,7 @@ test('connection: each way in, waiting, giving up and saved accounts', async ({ 
   await expectAccessible(page)
 })
 
-// Defect: axe reports `page-has-heading-one`. SplashScreen.vue shows its title in a paragraph, and has no heading at
-// all, while StoppedScreen.vue gives the same layout a hidden one.
-test.fixme('opening: the session being restored, and a provider that stays silent', async ({ page, app }) => {
+test('opening: the session being restored, and a provider that stays silent', async ({ page, app }) => {
   await signIn(page, app.provider.url, 'demo-restoring')
   // Without its catalog, the provider has to answer first.
   await page.goto('/logo.svg')

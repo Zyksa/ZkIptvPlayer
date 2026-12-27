@@ -17,6 +17,10 @@ describe('errorMessage', () => {
     }
   })
 
+  it('does not ask for a reload, which the page does without', () => {
+    expect(errorMessage('server_stopped')).toBe('ZkPlayer est arrêté. Relancez-le depuis son icône, puis réessayez.')
+  })
+
   it('accepts a bare code', () => {
     expect(errorMessage('empty_playlist')).toBe('Cette playlist est vide ou illisible.')
   })

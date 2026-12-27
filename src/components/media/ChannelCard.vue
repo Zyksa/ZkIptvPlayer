@@ -17,6 +17,7 @@
       <span class="media-title media-title-two">{{ media.title }}</span>
     </button>
     <span :id="notesId" class="channel-card-guide">
+      <span v-if="number !== undefined" class="channel-card-number"><span class="sr-only">Chaîne </span>{{ number }}</span>
       <template v-if="isOpening">Ouverture…</template>
       <UiSkeleton v-else-if="hasGuide && isLoading" class="channel-guide-wait" />
       <template v-else-if="now"><span class="sr-only">En ce moment : </span>{{ now.title }}</template>
@@ -53,6 +54,7 @@ const tabindex = useItemTabindex()
 const { play, isOpening: isMediaOpening } = usePlay()
 
 const media = computed(() => asSavedMedia(props.item))
+const number = computed(() => ('number' in props.item ? props.item.number : undefined))
 const isOpening = computed(() => isMediaOpening(media.value))
 const { hasGuide, isLoading, now } = useGuide(useTemplateRef('card'), () => media.value)
 

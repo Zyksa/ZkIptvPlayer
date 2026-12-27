@@ -30,9 +30,13 @@ function useVlcBanner() {
   watch(() => playback.error?.code, (code) => {
     if (code === 'vlc_not_found') void checkVlc()
   })
+  let answer: number | undefined
   async function checkAgain() {
     const found = await checkVlc()
-    if (found) toast.show(found.installed ? { message: 'VLC est prêt' } : { message: 'VLC est toujours introuvable', tone: 'error' })
+    if (!found) return
+    // The one before says the opposite, or the same.
+    if (answer !== undefined) toast.dismiss(answer)
+    answer = toast.show(found.installed ? { message: 'VLC est prêt' } : { message: 'VLC est toujours introuvable', tone: 'error' })
   }
   useBanner(BANNER_PRIORITY.playerMissing, () => (vlcCheck.value?.installed === false
     ? {

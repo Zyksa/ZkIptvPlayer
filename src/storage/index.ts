@@ -5,7 +5,7 @@ import { createIndexedDbDriver, deleteLegacyCatalogs } from './indexed-db'
 import { createKeyValueArea, type KeyValueDriver } from './key-value'
 import { createProblemReporter, type StorageProblemHandler } from './problems'
 
-export { MAX_FAVORITES, MAX_FOLDER_NAME, MAX_HISTORY, cleanFolderName, emptyData, historyKey } from './account-data'
+export { MAX_FAVORITES, MAX_FOLDER_NAME, cleanFolderName, emptyData, historyKey } from './account-data'
 export type { StorageProblem, StorageProblemHandler } from './problems'
 
 export interface StorageDrivers {

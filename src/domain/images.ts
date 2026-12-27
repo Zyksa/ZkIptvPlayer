@@ -1,3 +1,5 @@
+import { playlistPathAccess } from './ids'
+
 export interface ImageOptions {
   /** Server chosen by the user, as an address or a host. Its images are accepted even on a private network. */
   allowedHost?: string
@@ -34,7 +36,8 @@ export function accountSecrets(
   const url = account.url ? parseUrl(account.url) : null
   if (!url) return []
   const secrets = ['username', 'password', 'user', 'pass', 'token', 'key'].map((name) => url.searchParams.get(name) ?? '')
-  return [...secrets, safeDecode(url.username), safeDecode(url.password)].filter(Boolean)
+  const inPath = playlistPathAccess(url.href)
+  return [...secrets, safeDecode(url.username), safeDecode(url.password), inPath?.username ?? '', inPath?.password ?? ''].filter(Boolean)
 }
 
 /**

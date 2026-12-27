@@ -15,7 +15,7 @@
   <ChannelRow v-else-if="media.kind === 'live'" class="saved-row" :data-extra="$slots.actions ? 'channel' : undefined" :item="itemOf(media) ?? media" :siblings="siblings">
     <template #actions="actions"><slot name="actions" v-bind="actions" /></template>
   </ChannelRow>
-  <PosterRow v-else class="saved-row" :data-extra="$slots.actions ? 'poster' : undefined" :item="item" :to="to ?? savedRoute(media)" :show-kind="media.kind !== 'episode'">
+  <PosterRow v-else class="saved-row" :data-extra="$slots.actions ? 'poster' : undefined" :item="item" :to="to ?? savedRoute(media)" :show-kind="media.kind !== 'episode'" show-remaining>
     <template #actions="actions"><slot name="actions" v-bind="actions" /></template>
   </PosterRow>
 </template>

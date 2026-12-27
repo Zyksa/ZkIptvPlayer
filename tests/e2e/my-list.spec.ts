@@ -53,7 +53,7 @@ test.describe('home', () => {
     const resume = main(page).getByRole('region', { name: 'Reprendre' })
     await resume.getByRole('button', { name: 'Autres actions' }).click()
     await expectAccessible(page)
-    await page.getByRole('menuitem', { name: 'Retirer' }).click()
+    await page.getByRole('menuitem', { name: 'Retirer de Reprendre' }).click()
     await expect(resume).toHaveCount(0)
     await undo(page).click()
     await expect(resume).toContainText('Reste 32 min')

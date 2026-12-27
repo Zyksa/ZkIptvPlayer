@@ -1,7 +1,8 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { isReactive } from 'vue'
-import type { AccountDraft, CatalogItem, CatalogSources, CatalogStore, SectionKind } from '@/contracts'
+import { AppError, type AccountDraft, type CatalogItem, type CatalogSources, type CatalogStore, type SectionKind } from '@/contracts'
+import { reportServer } from '@/platform/server-return'
 import { startTestPlatform, type TestPlatform } from '@/provider/test-support'
 import { buildSection } from '@/domain/section'
 import type { LocalStorage } from '@/storage'
@@ -32,6 +33,18 @@ async function open(draft: AccountDraft) {
   await store.refreshStale()
   // What the screens see.
   return store as CatalogStore & Pick<typeof store, 'refreshStale' | 'close'>
+}
+/** Replaces the answers to some actions of the provider. An error is thrown. */
+function answering(answers: Record<string, unknown>) {
+  environment.platform = {
+    ...app.platform,
+    fetchBytes: (url: string, options: Parameters<typeof app.platform.fetchBytes>[1]) => {
+      const action = new URL(url).searchParams.get('action') ?? 'account'
+      if (!(action in answers)) return app.platform.fetchBytes(url, options)
+      const answer = answers[action]
+      return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(new TextEncoder().encode(JSON.stringify(answer)).buffer)
+    },
+  }
 }
 const failure = (work: Promise<unknown>) => work.then(() => null, (error: { code: string }) => error.code)
 
@@ -124,6 +137,74 @@ describe('updates', () => {
     expect(app.actions('demo-old')).toHaveLength(2)
   })
 
+  it('updates a catalog dated in the future, left by a clock that was wrong', async () => {
+    const catalog = await open(app.playlist('demo-clock'))
+    vi.spyOn(Date, 'now').mockImplementation(() => 1_700_000_000_000)
+    await catalog.refreshStale()
+    vi.restoreAllMocks()
+    expect(app.actions('demo-clock')).toHaveLength(2)
+  })
+
+  it('keeps the films when an empty list replaces them, unless asked twice', async () => {
+    const catalog = await open(app.xtream('demo-emptied'))
+    const before = catalog.sections.movie.data
+    await vi.waitFor(() => expect(browser.catalogs.values.size).toBe(3))
+    answering({ get_vod_streams: [] })
+    const isIntact = async () => {
+      expect(catalog.sections.movie).toMatchObject({ status: 'ready', refreshing: false, error: { code: 'http' } })
+      expect(catalog.sections.movie.data).toBe(before)
+      expect((await catalog.search({ text: 'phare', kind: 'movie', limitPerKind: 1 })).counts.movie).toBeGreaterThan(0)
+      expect([...browser.catalogs.values].find(([key]) => key.endsWith('/movie'))![1]).toMatchObject({ fetchedAt: before!.fetchedAt })
+    }
+    const realNow = Date.now
+    vi.spyOn(Date, 'now').mockImplementation(() => realNow() + 13 * 3_600_000)
+    await catalog.refreshStale()
+    await catalog.refreshStale()
+    vi.restoreAllMocks()
+    await isIntact()
+    await catalog.refresh()
+    await isIntact()
+    expect(catalog.sections.live.error).toBeNull()
+
+    // A full list in between starts the count again.
+    environment.platform = app.platform
+    await catalog.refresh()
+    expect(catalog.sections.movie.error).toBeNull()
+    answering({ get_vod_streams: [] })
+    await catalog.refresh()
+    expect(catalog.sections.movie.data!.items).not.toHaveLength(0)
+    await catalog.refresh()
+    expect(catalog.sections.movie).toMatchObject({ status: 'ready', error: null, data: { items: [] } })
+  })
+
+  it('keeps the films when their folders do not come', async () => {
+    answering({ get_vod_categories: new AppError('timeout'), get_series_categories: 'pas une liste' })
+    const catalog = await open(app.xtream('demo-folders'))
+    expect(catalog.sections.movie).toMatchObject({ status: 'ready', error: null, data: { categories: [] } })
+    expect(catalog.sections.series).toMatchObject({ status: 'ready', error: null, data: { categories: [] } })
+    expect(catalog.sections.movie.data!.items).toHaveLength(6_500)
+
+    environment.platform = app.platform
+    await catalog.refresh()
+    const { categories } = catalog.sections.movie.data!
+    expect(categories.length).toBeGreaterThan(0)
+    answering({ get_vod_categories: new AppError('timeout') })
+    await catalog.refresh()
+    expect(catalog.sections.movie.data!.categories, 'the known folders are better than none').toEqual(categories)
+  })
+
+  it('loads by itself what ZkPlayer could not load while it was stopped', async () => {
+    answering({ get_vod_streams: new AppError('server_stopped'), get_series: new AppError('http', '', 500) })
+    const catalog = await open(app.xtream('demo-stopped'))
+    expect(catalog.sections.movie).toMatchObject({ status: 'error', error: { code: 'server_stopped' } })
+    environment.platform = app.platform
+    reportServer(false)
+    reportServer(true)
+    await vi.waitFor(() => expect(catalog.sections.movie).toMatchObject({ status: 'ready', error: null }), { timeout: 5_000 })
+    expect(app.actions('demo-stopped').filter((action) => action === 'get_live_streams')).toHaveLength(1)
+    expect(catalog.sections.series.error?.code).toBe('http')
+  })
+
   it('reports a catalog that could not be kept', async () => {
     const problems: string[] = []
     ;(environment.storage as LocalStorage).onStorageProblem(({ target, reason }) => problems.push(`${target} ${reason}`))
@@ -149,6 +230,16 @@ describe('details', () => {
     await catalog.movieDetail('100003')
     await catalog.movieDetail('100003')
     expect(details()).toHaveLength(4)
+  })
+
+  it('are read again after an update of their section', async () => {
+    const catalog = await open(app.xtream('demo-reread'))
+    const film = await catalog.movieDetail('100001')
+    const series = await catalog.seriesDetail('100001')
+    answering({ get_vod_streams: new AppError('timeout') })
+    await catalog.refresh()
+    expect(await catalog.seriesDetail('100001')).not.toBe(series)
+    expect(await catalog.movieDetail('100001')).toBe(film)
   })
 
   it('can be cancelled by the page or by the end of the session', async () => {
@@ -197,6 +288,20 @@ describe('lists', () => {
     expect(titles(catalog.list('movie', 'b', 'name_asc'))).toBe('ABC')
     expect(catalog.list('movie', 'b', 'name_asc')).toBe(catalog.list('movie', 'b', 'name_asc'))
     expect(catalog.itemById('movie', '4')?.title).toBe('Brazil')
+  })
+
+  it('takes the end of the file for the latest additions when nothing is dated', () => {
+    const catalog = useCatalogStore()
+    const undated = ['Drive', 'Alien', 'Crash'].map((title, index) => item(String(index), title, 'a'))
+    catalog.sections.movie.data = buildSection({ kind: 'movie', items: undated, categories: [], fetchedAt: 1 })
+    expect(titles(catalog.list('movie', null, 'recent'))).toBe('CAD')
+  })
+
+  it('tells whether anything is rated', () => {
+    const catalog = show()
+    expect([catalog.hasRatings('movie'), catalog.hasRatings('series')]).toEqual([true, false])
+    catalog.sections.movie.data = buildSection({ kind: 'movie', items: [item('1', 'Drive', 'a')], categories: [], fetchedAt: 1 })
+    expect(catalog.hasRatings('movie')).toBe(false)
   })
 
   it('hides a content when all of its folders are hidden', () => {
@@ -270,5 +375,38 @@ describe('TV guide', () => {
     expect(guide('error500.get_short_epg-x')).toBeLessThanOrEqual(4)
     await open(app.xtream('demo-after'))
     expect(epg.nowNext('1')).toBe('loading')
+  })
+
+  it('tries again after an update, or when ZkPlayer is started again', async () => {
+    const catalog = await open(app.xtream('demo-revive'))
+    const epg = useEpgStore()
+    const giveUp = async () => {
+      answering({ get_short_epg: new AppError('server_stopped') })
+      for (const id of ['1', '2', '3', '4', '5']) epg.nowNext(id)
+      await vi.waitFor(() => expect(epg.nowNext('9')).toBe('unavailable'))
+      environment.platform = app.platform
+    }
+    const isBack = () => vi.waitFor(() => expect(epg.nowNext('1')).toMatchObject({ now: { title: 'Le journal de l’été' } }))
+    await giveUp()
+    await catalog.refresh()
+    await isBack()
+
+    await open(app.xtream('demo-revive2'))
+    await giveUp()
+    reportServer(false)
+    reportServer(true)
+    await isBack()
+  })
+
+  it('forgets programs dated in the future, left by a clock that was wrong', async () => {
+    await open(app.xtream('demo-clock2'))
+    const epg = useEpgStore()
+    const realNow = Date.now
+    vi.spyOn(Date, 'now').mockImplementation(() => realNow() + 3_600_000)
+    epg.nowNext('1')
+    await vi.waitFor(() => expect(epg.nowNext('1')).not.toBe('loading'))
+    vi.restoreAllMocks()
+    epg.nowNext('1')
+    await vi.waitFor(() => expect(guide('demo-clock2')).toBe(2))
   })
 })

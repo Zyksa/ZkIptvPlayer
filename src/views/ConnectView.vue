@@ -1,5 +1,5 @@
 <template>
-  <main class="connect" tabindex="-1">
+  <main class="connect" tabindex="-1" @keydown.esc="onEscape">
     <GlobalBanner outside />
     <div class="connect-column">
       <header>
@@ -117,7 +117,7 @@
           v-if="!isUnreachable"
           v-model="remember"
           label="Rester connecté sur cet ordinateur"
-          :help="`Vos identifiants sont enregistrés ${isWeb ? 'dans ce navigateur' : 'sur cet ordinateur'}, en clair. Décochez sur un ordinateur partagé.`"
+          :help="`Vos identifiants sont enregistrés ${isWeb ? 'dans ce navigateur' : 'sur cet ordinateur'}, en clair. Sur un ordinateur partagé, décochez et pensez à vous déconnecter.`"
           :disabled="isBusy"
         />
 
@@ -238,6 +238,15 @@ function changeAccount() {
   isUnreachable.value = false
   form.reset()
   void focusField()
+}
+
+/** As "Retour" does, unless it would lose what was typed. */
+function onEscape(event: KeyboardEvent) {
+  if (!canReturn.value || isBusy.value || event.defaultPrevented || event.isComposing) return
+  if (event.target instanceof HTMLInputElement && event.target.type !== 'checkbox' && event.target.value) return
+  if (event.target instanceof HTMLTextAreaElement && event.target.value) return
+  event.preventDefault()
+  goBack(router)
 }
 
 function onServerInput() {

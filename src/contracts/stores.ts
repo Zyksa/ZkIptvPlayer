@@ -38,6 +38,8 @@ export interface CatalogStore {
   sections: Record<SectionKind, SectionState>
   /** Dossiers à proposer : ceux du fournisseur, sans les dossiers masqués. */
   visibleCategories(kind: SectionKind): readonly CatalogCategory[]
+  /** Faux quand aucun titre n'a de note : trier par note ne sert alors à rien. */
+  hasRatings(kind: SectionKind): boolean
   refresh(): Promise<void>
   itemById(kind: SectionKind, id: string): CatalogItem | undefined
   /**
@@ -72,16 +74,21 @@ export interface LibraryStore {
   favorites: SavedMedia[]
   folders: CustomFolder[]
   isFavorite(key: MediaKey): boolean
-  /** `full` : limite de favoris atteinte, rien n'a changé. Sinon `favorite` est le nouvel état. */
-  toggleFavorite(media: SavedMedia): { ok: true; favorite: boolean; undo: () => void } | { ok: false; reason: 'full' }
-  createFolder(name: string): { ok: true; id: string } | { ok: false; reason: 'empty' | 'duplicate' }
-  renameFolder(id: string, name: string): { ok: true } | { ok: false; reason: 'empty' | 'duplicate' }
+  /**
+   * `full` : limite de favoris atteinte. `gone` : compte effacé, dans un autre onglet par exemple. Rien n'a changé.
+   * Sinon `favorite` est le nouvel état. Ici et plus bas, `undo` agit dans le compte d'origine, et seulement si l'état est resté le même.
+   */
+  toggleFavorite(media: SavedMedia): { ok: true; favorite: boolean; undo: () => void } | { ok: false; reason: 'full' | 'gone' }
+  /** `undo` supprime le dossier s'il ne contient rien d'autre que `firstItem`, sinon retire seulement cet élément. */
+  createFolder(name: string, firstItem?: SavedMedia): { ok: true; id: string; undo: () => void } | { ok: false; reason: 'empty' | 'duplicate' | 'gone' }
+  renameFolder(id: string, name: string): { ok: true } | { ok: false; reason: 'empty' | 'duplicate' | 'gone' }
   /** Renvoie une fonction d'annulation. */
   deleteFolder(id: string): () => void
-  toggleInFolder(folderId: string, media: SavedMedia): boolean
+  /** `isIn` est le nouvel état. */
+  toggleInFolder(folderId: string, media: SavedMedia): { isIn: boolean; undo: () => void }
   isInFolder(folderId: string, key: MediaKey): boolean
   hiddenCategories: Record<SectionKind, readonly string[]>
-  setCategoryHidden(kind: SectionKind, categoryId: string, hidden: boolean): void
+  setCategoryHidden(kind: SectionKind, categoryId: string, hidden: boolean): { undo: () => void }
   /** Favoris, dossiers, historique et dossiers masqués du compte, sans aucun secret. */
   exportData(): string
   /** Fusionne avec les données du compte. Lève AppError si le fichier n'est pas utilisable. */
@@ -96,6 +103,8 @@ export interface HistoryStore {
   /** 0 si rien à reprendre : moins de 10 s, ou terminé. */
   resumePosition(key: MediaKey): number
   lastEpisode(seriesId: string): SavedMedia | undefined
+  /** true si `lastEpisode` a été vu jusqu'au bout sans suite connue. Sa marque ne suffit pas : elle peut dater d'un ancien visionnage. */
+  isLastEpisodeFinished(seriesId: string): boolean
   recordStart(media: SavedMedia): void
   recordProgress(media: SavedMedia, position: number, duration: number): void
   /** Renvoie une fonction d'annulation. */

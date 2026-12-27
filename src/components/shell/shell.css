@@ -337,6 +337,20 @@ body:has(.player:not([data-hidden])) .titlebar-playing {
   .nav-side .ui-item {
     min-height: 2.5rem;
   }
+
+  .shell-side .account-menu {
+    padding-block: 0.25rem;
+  }
+
+  /* The playback bar takes a fifth of that height. */
+  .shell:has(.playback) .shell-name {
+    display: none;
+  }
+
+  .shell:has(.playback) .nav-side .ui-item {
+    min-height: 2.25rem;
+    padding-block: 0.125rem;
+  }
 }
 
 /* ---- Top bar ---- */
@@ -390,9 +404,8 @@ body:has(.player:not([data-hidden])) .titlebar-playing {
 
 .playback-row {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 0.75rem;
+  gap: 0.75rem;
   min-height: 4.5rem;
   padding: 0.5rem 0.75rem;
 }
@@ -410,7 +423,7 @@ body:has(.player:not([data-hidden])) .titlebar-playing {
 }
 
 .playback-text {
-  flex: 1 1 12rem;
+  flex: 1 1 0;
   min-width: 0;
 }
 
@@ -439,6 +452,7 @@ body:has(.player:not([data-hidden])) .titlebar-playing {
 }
 
 .playback-time {
+  flex: none;
   color: rgb(var(--c-muted));
   font-variant-numeric: tabular-nums;
 }

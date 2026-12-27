@@ -6,7 +6,7 @@ import { connect } from './connect'
 import { resolveStreamUrl } from './index'
 import { createLimiter } from './limiter'
 import { startTestPlatform, type TestPlatform } from './test-support'
-import { fetchShortEpg, findServer } from './xtream'
+import { fetchSection, fetchShortEpg, findServer } from './xtream'
 
 let app: TestPlatform
 beforeAll(async () => {
@@ -117,6 +117,36 @@ describe('choice between API and playlist', () => {
     expect(await open(app.link('demo-other'), [playlistAccount('demo-known')])).toMatchObject({ kind: 'xtream' })
     // Another subscription of the same provider.
     expect(await open(app.link('demo-third'), [signedOut], findSignedOut)).toMatchObject({ kind: 'xtream' })
+  })
+})
+
+describe('remembered playlist with its credentials in the path', () => {
+  it('is opened again with the new password in the same place', async () => {
+    const asked: string[] = []
+    const fetchBytes = async (url: string) => {
+      asked.push(url)
+      return new TextEncoder().encode('#EXTM3U\n#EXTINF:-1,Le Phare\nhttp://tv.example/a.mp4\n').buffer as ArrayBuffer
+    }
+    const known: Account = { ...base, kind: 'm3u', origin: 'http://tv.example', url: 'http://tv.example/playlist/marie/ancien/m3u_plus' }
+    const draft: AccountDraft = { kind: 'xtream', server: 'tv.example', username: 'marie', password: 'a/b' }
+    const { playlist } = await connect(fetchBytes, draft, { accounts: [known], findAccount: () => null, signal: new AbortController().signal })
+    playlist?.worker.dispose()
+    expect(asked).toEqual(['http://tv.example/playlist/marie/a%2Fb/m3u_plus'])
+  })
+})
+
+describe('lists', () => {
+  const access = { server: 'http://tv.example', username: 'u', password: 'p' }
+  const streams = new ArrayBuffer(3)
+  const fetchLists = (error: AppError, signal = new AbortController().signal) => fetchSection(async (url) => {
+    if (url.includes('categories')) throw error
+    return streams
+  }, access, 'movie', signal)
+
+  it('do without their folders when only these fail', async () => {
+    expect(await fetchLists(new AppError('http', '', 500))).toEqual({ categories: null, streams })
+    await expect(fetchLists(new AppError('bad_credentials'))).rejects.toMatchObject({ code: 'bad_credentials' })
+    await expect(fetchLists(new AppError('cancelled'), AbortSignal.abort())).rejects.toMatchObject({ code: 'cancelled' })
   })
 })
 

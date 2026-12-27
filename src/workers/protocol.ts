@@ -1,7 +1,11 @@
 import type { AppErrorCode, CatalogEpisode, CatalogItem, CatalogSection, SearchQuery, SearchResult, SectionKind } from '@/contracts'
 
 export type CatalogRequest =
-  | { type: 'parse_section'; kind: SectionKind; categories: ArrayBuffer; streams: ArrayBuffer; secrets: string[] }
+  /**
+   * Without `categories`, the folders already known stay. With `refuseEmpty`, a list without anything changes
+   * nothing, and the result is false.
+   */
+  | { type: 'parse_section'; kind: SectionKind; categories: ArrayBuffer | null; streams: ArrayBuffer; secrets: string[]; refuseEmpty: boolean }
   | { type: 'parse_playlist'; bytes: ArrayBuffer; secrets: string[] }
   /** Sections kept on this computer. */
   | { type: 'read_cache'; accountId: string }

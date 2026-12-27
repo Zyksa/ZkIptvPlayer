@@ -143,6 +143,19 @@ describe('migration of an Xtream session', () => {
     expect(keys(storage.loadData(other.id).favorites)).toEqual(['movie:2'])
   })
 
+  it('keeps every series, however many channels were opened since', () => {
+    saveV1(browser.local, {
+      auth_session: alpha.session(),
+      continue_watching: [
+        ...Array.from({ length: 300 }, (_, index) => watchedV1(alpha.live(index + 1, `Chaîne ${index}`), 0, 0, 9_000 + index)),
+        ...Array.from({ length: 250 }, (_, index) => watchedV1(alpha.episodes(index + 1, 'Les Marées', 1)[0], 600, 2700, 1_000 + index)),
+      ],
+    })
+    const { data } = open()
+    expect(data!.history.filter((entry) => entry.media.kind === 'episode')).toHaveLength(250)
+    expect(data!.history.filter((entry) => entry.media.kind === 'live')).toHaveLength(50)
+  })
+
   it('converts the settings, and never replaces the current ones', () => {
     saveMixedAccounts()
     const { storage } = open()
@@ -219,6 +232,12 @@ describe('migration of a playlist', () => {
       `episode:${m3uSeriesId('Les Marées')}:xseries777`,
     ])
     expect(data!.favorites[3]).toMatchObject({ title: 'Le phare', seriesTitle: 'Les Marées', season: 2, episode: 3 })
+  })
+
+  it('finds an entry again when its title holds HTML entities', () => {
+    const url = 'https://vod.example/tom.mp4'
+    saveV1(browser.local, { auth_session: session('https://lists.example/a.m3u'), favorites: [entry(4, 'movie', 'Tom &amp; Jerry', url)] })
+    expect(open().data!.favorites[0]).toMatchObject({ title: 'Tom & Jerry', id: m3uItemId(url, 'Tom & Jerry') })
   })
 
   it('repairs a title that version 1 cut inside an attribute', () => {

@@ -64,18 +64,21 @@ const isSilence = (error: unknown) => ['unreachable', 'timeout'].includes(codeOf
 /** The server knows the answer, and it is no: trying again is pointless. */
 export const isRefusal = (error: unknown) => ['bad_credentials', 'expired', 'disabled'].includes(codeOf(error) ?? '')
 
-/** Both lists of a section, unread. When one fails, the other download stops. */
+/** Both lists of a section, unread. `categories` is null when only the folders could not be had. */
 export async function fetchSection(
   fetchBytes: FetchBytes,
   access: XtreamAccess,
   kind: SectionKind,
   signal: AbortSignal,
-): Promise<{ categories: ArrayBuffer; streams: ArrayBuffer }> {
+): Promise<{ categories: ArrayBuffer | null; streams: ArrayBuffer }> {
   const failure = new AbortController()
   const options = { signal: AbortSignal.any([signal, failure.signal]) }
   try {
     const [categories, streams] = await Promise.all([
-      fetchBytes(apiUrl(access, { action: LISTS[kind].categories }), options),
+      fetchBytes(apiUrl(access, { action: LISTS[kind].categories }), options).catch((error: unknown) => {
+        if (options.signal.aborted || isRefusal(error)) throw error
+        return null
+      }),
       fetchBytes(apiUrl(access, { action: LISTS[kind].streams }), options),
     ])
     return { categories, streams }

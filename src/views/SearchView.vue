@@ -8,7 +8,10 @@
         <X aria-hidden="true" />
       </button>
       <UiTabs v-else v-model="tab" class="search-tabs" label="Résultats par type" :tabs="tabs" />
-      <div v-if="listed && inTab > 0" class="catalog-tools"><LayoutButton /></div>
+      <div v-if="tab !== 'folders' && titlesInTab > 0" class="catalog-tools">
+        <SortMenu v-model="order" :options="orders" />
+        <LayoutButton v-if="listed" />
+      </div>
     </div>
 
     <div v-if="!text" class="search-start">
@@ -43,12 +46,12 @@
           v-else-if="tab === 'folders'"
           v-slot="{ item }"
           class="scroll-mt-toolbar"
-          :items="shown.result.categories"
-          :item-key="({ kind, category }) => `${kind}:${category.id}`"
+          :items="folders"
+          :item-key="folderKey"
           :sizing="isNarrow ? FOLDER_LIST : FOLDER_GRID"
           label="Dossiers"
         >
-          <FolderLink v-bind="item" />
+          <FolderLink :found="item" />
         </VirtualCollection>
         <MediaItems
           v-else-if="listed"
@@ -57,7 +60,7 @@
           :has-more="shown.result.items[listed].length < shown.result.counts[listed]"
           @more="loadMore"
         />
-        <SearchGroups v-else :shown="shown" @more="loadMore" />
+        <SearchGroups v-else :shown="shown" :folders="folders" :sort="sorted" @more="loadMore" />
       </template>
       <UiState v-else-if="error" kind="error" title="La recherche n'a pas abouti" :message="errorMessage(error)" @retry="retry" />
     </div>
@@ -67,24 +70,27 @@
 <script setup lang="ts">
 // The field is in the top bar and only writes the address: this screen reads it, and changes nothing elsewhere.
 import '@/components/catalog/catalog.css'
-import { computed, nextTick } from 'vue'
+import { computed, nextTick, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { X } from 'lucide-vue-next'
-import type { SectionKind } from '@/contracts'
+import type { SectionKind, SortOption } from '@/contracts'
 import FolderLink from '@/components/catalog/FolderLink.vue'
 import LayoutButton from '@/components/catalog/LayoutButton.vue'
 import MediaItems from '@/components/catalog/MediaItems.vue'
 import SearchGroups from '@/components/catalog/SearchGroups.vue'
-import { KIND_TEXT, countOf, quoted } from '@/components/catalog/texts'
+import SortMenu from '@/components/catalog/SortMenu.vue'
+import { findOwnFolders, folderKey, type FoundFolder } from '@/components/catalog/found-folders'
+import { KIND_TEXT, countOf, quoted, sortsOf } from '@/components/catalog/texts'
 import { useCatalogSearch, type SearchScope } from '@/components/catalog/use-catalog-search'
 import { VirtualCollection, type CollectionSizing } from '@/components/media'
 import { useCatalogUpdate } from '@/components/shell/catalog-update'
+import { resultFocus } from '@/components/shell/result-focus'
 import { useMediaQuery } from '@/composables/useMediaQuery'
-import { useScrollContainer } from '@/composables/useScrollContainer'
 import { useScrollMemory } from '@/composables/useScrollMemory'
 import { errorMessage } from '@/domain/messages'
 import { searchRoute, sectionRoute, type SearchType } from '@/router/links'
 import { useCatalogStore } from '@/stores/catalog'
+import { useLibraryStore } from '@/stores/library'
 import { UiButton, UiState, UiTabs, type TabItem } from '@/ui'
 
 const props = defineProps<{
@@ -94,6 +100,8 @@ const props = defineProps<{
   type?: SearchType
   /** Folder the search is limited to, from `?dans=`, within the section given by `type`. */
   folder?: string
+  /** Order of the titles, from `?tri=`. Undefined: the closest first. */
+  sort?: SortOption
 }>()
 
 const KINDS: readonly SectionKind[] = ['live', 'movie', 'series']
@@ -105,7 +113,7 @@ const FOLDERS = { one: 'dossier', many: 'dossiers' }
 
 const router = useRouter()
 const catalog = useCatalogStore()
-const container = useScrollContainer()
+const library = useLibraryStore()
 const isNarrow = useMediaQuery('(max-width: 639px)')
 const { isAsked, update } = useCatalogUpdate()
 
@@ -120,19 +128,31 @@ const scope = computed<SearchScope | null>(() => {
   return { kind, categoryId: props.folder }
 })
 
-const { shown, error, isSlow, loadMore, retry } = useCatalogSearch(() => props.text, () => scope.value)
+/** Kept with this search only: the next one starts again with the closest titles. */
+const orders = computed(() => ['relevance' as const, ...sortsOf(section.value ? [section.value] : KINDS, catalog.hasRatings)])
+const sorted = computed(() => orders.value.find((order): order is SortOption => order !== 'relevance' && order === props.sort))
+const order = computed({
+  get: () => sorted.value ?? 'relevance',
+  set: (next) => {
+    void router.replace(searchRoute(props.text, { type: props.type, folder: props.folder, sort: next === 'relevance' ? undefined : next }))
+  },
+})
+
+const { shown, error, isSlow, loadMore, retry } = useCatalogSearch(() => props.text, () => scope.value, () => sorted.value)
 
 const tab = computed({
   get: () => props.type ?? 'all',
-  set: (id) => { void router.replace(searchRoute(props.text, { type: id === 'all' ? undefined : id as SearchType })) },
+  set: (id) => { void router.replace(searchRoute(props.text, { type: id === 'all' ? undefined : id as SearchType, sort: props.sort })) },
 })
 
-async function widen() {
-  await router.replace(searchRoute(props.text))
+const widen = () => router.replace(searchRoute(props.text, { sort: props.sort }))
+
+// The down arrow was pressed in the search field: it leads to the results of the whole text, not to the ones before.
+watch([shown, resultFocus.awaited], async ([next, awaited]) => {
+  if (!next || awaited === null || next.result.text !== awaited) return
   await nextTick()
-  // The button that was pressed is gone.
-  if (document.activeElement === document.body) container.element.value?.focus({ preventScroll: true })
-}
+  resultFocus.arrive()
+}, { flush: 'post' })
 
 // ---------------------------------------------------------------- what is found
 
@@ -140,11 +160,16 @@ const result = computed(() => shown.value?.result)
 /** Kind listed alone. */
 const listed = computed(() => section.value)
 const titles = computed(() => (result.value ? KINDS.reduce((sum, kind) => sum + result.value!.counts[kind], 0) : 0))
-const folders = computed(() => result.value?.categories.length ?? 0)
-const everything = computed(() => titles.value + folders.value)
+const folders = computed<FoundFolder[]>(() => {
+  if (!shown.value || shown.value.scope) return []
+  const { text, categories } = shown.value.result
+  return [...findOwnFolders(library.folders, text), ...categories]
+})
+const everything = computed(() => titles.value + folders.value.length)
+const titlesInTab = computed(() => (section.value ? result.value?.counts[section.value] ?? 0 : titles.value))
 const inTab = computed(() => {
   if (tab.value === 'all') return everything.value
-  return section.value ? result.value?.counts[section.value] ?? 0 : folders.value
+  return section.value ? titlesInTab.value : folders.value.length
 })
 const isEmpty = computed(() => !!result.value && inTab.value === 0)
 
@@ -152,7 +177,7 @@ const tabs = computed<TabItem[]>(() => [
   { id: 'all', label: 'Tout' },
   // No zero for a section that is not there: nothing was searched in it.
   ...KINDS.map((kind) => ({ id: kind, label: KIND_TEXT[kind].group, count: catalog.sections[kind].data ? result.value?.counts[kind] : undefined })),
-  { id: 'folders', label: 'Dossiers', count: result.value && folders.value },
+  { id: 'folders', label: 'Dossiers', count: folders.value.length > 0 || KINDS.some((kind) => catalog.sections[kind].data) ? result.value && folders.value.length : undefined },
 ])
 
 const note = computed(() => {
@@ -161,7 +186,7 @@ const note = computed(() => {
   if (isEmpty.value) return isCatalogLoading.value ? '' : empty.value.title
   const asked = quoted(result.value.text)
   // A folder with that very name is an answer: the titles listed with it are a bonus.
-  if (result.value.approximate && (listed.value || (tab.value === 'all' && folders.value === 0))) return `Aucun titre exact pour ${asked}. Voici les plus proches.`
+  if (result.value.approximate && (listed.value || (tab.value === 'all' && folders.value.length === 0))) return `Aucun titre exact pour ${asked}. Voici les plus proches.`
   return `${countOf(inTab.value, listed.value ? KIND_TEXT[listed.value] : tab.value === 'folders' ? FOLDERS : RESULTS)} pour ${asked}`
 })
 
@@ -183,5 +208,5 @@ const empty = computed(() => {
 const isCatalogLoading = computed(() => KINDS.some((kind) => !catalog.sections[kind].data && catalog.sections[kind].status !== 'error'))
 const failedKinds = computed(() => KINDS.filter((kind) => !catalog.sections[kind].data && catalog.sections[kind].status === 'error').map((kind) => KIND_TEXT[kind].of))
 
-useScrollMemory(() => `recherche?q=${props.text}&type=${props.type ?? ''}&dans=${props.folder ?? ''}`)
+useScrollMemory(() => `recherche?q=${props.text}&type=${props.type ?? ''}&dans=${props.folder ?? ''}&tri=${sorted.value ?? ''}`)
 </script>

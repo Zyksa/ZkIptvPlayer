@@ -41,14 +41,18 @@
 import './media.css'
 import { computed, useId } from 'vue'
 import { useRouter, type RouteLocationRaw } from 'vue-router'
-import { EllipsisVertical, Info, Play, RotateCcw, X } from 'lucide-vue-next'
-import type { HistoryEntry } from '@/contracts'
+import { EllipsisVertical, FolderPlus, Heart, HeartOff, Info, Play, RotateCcw, X } from 'lucide-vue-next'
+import type { HistoryEntry, SavedMedia } from '@/contracts'
+import { useFolderPicker } from '@/composables/useFolderPicker'
 import { formatRemaining } from '@/domain/duration'
+import { mediaKey } from '@/domain/ids'
 import { useHistoryStore } from '@/stores/history'
+import { useLibraryStore } from '@/stores/library'
 import { UiIconButton, UiMenu, UiProgress, useToast, type MenuItem } from '@/ui'
 import SafeImage from './SafeImage.vue'
 import { describe, shortTitle } from './describe'
 import { useItemTabindex } from './item-focus'
+import { useFavoriteToggle } from './use-library-actions'
 import { usePlay } from './use-play'
 
 const props = defineProps<{
@@ -59,6 +63,9 @@ const props = defineProps<{
 
 const router = useRouter()
 const history = useHistoryStore()
+const library = useLibraryStore()
+const picker = useFolderPicker()
+const toggleFavorite = useFavoriteToggle()
 const toast = useToast()
 const titleId = useId()
 const notesId = useId()
@@ -74,15 +81,28 @@ const state = computed(() => {
   return remaining.value || (props.entry.position > 0 ? 'À reprendre' : 'À voir')
 })
 
+/** The card stands for the whole series: that is what goes in the favourites or in a folder. */
+const kept = computed<SavedMedia>(() => {
+  const { media } = props.entry
+  if (media.kind !== 'episode' || !media.seriesId) return media
+  const { seriesId: id, seriesTitle, title, poster } = media
+  return { key: mediaKey('series', id), kind: 'series', id, title: seriesTitle || title, ...(poster ? { poster } : {}) }
+})
+const isFavorite = computed(() => library.isFavorite(kept.value.key))
+
 const menu = computed<MenuItem[]>(() => [
   ...(props.entry.position > 0 ? [{ id: 'restart', label: 'Depuis le début', icon: RotateCcw, disabled: isOpening.value }] : []),
   { id: 'page', label: 'Voir la fiche', icon: Info },
-  { id: 'remove', label: 'Retirer', icon: X, separated: true },
+  { id: 'favorite', label: isFavorite.value ? 'Retirer des favoris' : 'Ajouter aux favoris', icon: isFavorite.value ? HeartOff : Heart },
+  { id: 'folder', label: 'Ajouter à un dossier', icon: FolderPlus },
+  { id: 'remove', label: 'Retirer de Reprendre', icon: X, separated: true },
 ])
 
 function choose(id: string) {
   if (id === 'restart') void play(props.entry.media, { startAt: 0 })
   else if (id === 'page') void router.push(props.to)
+  else if (id === 'favorite') toggleFavorite(kept.value)
+  else if (id === 'folder') picker.open(kept.value)
   else toast.undo(`Retiré de Reprendre : ${shortTitle(props.entry.media)}`, history.remove(props.entry.key))
 }
 </script>

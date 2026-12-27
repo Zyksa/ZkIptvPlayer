@@ -33,14 +33,15 @@ export function usePlay() {
 
     const last = history.lastEpisode(media.id)
     // After an episode seen to the end, the list tells which one follows.
-    if (last && !history.mark(last.key)?.finished) return playback.play(last, options)
+    const isLastFinished = history.isLastEpisodeFinished(media.id)
+    if (last && !isLastFinished) return playback.play(last, options)
 
     searchedKey.value = media.key
     try {
       const { seasons } = await catalog.seriesDetail(media.id)
       // Something else was started meanwhile, from here or from another screen.
       if (mine !== request || playback.openingKey) return
-      const target = seriesTarget(media, seasons, { last, mark: history.mark, resumePosition: history.resumePosition })
+      const target = seriesTarget(media, seasons, { last, isLastFinished, mark: history.mark, resumePosition: history.resumePosition })
       if (!target) toast.show({ message: `Aucun épisode disponible : ${media.title}`, tone: 'error' })
       else await playback.play(target.episode, target.isOver ? { ...options, startAt: 0 } : options)
     } catch (error) {
