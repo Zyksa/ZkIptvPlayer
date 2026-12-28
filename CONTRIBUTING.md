@@ -1,6 +1,6 @@
 # Construire et modifier ZkPlayer
 
-Merci de votre intérêt ! Ce document s'adresse aux personnes qui modifient le code. Pour utiliser ZkPlayer, le [README](README.md) suffit. Les échanges suivent le [code de conduite](CODE_OF_CONDUCT.md).
+Merci de votre intérêt ! Ce document s'adresse aux personnes qui modifient le code. Pour utiliser ZkPlayer, le [README](README.md) suffit.
 
 Pour un changement important, [ouvrez d'abord une demande](https://github.com/Zyksa/ZkIptvPlayer/issues/new/choose) : on en parle avant que vous y passiez du temps.
 
