@@ -86,7 +86,9 @@ test('from the message of the provider to the right episode, after everything wa
     const resume = main(page).getByRole('region', { name: 'Reprendre' })
     await expect(resume).toContainText('S1 É3')
     await expect(resume).toContainText(/Reste 3[23] min/)
-    await expectResume(() => resume.getByRole('button', { name: LONG_SERIES.title }).click(), 'home')
+    await expectResume(() => resume.getByRole('button', { name: 'Reprendre' }).click(), 'home')
+    await seriesLink(page).click()
+    await expectResumePage('card of the home page')
 
     await page.getByRole('searchbox', { name: 'Rechercher' }).fill('serie sans fin')
     await seriesLink(page).click()

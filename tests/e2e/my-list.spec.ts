@@ -59,7 +59,7 @@ test.describe('home', () => {
     await expect(resume).toContainText('Reste 32 min')
 
     const before = app.vlc.requests.length
-    await resume.getByRole('button', { name: film.title }).click()
+    await resume.getByRole('button', { name: 'Reprendre' }).click()
     await expect.poll(() => app.vlc.requests.length).toBe(before + 1)
   })
 

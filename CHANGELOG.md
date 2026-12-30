@@ -11,6 +11,10 @@ L'application de bureau s'arrête à la version 2.0.0. ZkPlayer s'ouvre dans vot
 - La commande d'installation est plus courte et installe aussi VLC, s'il manque.
 - Elle fonctionne aussi dans un terminal ouvert par un programme lancé depuis PowerShell 7.
 
+### Accueil
+
+- Dans « Reprendre », cliquer sur l'image relance la lecture. Cliquer ailleurs sur la carte ouvre la fiche du film ou de la série.
+
 ## [2.0.0] - 2026-12-26
 
 ZkPlayer a été réécrit. Il s'ouvre désormais dans votre navigateur et lit les vidéos dans VLC. L'application de bureau existe toujours, à titre expérimental.

@@ -188,6 +188,32 @@ test('a card of "Reprendre" puts its series in the favourites and in a folder, a
   await expect(main(page).getByRole('link', { name: LONG_SERIES.title })).toBeVisible()
 })
 
+test('on a card of "Reprendre", the whole picture resumes and everything else opens the page', async ({ page, app }) => {
+  await signIn(page, app.provider.url, 'demo-resume-zones')
+  await callStore(page, 'history', 'recordStart', firstEpisode)
+  await callStore(page, 'history', 'recordProgress', firstEpisode, 600, 2_700)
+  const card = page.locator('.resume-card')
+  const { width, height } = (await card.boundingBox())!
+  const picture = (await card.locator('.resume-card-art').boundingBox())!
+  const before = app.vlc.requests.length
+
+  // Under the menu button, and right next to the picture.
+  for (const position of [{ x: width - 6, y: height - 12 }, { x: picture.width + 4, y: height / 2 }]) {
+    await card.click({ position })
+    await expect(heading(page)).toHaveText(LONG_SERIES.title)
+    await page.goBack()
+    await expect(heading(page)).toHaveText('Accueil')
+  }
+  expect(app.vlc.requests).toHaveLength(before)
+
+  // In a corner, away from the icon.
+  await card.click({ position: { x: 5, y: 5 } })
+  await expect.poll(() => app.vlc.requests.length).toBe(before + 1)
+  const { queue, startAt } = app.vlc.requests[before]
+  expect([queue[0].key, startAt]).toEqual([firstEpisode.key, 600])
+  await expect(heading(page)).toHaveText('Accueil')
+})
+
 test('"Précédent" closes the menu and the dialogs of the screen it leaves', async ({ page, app }) => {
   await signIn(page, app.provider.url, 'demo-behind')
   await follow(page, '/films/100001')

@@ -1,29 +1,18 @@
 <template>
   <div class="resume-card">
-    <span class="resume-card-art">
-      <SafeImage :src="entry.media.poster" :title="text.title" :width="72" />
-      <span class="resume-card-play" :data-opening="isOpening ? '' : undefined" aria-hidden="true">
-        <span v-if="isOpening" class="ui-spinner" />
-        <Play v-else fill="currentColor" />
-      </span>
-    </span>
     <span class="resume-card-text">
-      <button
-        :id="titleId"
-        type="button"
-        class="media-main"
-        :title="text.title"
-        :tabindex="tabindex"
-        :aria-describedby="notesId"
-        :aria-disabled="isOpening || undefined"
-        @click="play(entry.media)"
-      >
+      <RouterLink :id="titleId" :to="to" class="media-main" :title="text.title" :tabindex="tabindex" :aria-describedby="notesId">
         <span class="media-title media-title-two">{{ text.title }}</span>
-      </button>
+      </RouterLink>
       <span :id="notesId" class="resume-card-notes">
         <span v-if="text.episode">{{ text.episode }}</span>
         <span>{{ state }}</span>
       </span>
+    </span>
+    <!-- On the left, but after the link: the arrow keys go to the first control of each card. -->
+    <span class="resume-card-art">
+      <SafeImage :src="entry.media.poster" :title="text.title" :width="72" />
+      <PlayButton class="resume-card-play" :item="entry.media" variant="overlay" :aria-describedby="`${titleId} ${notesId}`" />
     </span>
     <UiProgress v-if="ratio" class="resume-card-progress" :value="ratio" :label="`Avancement de ${text.title}`" :text="remaining || undefined" />
     <UiMenu class="resume-card-menu" label="Autres actions" align="end" :items="menu" @select="choose">
@@ -37,11 +26,11 @@
 </template>
 
 <script setup lang="ts">
-// Film or series left halfway. A click resumes it.
+// Film or series left halfway. The picture resumes it, the rest of the card opens its page.
 import './media.css'
 import { computed, useId } from 'vue'
-import { useRouter, type RouteLocationRaw } from 'vue-router'
-import { EllipsisVertical, FolderPlus, Heart, HeartOff, Info, Play, RotateCcw, X } from 'lucide-vue-next'
+import { RouterLink, useRouter, type RouteLocationRaw } from 'vue-router'
+import { EllipsisVertical, FolderPlus, Heart, HeartOff, Info, RotateCcw, X } from 'lucide-vue-next'
 import type { HistoryEntry, SavedMedia } from '@/contracts'
 import { useFolderPicker } from '@/composables/useFolderPicker'
 import { formatRemaining } from '@/domain/duration'
@@ -49,6 +38,7 @@ import { mediaKey } from '@/domain/ids'
 import { useHistoryStore } from '@/stores/history'
 import { useLibraryStore } from '@/stores/library'
 import { UiIconButton, UiMenu, UiProgress, useToast, type MenuItem } from '@/ui'
+import PlayButton from './PlayButton.vue'
 import SafeImage from './SafeImage.vue'
 import { describe, shortTitle } from './describe'
 import { useItemTabindex } from './item-focus'
@@ -57,7 +47,7 @@ import { usePlay } from './use-play'
 
 const props = defineProps<{
   entry: HistoryEntry
-  /** Page of the film or of the series, for "Voir la fiche". */
+  /** Page of the film or of the series. */
   to: RouteLocationRaw
 }>()
 

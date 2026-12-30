@@ -76,7 +76,7 @@ describe('main control', () => {
     ['ChannelRow', 'TF1 FHD', () => h(ChannelRow, { item: channel }), 'BUTTON'],
     ['ChannelCard', 'TF1 FHD', () => h(ChannelCard, { item: channel }), 'BUTTON'],
     ['EpisodeRow', 'S1 É3, Le départ', () => h(EpisodeRow, { episode, series }), 'BUTTON'],
-    ['ResumeCard', 'Les Falaises', () => h(ResumeCard, { entry: { key: 'series:7', media: saved, position: 60, duration: 600, finished: false, updatedAt: 1 }, to: '/series/7' }), 'BUTTON'],
+    ['ResumeCard', 'Les Falaises', () => h(ResumeCard, { entry: { key: 'series:7', media: saved, position: 60, duration: 600, finished: false, updatedAt: 1 }, to: '/films/1' }), 'A'],
   ]
 
   // A real link or button: the browser itself opens it with Enter.
@@ -314,6 +314,20 @@ describe('resuming', () => {
     expect(document.activeElement?.textContent).toBe(film.title)
     await press('Home')
     expect(document.activeElement?.textContent).toBe('Les Falaises')
+  })
+
+  it('resumes from the picture, and opens the page from the rest of the card', async () => {
+    const page = button('Les Falaises')
+    expect(page.getAttribute('href')).toBe('/fiche')
+    await click(page)
+    expect(play).not.toHaveBeenCalled()
+
+    const resume = button('Reprendre')
+    expect(resume.closest('.resume-card-art')).toBeTruthy()
+    const described = resume.getAttribute('aria-describedby')!.split(' ').map((id) => document.getElementById(id)!.textContent)
+    expect(described.join(' ')).toMatch(/Les Falaises.*S1 É3.*Reste 35 min/)
+    await click(resume)
+    expect(play).toHaveBeenCalledWith(saved, {})
   })
 
   it('starts over, or removes with a way back', async () => {

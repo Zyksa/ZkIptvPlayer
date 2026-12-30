@@ -528,39 +528,45 @@
 
 .resume-card-art {
   position: relative;
+  display: grid;
   flex: none;
+  order: -1;
   width: 4.5rem;
   height: 100%;
 }
 
+.resume-card-art > * {
+  grid-area: 1 / 1;
+}
+
+/* Above the link that covers the card. Not positioned, so that its click area is the whole picture. */
 .resume-card-play {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  display: grid;
-  place-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: var(--radius-control);
-  background-color: rgb(var(--c-ink));
-  color: rgb(var(--c-on-light));
+  z-index: 1;
+  place-self: center;
   opacity: 0;
-  transform: translate(-50%, -50%);
   transition: opacity var(--time-fast) var(--ease-settle);
 }
 
-.resume-card-play svg {
-  width: 1.25rem;
-  height: 1.25rem;
+.resume-card-play::after {
+  position: absolute;
+  inset: 0;
+  content: '';
 }
 
-.resume-card:has(.media-main:focus-visible) .resume-card-play,
-.resume-card-play[data-opening] {
+.resume-card:has(:focus-visible) .resume-card-play,
+.resume-card-play[aria-disabled='true'] {
   opacity: 1;
 }
 
 @media (hover: hover) {
-  .resume-card:has(.media-main:hover) .resume-card-play {
+  .resume-card:hover .resume-card-play {
+    opacity: 1;
+  }
+}
+
+/* A finger cannot hover: the button says that the picture does something else than the card. */
+@media (hover: none), (any-pointer: coarse) {
+  .resume-card-play {
     opacity: 1;
   }
 }
