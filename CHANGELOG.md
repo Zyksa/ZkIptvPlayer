@@ -2,6 +2,16 @@
 
 Toutes les évolutions importantes de ZkPlayer sont répertoriées ici.
 
+## [À venir]
+
+### Mises à jour
+
+- Sous Windows, ZkPlayer se met à jour tout seul. À l'ouverture, il télécharge la dernière version, l'installe et se rouvre. « Plus tard » remet la mise à jour à la prochaine ouverture.
+- Si l'installation échoue, la version précédente se rouvre.
+- Pour installer les nouvelles versions vous-même, désactivez « Mettre à jour automatiquement » dans **Réglages**, **Mises à jour**.
+
+Cette version s'installe encore à la main, avec la commande d'installation. Les suivantes arriveront seules.
+
 ## [2.1.0] - 2026-12-30
 
 L'application de bureau s'arrête à la version 2.0.0. ZkPlayer s'ouvre dans votre navigateur et lit les vidéos dans VLC : il n'a plus besoin de FFmpeg ni de son propre lecteur. Si vous utilisiez l'application, [l'aide](https://github.com/Zyksa/ZkIptvPlayer/blob/main/docs/AIDE.md#quitter-lapplication-de-bureau) explique comment reprendre vos favoris et votre historique.

@@ -91,8 +91,8 @@ La commande construit l'interface, la remplit avec un catalogue inventé ([showc
 2. Fusionnez dans `main` et attendez que l'intégration continue réussisse.
 3. Sur `main`, lancez `npm run release:bump -- x.y.z` : la version est écrite dans `package.json` et `package-lock.json`, enregistrée et étiquetée, sans rien envoyer. Le script affiche les deux commandes `git push` à lancer. Si les fichiers portent déjà le bon numéro, il indique la commande `git tag`.
 4. L'étiquette lance [release.yml](.github/workflows/release.yml), qui refait toutes les vérifications puis prépare un brouillon avec l'archive et ses empreintes.
-5. Relisez le brouillon créé sur GitHub, puis publiez-le. La commande d'installation ne trouve que les versions publiées.
+5. Relisez le brouillon créé sur GitHub, puis publiez-le. La commande d'installation et les mises à jour automatiques ne trouvent que les versions publiées. Dès la publication, chaque ZkPlayer sous Windows installe cette version à sa prochaine ouverture.
 
 Le brouillon contient aussi `latest.json`, copie de [desktop-latest.json](packaging/desktop-latest.json) : l'ancienne application de bureau cherche ce fichier dans la dernière version. Les versions 1 y trouvent la 2.0.0, la dernière à exister.
 
-Le script d'installation est lu sur `main` : une modification de `packaging/windows/install.ps1`, ou de `install.ps1` qui l'appelle, vaut pour tout le monde dès sa fusion, avant toute version.
+Le script d'installation est lu sur `main` : une modification de `packaging/windows/install.ps1`, ou de `install.ps1` qui l'appelle, vaut pour toute nouvelle installation dès sa fusion, avant toute version. Les mises à jour automatiques utilisent la copie livrée avec la version déjà installée : une erreur dans ce script peut empêcher les suivantes d'arriver.

@@ -326,6 +326,87 @@ test.describe('messages', () => {
   })
 })
 
+test.describe('automatic update', () => {
+  /** Answers in place of the local server, which only updates the published archive. */
+  async function offerUpdate(page: Page) {
+    const server = { version: '2.0.3', phase: 'idle', progress: null as number | null, isGone: false, asked: 0 }
+    await page.route('**/api/info', (call) => call.fulfill({
+      json: { version: server.version, latestVersion: '2.1.0', releaseUrl: 'https://example.com/release', canUpdate: true },
+    }))
+    await page.route('**/api/update', (call) => {
+      if (server.isGone) return call.abort('connectionrefused')
+      if (call.request().method() === 'POST') {
+        server.asked += 1
+        Object.assign(server, { phase: 'downloading', progress: 0.4 })
+      }
+      const { version, phase, progress } = server
+      return call.fulfill({ json: { version, phase, progress } })
+    })
+    await page.route('**/api/update/cancel', (call) => {
+      Object.assign(server, { phase: 'idle', progress: null })
+      return call.fulfill({ json: { version: server.version, phase: 'idle', progress: null } })
+    })
+    return server
+  }
+  const title = (page: Page) => page.getByText('Mise à jour vers ZkPlayer 2.1.0')
+  const postpone = (page: Page) => page.getByRole('button', { name: 'Plus tard' })
+
+  test('installs the latest version at the opening, then loads the page again', async ({ page }) => {
+    const server = await offerUpdate(page)
+    await page.goto('/')
+    await expect(title(page)).toBeVisible()
+    await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '40')
+    await expectAccessible(page)
+    Object.assign(server, { phase: 'installing', progress: null })
+    await expect(postpone(page)).toBeHidden()
+    server.isGone = true
+    await page.waitForTimeout(1_000)
+    await expect(title(page)).toBeVisible()
+
+    const reloaded = page.waitForEvent('load')
+    Object.assign(server, { version: '2.1.0', phase: 'idle', isGone: false })
+    await reloaded
+    await expect(pasteField(page)).toBeVisible()
+    await expect(page.getByText(/est disponible/)).toBeHidden()
+    expect(server.asked).toBe(1)
+  })
+
+  test('can be put off, and does not insist in this tab', async ({ page }) => {
+    const server = await offerUpdate(page)
+    await page.goto('/')
+    await postpone(page).click()
+    await expect(pasteField(page)).toBeVisible()
+    await page.reload()
+    const update = page.getByRole('button', { name: 'Mettre à jour' })
+    await expect(update).toBeVisible()
+    await expect(title(page)).toBeHidden()
+    expect(server.asked).toBe(1)
+    await update.click()
+    await expect(title(page)).toBeVisible()
+    expect(server.asked).toBe(2)
+  })
+
+  test('gives the application back when it fails', async ({ page }) => {
+    const server = await offerUpdate(page)
+    await page.goto('/')
+    await expect(title(page)).toBeVisible()
+    server.phase = 'failed'
+    await expect(page.getByText('La mise à jour a échoué.')).toBeVisible()
+    await expect(pasteField(page)).toBeVisible()
+  })
+
+  test('waits for the end of the film', async ({ page, app }) => {
+    await signIn(page, app.provider.url, 'demo-film')
+    await play(page, film('1'))
+    await expect(page.getByRole('region', { name: 'Lecture en cours' })).toContainText('Film 1')
+    const server = await offerUpdate(page)
+    await page.reload()
+    await page.getByRole('button', { name: 'Mettre à jour' }).click()
+    await expect(page.getByText("Arrêtez d'abord la vidéo en cours")).toBeVisible()
+    expect(server.asked).toBe(0)
+  })
+})
+
 test.describe('accounts', () => {
   test('signing out keeps the account but not its password', async ({ page, app }) => {
     await signIn(page, app.provider.url, 'demo-out')

@@ -10,7 +10,7 @@ ZkPlayer est un projet bénévole, sans délai de réponse garanti. Seule la der
 
 ## Vérifier un téléchargement
 
-La commande d'installation vérifie seule l'empreinte de l'archive et la signature de `node.exe`. Pour vérifier un fichier à la main, comparez son empreinte avec la ligne correspondante du fichier `SHA256SUMS`, sur la même page de version :
+La commande d'installation et les mises à jour automatiques vérifient seules l'empreinte de l'archive et la signature de `node.exe`. Pour vérifier un fichier à la main, comparez son empreinte avec la ligne correspondante du fichier `SHA256SUMS`, sur la même page de version :
 
 ```powershell
 Get-FileHash .\ZkPlayer-web-2.0.0-windows-x64.zip

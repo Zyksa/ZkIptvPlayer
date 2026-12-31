@@ -5,9 +5,11 @@
 import { appError } from './errors.mjs'
 import { createAppInfo, readVersion } from './info.mjs'
 import { CATALOG_PROTOCOLS, relayCatalog } from './relay.mjs'
+import { isNewerVersion } from './update.mjs'
 
 /** @import { IncomingMessage, ServerResponse } from 'node:http' */
 /** @import { VlcCommand, VlcPlayRequest } from '../src/contracts/vlc' */
+/** @import { Updater } from './update.mjs' */
 /** @import { VlcController } from './vlc/controller.mjs' */
 
 // Header the app sends on every API call. A custom header forces a CORS
@@ -175,16 +177,17 @@ async function readBody(req, res, parse) {
  * @param {object} options
  * @param {VlcController} options.vlc
  * @param {boolean} [options.checkUpdates] Asks GitHub for the latest version. Off by default: only the real server does it.
+ * @param {Updater} [options.updater] Installs the latest version. Without it, or where it cannot work, /api/update does not exist.
  * @param {() => void} [options.onQuit] Stops the server. Without it, POST /api/quit does not exist.
  */
-export function createApiHandler({ vlc, checkUpdates = false, onQuit }) {
+export function createApiHandler({ vlc, checkUpdates = false, updater, onQuit }) {
   const version = readVersion()
   const appInfo = createAppInfo({ checkUpdates, version })
 
   /** @type {Record<string, (req: IncomingMessage, res: ServerResponse) => Promise<void>>} */
   const routes = {
     'GET /api/health': async (_, res) => sendJson(res, 200, { ok: true, app: APP_NAME, version }),
-    'GET /api/info': async (_, res) => sendJson(res, 200, await appInfo()),
+    'GET /api/info': async (_, res) => sendJson(res, 200, { ...await appInfo(), canUpdate: updater?.available ?? false }),
     // POST: the address holds a password, and browsers write the address of a failed request in their console.
     'POST /api/fetch': async (req, res) => {
       const body = await readBody(req, res, (value) => (isObject(value) ? value : null))
@@ -206,6 +209,21 @@ export function createApiHandler({ vlc, checkUpdates = false, onQuit }) {
       if (session) sendJson(res, 200, { session })
       else sendError(res, 409, 'Aucune lecture en cours dans VLC.')
     },
+  }
+  if (updater?.available) {
+    // With the version: the page then knows when the next server has taken over.
+    const status = () => ({ version, ...updater.status() })
+    routes['GET /api/update'] = async (_, res) => sendJson(res, 200, status())
+    routes['POST /api/update'] = async (_, res) => {
+      const { latestVersion } = await appInfo()
+      if (!latestVersion || !isNewerVersion(latestVersion, version)) return sendError(res, 409, 'Aucune nouvelle version à installer.')
+      updater.start(latestVersion)
+      sendJson(res, 202, status())
+    }
+    routes['POST /api/update/cancel'] = async (_, res) => {
+      updater.cancel()
+      sendJson(res, 200, status())
+    }
   }
   if (onQuit) {
     routes['POST /api/quit'] = async (_, res) => {

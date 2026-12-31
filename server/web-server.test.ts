@@ -121,7 +121,7 @@ describe('handleApi', () => {
   it('gives the version without calling GitHub by default', async () => {
     expect(await call(handleApi, 'GET', '/api/info')).toEqual({
       status: 200,
-      body: { version: expect.any(String), latestVersion: null, releaseUrl: null },
+      body: { version: expect.any(String), latestVersion: null, releaseUrl: null, canUpdate: false },
     })
   })
 })

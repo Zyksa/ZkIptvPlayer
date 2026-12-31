@@ -29,6 +29,7 @@ Gardez les protections de Windows et votre antivirus activés. Rien dans ce guid
 | La vidéo saccade | Dans **Réglages**, **Lecture**, choisissez une réserve de lecture plus longue. Si l'image se fige ou se déforme, désactivez l'utilisation de la carte graphique, au même endroit. |
 | Vos favoris ont disparu | Vérifiez que vous utilisez le même navigateur et le même compte. Une fenêtre de navigation privée ne les montre pas. |
 | « Le port 14300 est déjà utilisé » | Fermez l'autre programme, ou l'ancienne version de ZkPlayer, puis relancez. |
+| « La mise à jour a échoué » | ZkPlayer continue avec la version précédente et réessaiera à sa prochaine ouverture. Si le message revient, relancez la commande d'installation. |
 | « irm n'est pas reconnu » | Vous êtes dans l'Invite de commandes. Ouvrez **Windows PowerShell** et recommencez. |
 
 ## Installer sans la commande
@@ -42,7 +43,7 @@ Cette méthode ne crée pas de raccourci.
 
 ## Mettre à jour ou désinstaller
 
-**Mettre à jour.** Un message dans ZkPlayer vous prévient quand une nouvelle version existe. Relancez alors la commande d'installation. Vos favoris et votre historique sont conservés. Si vous utilisez l'archive, quittez ZkPlayer et remplacez l'ancien dossier par le nouveau.
+**Mettre à jour.** Sous Windows, ZkPlayer installe la dernière version à son ouverture, puis se rouvre. Vos favoris et votre historique sont conservés. « Plus tard » remet la mise à jour à la prochaine ouverture, et **Réglages**, **Mises à jour** permet de désactiver les mises à jour automatiques. La version 2.1.0 et les précédentes ne se mettent pas à jour seules : relancez la commande d'installation ou, si vous utilisez l'archive, quittez ZkPlayer et remplacez l'ancien dossier par le nouveau.
 
 **Désinstaller.** Dans les paramètres de Windows, ouvrez **Applications**, puis **Applications installées**, et désinstallez ZkPlayer. Si vous utilisez l'archive, quittez ZkPlayer et supprimez son dossier. Vos favoris et vos identifiants restent dans le navigateur. Pour les effacer, utilisez d'abord **Réglages**, **Données**, « Se déconnecter et effacer mes données », pour chacun de vos comptes.
 

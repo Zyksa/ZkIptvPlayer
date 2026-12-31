@@ -14,11 +14,13 @@ import { extname, join, resolve, sep } from 'node:path'
 import { pipeline } from 'node:stream'
 import { fileURLToPath } from 'node:url'
 import { API_HEADER, APP_NAME, createApiHandler, isLocalRequest } from './api.mjs'
+import { createUpdater } from './update.mjs'
 import { createVlcController } from './vlc/controller.mjs'
 import { removeStalePlaylists } from './vlc/playlist.mjs'
 
 /** @import { IncomingMessage, Server, ServerResponse } from 'node:http' */
 /** @import { AddressInfo } from 'node:net' */
+/** @import { Updater } from './update.mjs' */
 /** @import { VlcController } from './vlc/controller.mjs' */
 
 export { createApiHandler, parseRemoteUrl } from './api.mjs'
@@ -166,6 +168,7 @@ const DEFAULT_DIST_DIR = resolve(fileURLToPath(new URL('../dist', import.meta.ur
  * @param {VlcController} [options.vlc]
  * @param {string} [options.distDir]
  * @param {boolean} [options.checkUpdates] Asks GitHub for the latest version. Tests turn it off.
+ * @param {Updater} [options.updater]
  * @param {(url: string) => void} [options.openBrowser]
  * @param {(code: number) => void} [options.exit]
  */
@@ -175,6 +178,7 @@ export function startServer({
   vlc = createSystemVlc(),
   distDir = DEFAULT_DIST_DIR,
   checkUpdates = true,
+  updater = createUpdater({ port }),
   openBrowser = openInBrowser,
   exit = process.exit,
 } = {}) {
@@ -183,7 +187,7 @@ export function startServer({
     process.exit(1)
   }
 
-  const handleApi = createApiHandler({ vlc, checkUpdates, onQuit: () => stopServer(server) })
+  const handleApi = createApiHandler({ vlc, checkUpdates, updater, onQuit: () => stopServer(server) })
   /** @param {IncomingMessage} req @param {ServerResponse} res */
   const handle = async (req, res) => {
     try {

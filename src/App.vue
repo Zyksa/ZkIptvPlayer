@@ -1,5 +1,6 @@
 <template>
   <StoppedScreen v-if="hasQuit" />
+  <UpdateScreen v-else-if="currentUpdate" :update="currentUpdate" />
   <SplashScreen v-else-if="!isStarted" />
   <RouterView v-else />
   <GlobalDialogs />
@@ -15,6 +16,8 @@ import GlobalDialogs from '@/components/media/GlobalDialogs.vue'
 import SignOutDialog from '@/components/shell/SignOutDialog.vue'
 import SplashScreen from '@/components/shell/SplashScreen.vue'
 import StoppedScreen from '@/components/shell/StoppedScreen.vue'
+import UpdateScreen from '@/components/shell/UpdateScreen.vue'
+import { currentUpdate } from '@/components/shell/auto-update'
 import { connectStores } from '@/components/shell/connect-stores'
 import { hasQuit, trackLocalServer } from '@/components/shell/local-server'
 import { useLostFocus } from '@/components/shell/lost-focus'

@@ -120,7 +120,7 @@ test('the archive holds the application, the official Node and nothing else', ()
   const expectedServer = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', 'server'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n')
     .filter((file) => file.endsWith('.mjs') && !file.startsWith('server/testing/'))
   assert.deepEqual(files.filter((file) => !file.startsWith('app/dist/')), [
-    'LICENSE', 'LISEZ-MOI.txt', 'ZkPlayer.cmd', 'app/uninstall.ps1', 'app/version.json', 'app/zkplayer.ico',
+    'LICENSE', 'LISEZ-MOI.txt', 'ZkPlayer.cmd', 'app/install.ps1', 'app/uninstall.ps1', 'app/version.json', 'app/zkplayer.ico',
     'runtime/LICENSE-node.txt', 'runtime/node.exe', ...expectedServer.map((file) => `app/${file}`),
   ].sort())
   assert.ok(files.includes('app/dist/index.html'))
@@ -565,6 +565,71 @@ test('a double-click opens a reduced window', onRunner, async () => {
   await api(port, 'quit', { method: 'POST' })
   // The new window holds the output of the first one: it ends when this window closes.
   await first.done
+})
+
+/** ZkPlayer 1.0.0, open, which finds the version of the archive on a server of the test. */
+async function openOldVersion(t, name) {
+  const place = await createPlace(name)
+  assert.equal((await place.runInstall()).code, 0)
+  const files = {
+    '/latest': JSON.stringify({ tag_name: `v${version}`, html_url: 'https://github.com/Zyksa/ZkIptvPlayer/releases' }),
+    [`/download/v${version}/SHA256SUMS`]: readFileSync(join(ARCHIVE, '..', 'SHA256SUMS')),
+    [`/download/v${version}/${ARCHIVE_NAME}`]: readFileSync(ARCHIVE),
+  }
+  const github = createServer((req, res) => res.writeHead(files[req.url] ? 200 : 404).end(files[req.url])).listen(0, '127.0.0.1')
+  await once(github, 'listening')
+  t.after(() => github.close())
+  const url = `http://127.0.0.1:${github.address().port}`
+  // The rest of these files is unchanged.
+  for (const [file, address, local] of [
+    ['info.mjs', 'https://api.github.com/repos/Zyksa/ZkIptvPlayer/releases/latest', `${url}/latest`],
+    ['update.mjs', 'https://github.com/Zyksa/ZkIptvPlayer/releases', url],
+  ]) {
+    const path = join(place.install, 'app', 'server', file)
+    const script = readFileSync(path, 'utf8')
+    assert.equal(script.split(`'${address}'`).length, 2, file)
+    writeFileSync(path, script.replace(address, local))
+  }
+  writeFileSync(join(place.install, 'app', 'version.json'), '{"version":"1.0.0"}')
+  // The user does not want this one.
+  rmSync(join(place.desktop, 'ZkPlayer.lnk'))
+  const { child } = launch(join(place.install, 'ZkPlayer.cmd'), '--visible --no-open', place.port)
+  // Not the end of its output, which the ZkPlayer that takes over holds.
+  const stopped = once(child, 'exit')
+  assert.equal((await waitForHealth(place.port)).version, '1.0.0')
+  return { place, stopped }
+}
+const updateFolders = () => readdirSync(tmpdir()).filter((name) => /^ZkPlayer-/.test(name)).sort()
+
+test('ZkPlayer replaces itself with the latest version, then opens again', onRunner, async (t) => {
+  const before = updateFolders()
+  const { place, stopped } = await openOldVersion(t, 'mise à jour automatique')
+  assert.equal((await (await api(place.port, 'info')).json()).canUpdate, true)
+  assert.equal((await api(place.port, 'update', { method: 'POST' })).status, 202)
+  assert.deepEqual(await stopped, [0, null])
+  assert.equal((await waitForHealth(place.port)).version, version)
+  // The cleaning ends after the new version has started.
+  for (const deadline = Date.now() + 20_000; Date.now() < deadline && place.siblings().length > 1; await delay(100));
+  assert.deepEqual(place.siblings(), ['ZkPlayer'])
+  assert.deepEqual(updateFolders(), before)
+  assert.deepEqual(listFiles(place.install), listFiles(EXTRACTED))
+  assert.deepEqual(readdirSync(place.desktop), [])
+  await api(place.port, 'quit', { method: 'POST' })
+})
+
+test('the previous version opens again when the update fails', onRunner, async (t) => {
+  const { place, stopped } = await openOldVersion(t, 'mise à jour ratée')
+  const handle = openSync(join(place.install, 'app', 'dist', 'index.html'))
+  try {
+    await api(place.port, 'update', { method: 'POST' })
+    assert.deepEqual(await stopped, [0, null])
+    await delay(1_000)
+    assert.equal((await waitForHealth(place.port)).version, '1.0.0')
+    assert.deepEqual(await (await api(place.port, 'update')).json(), { version: '1.0.0', phase: 'idle', progress: null })
+  } finally {
+    closeSync(handle)
+  }
+  await api(place.port, 'quit', { method: 'POST' })
 })
 
 test('Windows opens and removes the application installed in the default locations', onRunner, async () => {

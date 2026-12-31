@@ -130,7 +130,7 @@ Une protection de Windows 11, Smart App Control, peut bloquer les fichiers tél�
 
 <br>
 
-Un message vous prévient quand une nouvelle version existe : relancez alors la commande d'installation. Pour désinstaller, passez par les applications installées de Windows. Les [détails sont dans l'aide](docs/AIDE.md#mettre-à-jour-ou-désinstaller).
+ZkPlayer installe la dernière version à son ouverture. Pour désinstaller, passez par les applications installées de Windows. Les [détails sont dans l'aide](docs/AIDE.md#mettre-à-jour-ou-désinstaller).
 
 </details>
 

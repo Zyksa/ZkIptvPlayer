@@ -1,4 +1,5 @@
 import { onMounted, shallowRef } from 'vue'
+import { installUpdate } from '@/components/shell/auto-update'
 import { isNewerVersion } from '@/components/shell/version'
 import { getPlatform } from '@/platform'
 import { usePreferencesStore } from '@/stores/preferences'
@@ -7,6 +8,8 @@ export interface UpdateCheck {
   text: string
   /** Page of the new version. */
   url?: string
+  /** Only when this copy can update itself. */
+  install?: () => void
   isChecking?: boolean
 }
 
@@ -26,7 +29,13 @@ export function useUpdateCheck() {
     if (info) version.value = info.version
     if (!info?.latestVersion) result.value = FAILED
     else if (!isNewerVersion(info.latestVersion, info.version)) result.value = UP_TO_DATE
-    else result.value = { text: `La version ${info.latestVersion} est disponible.`, url: info.releaseUrl ?? undefined }
+    else {
+      result.value = {
+        text: `La version ${info.latestVersion} est disponible.`,
+        url: info.releaseUrl ?? undefined,
+        install: info.canUpdate ? () => { void installUpdate(info) } : undefined,
+      }
+    }
   }
   // The local server keeps the answer for a day: this is not one more request to the outside.
   onMounted(() => { if (preferences.values.checkUpdates) void check() })

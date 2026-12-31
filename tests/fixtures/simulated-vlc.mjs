@@ -34,6 +34,8 @@ export const VLC_MODES = ['ok', 'missing', 'launch-fails', 'stream-fails', 'untr
  * @property {(code: 'vlc_not_found' | 'vlc_failed') => Error} [createError] Lets a store test reject with an AppError.
  */
 
+const noUpdate = async () => { throw new Error('No update in tests') }
+
 /** @param {SimulatedVlcOptions} [options] */
 export function createSimulatedVlc({
   mode = 'ok',
@@ -214,8 +216,12 @@ export function createSimulatedVlc({
     },
 
     async serverInfo() {
-      return { version: '0.0.0-test', latestVersion: null, releaseUrl: null }
+      return { version: '0.0.0-test', latestVersion: null, releaseUrl: null, canUpdate: false }
     },
+
+    startUpdate: noUpdate,
+    updateStatus: noUpdate,
+    cancelUpdate: noUpdate,
 
     /** VLC stays open when the local server stops. */
     async quitServer() {},

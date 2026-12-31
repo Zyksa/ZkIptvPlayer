@@ -32,7 +32,7 @@ export function configurePlayback(next: PlaybackSources): void {
 /** A content and what is needed to build its address. */
 interface Playable { media: SavedMedia; source?: CatalogItem | CatalogEpisode }
 
-function isActive(session: VlcSession): boolean {
+export function isActive(session: VlcSession): boolean {
   return session.phase === 'opening' || session.phase === 'playing' || session.phase === 'paused'
 }
 

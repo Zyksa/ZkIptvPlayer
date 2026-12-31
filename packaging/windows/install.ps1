@@ -15,7 +15,11 @@ param(
     [int]$Port = 14300,
     [string]$ReleasesUrl = 'https://github.com/Zyksa/ZkIptvPlayer/releases',
     # Does not install VLC and opens nothing.
-    [switch]$Quiet
+    [switch]$Quiet,
+    # Run by ZkPlayer itself, see server/update.mjs: replaces its files, then starts it again in any case,
+    # without the browser since its page is waiting. Leaves the shortcuts as the user arranged them,
+    # and deletes the archive.
+    [switch]$Update
 )
 
 # In a child scope: from memory, this script shares the session of the user.
@@ -231,6 +235,11 @@ param(
         return $false
     }
 
+    function Start-ZkPlayer([string]$InstallDir, [int]$Port, [string]$Arguments) {
+        if ($Port -ne 14300) { $env:PORT = $Port }
+        Start-Process -FilePath (Join-Path $InstallDir 'ZkPlayer.cmd') -ArgumentList $Arguments -WorkingDirectory $env:USERPROFILE -WindowStyle Minimized
+    }
+
     # With winget, the tool of Windows, which checks what it downloads. Windows asks for the administrator rights.
     function Install-Vlc {
         $winget = Get-Command 'winget.exe' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -246,7 +255,9 @@ param(
     }
 
     $temporary = @()
+    $downloaded = @()
     $failed = $false
+    $stopped = $false
     try {
         if (-not [Environment]::Is64BitOperatingSystem) { Stop-Install 'ZkPlayer demande une version 64 bits de Windows.' }
 
@@ -272,6 +283,7 @@ param(
                 if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { Stop-Install "Fichier introuvable : $file" }
             }
             $expected = Find-Checksum $checksums (Split-Path -Leaf $Archive)
+            if ($Update) { $downloaded = $Archive, $checksums }
         }
         else {
             # Older versions of Windows 10 do not offer TLS 1.2 by default, and GitHub requires it.
@@ -303,6 +315,7 @@ param(
             Stop-Install "La signature de node.exe n'est pas valide. Rien n'a &eacute;t&eacute; install&eacute;."
         }
 
+        $stopped = $true
         Stop-ZkPlayer $Port
         Write-Message 'Installation...'
         foreach ($folder in $InstallDir, $backup) { [void][IO.Directory]::CreateDirectory($folder) }
@@ -317,15 +330,17 @@ param(
         $temporary += @(Get-Leftovers $InstallDir)
 
         foreach ($folder in $DesktopDir, $StartMenuDir) {
-            if ($folder) { New-Shortcut $paths.GetUnresolvedProviderPathFromPSPath($folder) $InstallDir }
+            if ($folder -and -not $Update) { New-Shortcut $paths.GetUnresolvedProviderPathFromPSPath($folder) $InstallDir }
         }
-        if ($UninstallKey) { Register-Uninstaller $UninstallKey $InstallDir $expected.Version }
+        # A ZkPlayer extracted by hand is not declared in Windows, and stays so.
+        $declared = $UninstallKey -and (-not $Update -or
+            (Get-ItemProperty -Path $UninstallKey -ErrorAction SilentlyContinue).InstallLocation -eq $InstallDir)
+        if ($declared) { Register-Uninstaller $UninstallKey $InstallDir $expected.Version }
         Write-Message "ZkPlayer $($expected.Version) est install&eacute;. Pour l'ouvrir : le raccourci ZkPlayer, sur le Bureau ou dans le menu D&eacute;marrer." 'Green'
 
-        if (-not $Quiet) {
+        if (-not $Quiet -and -not $Update) {
             if (-not (Test-Vlc)) { Install-Vlc }
-            if ($Port -ne 14300) { $env:PORT = $Port }
-            Start-Process -FilePath (Join-Path $InstallDir 'ZkPlayer.cmd') -ArgumentList '--window' -WorkingDirectory $env:USERPROFILE -WindowStyle Minimized
+            Start-ZkPlayer $InstallDir $Port '--window'
         }
     }
     catch {
@@ -333,6 +348,17 @@ param(
         Write-Message ([Net.WebUtility]::HtmlEncode($_.Exception.Message)) 'Red'
     }
     finally {
+        # Before the cleaning, which can wait for an antivirus. After a failure, this is the previous version.
+        if ($Update -and $stopped) {
+            try { Start-ZkPlayer $InstallDir $Port '--window --no-open' }
+            catch { $failed = $true; Write-Message ([Net.WebUtility]::HtmlEncode($_.Exception.Message)) 'Red' }
+        }
+        try {
+            foreach ($file in $downloaded) { [IO.File]::Delete($file) }
+            # Not recursive: it may hold something else.
+            if ($downloaded) { [IO.Directory]::Delete((Split-Path -Parent $Archive)) }
+        }
+        catch { }
         foreach ($folder in $temporary) {
             if (-not [IO.Directory]::Exists($folder)) { continue }
             try { Invoke-WithRetry { [IO.Directory]::Delete($folder, $true) } }

@@ -24,9 +24,9 @@ VLC est un programme à part, avec ses propres réglages et son propre historiqu
 |---|---|---|
 | Votre fournisseur IPTV | À la connexion, pour le catalogue, le programme TV et chaque vidéo | Votre identifiant, votre mot de passe et ce que vous demandez |
 | Les adresses d'images indiquées par votre fournisseur | À l'affichage des affiches et des logos | Votre adresse IP et l'image demandée. ZkPlayer ne charge pas une image dont l'adresse contient vos identifiants |
-| GitHub | À l'ouverture, pour connaître la dernière version | Votre adresse IP et le nom « ZkPlayer ». La réponse est gardée une journée tant que ZkPlayer reste ouvert |
+| GitHub | À l'ouverture, pour connaître la dernière version, et la télécharger si elle est nouvelle | Votre adresse IP et le nom « ZkPlayer ». La réponse est gardée une journée tant que ZkPlayer reste ouvert |
 
-Pour ne plus interroger GitHub, ouvrez **Réglages**, **Mises à jour**, et désactivez « Vérifier automatiquement ». Pour ne plus demander le programme TV, ouvrez **Réglages**, **Affichage**, et désactivez « Programme TV ».
+Pour ne plus interroger GitHub, ouvrez **Réglages**, **Mises à jour**, et désactivez « Mettre à jour automatiquement ». Pour ne plus demander le programme TV, ouvrez **Réglages**, **Affichage**, et désactivez « Programme TV ».
 
 Si l'adresse de votre fournisseur commence par `http://`, vos identifiants circulent sans chiffrement et peuvent être lus sur le réseau, par exemple sur un Wi-Fi public. **Réglages**, **Compte**, « Connexion chiffrée » vous dit ce qu'il en est. Seul votre fournisseur peut proposer une adresse en `https://`.
 

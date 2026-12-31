@@ -65,7 +65,7 @@ async function packageWeb(outDir) {
     copyServer(join(root, 'app/server'))
     writeFileSync(join(root, 'app/version.json'), JSON.stringify({ version }) + '\n')
     copyFileSync(join(ROOT, 'packaging/windows/zkplayer.ico'), join(root, 'app/zkplayer.ico'))
-    copyFileSync(join(ROOT, 'packaging/windows/uninstall.ps1'), join(root, 'app/uninstall.ps1'))
+    for (const script of ['install.ps1', 'uninstall.ps1']) copyFileSync(join(ROOT, 'packaging/windows', script), join(root, 'app', script))
 
     copyFileSync(nodeArchive, join(work, 'node.zip'))
     tar(work, '-xf', 'node.zip', `${NODE_NAME}/node.exe`, `${NODE_NAME}/LICENSE`)

@@ -391,7 +391,7 @@ test.describe('updates, diagnostic and exit', () => {
 
     const banner = page.getByText('ZkPlayer 9.1.0 est disponible.')
     await expect(banner).toBeVisible()
-    await updates.getByRole('switch', { name: 'Vérifier automatiquement' }).uncheck()
+    await updates.getByRole('switch', { name: 'Mettre à jour automatiquement' }).uncheck()
     await expect(banner).toBeHidden()
     await page.waitForLoadState('networkidle')
     asked = 0

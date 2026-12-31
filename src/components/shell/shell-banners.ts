@@ -2,6 +2,7 @@ import { shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { errorMessage } from '@/domain/messages'
 import { getPlatform } from '@/platform'
+import type { ServerInfo } from '@/contracts'
 import { getStorage, type StorageProblem } from '@/storage'
 import { usePlaybackStore } from '@/stores/playback'
 import { usePreferencesStore } from '@/stores/preferences'
@@ -9,6 +10,7 @@ import { useSessionStore } from '@/stores/session'
 import { useToast } from '@/ui'
 import { BANNER_PRIORITY, useBanner } from './banners'
 import { formatMoment, useCatalogUpdate } from './catalog-update'
+import { autoUpdate, installUpdate } from './auto-update'
 import { isServerStopped } from './local-server'
 import { isNewerVersion } from './version'
 import { VLC_DOWNLOAD_URL, checkVlc, isCheckingVlc, vlcCheck } from './vlc-check'
@@ -103,19 +105,25 @@ function useStorageBanner() {
 
 function useUpdateBanner() {
   const preferences = usePreferencesStore()
-  const release = shallowRef<{ version: string; url: string } | null>(null)
-  watch(() => preferences.values.checkUpdates, async (isWanted) => {
+  const release = shallowRef<ServerInfo & { latestVersion: string; releaseUrl: string } | null>(null)
+  watch(() => preferences.values.checkUpdates, async (isWanted, before) => {
     release.value = null
     if (!isWanted) return
     const info = await getPlatform().vlc.serverInfo().catch(() => null)
-    if (info?.latestVersion && info.releaseUrl && isNewerVersion(info.latestVersion, info.version)) {
-      release.value = { version: info.latestVersion, url: info.releaseUrl }
-    }
+    if (!info?.latestVersion || !info.releaseUrl || !isNewerVersion(info.latestVersion, info.version)) return
+    release.value = { ...info, latestVersion: info.latestVersion, releaseUrl: info.releaseUrl }
+    // When the application opens, not when the setting is switched on.
+    if (before === undefined) void autoUpdate(info)
   }, { immediate: true })
-  useBanner(BANNER_PRIORITY.update, () => release.value && {
-    tone: 'info',
-    message: `ZkPlayer ${release.value.version} est disponible.`,
-    actions: [{ label: 'Voir la nouvelle version', href: release.value.url }],
-    onDismiss: () => { release.value = null },
+  useBanner(BANNER_PRIORITY.update, () => {
+    const info = release.value
+    return info && {
+      tone: 'info',
+      message: `ZkPlayer ${info.latestVersion} est disponible.`,
+      actions: [info.canUpdate
+        ? { label: 'Mettre à jour', run: () => { void installUpdate(info) } }
+        : { label: 'Voir la nouvelle version', href: info.releaseUrl }],
+      onDismiss: () => { release.value = null },
+    }
   })
 }

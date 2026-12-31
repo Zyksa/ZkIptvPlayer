@@ -88,6 +88,9 @@ export function createWebPlatform({ origin = '' } = {}): Platform {
       return (await readJson<{ session: VlcSession }>(response)).session
     },
     serverInfo: () => get('/api/info'),
+    startUpdate: async () => readJson(await call('/api/update', { method: 'POST' })),
+    updateStatus: () => get('/api/update'),
+    cancelUpdate: async () => readJson(await call('/api/update/cancel', { method: 'POST' })),
     async quitServer() {
       await readJson(await call('/api/quit', { method: 'POST' }))
     },
