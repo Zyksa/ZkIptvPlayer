@@ -2,7 +2,7 @@
 
 Toutes les évolutions importantes de ZkPlayer sont répertoriées ici.
 
-## [À venir]
+## [2.2.0] - 2026-12-31
 
 ### Mises à jour
 
